@@ -16,9 +16,9 @@ export function SignIn() {
   const invited = returnTo.startsWith('/join/')
   usePageTitle('Sign in')
 
-  const signIn = () => {
+  const go = (options?: { prompt: string }) => {
     rememberDestination(returnTo)
-    void auth.signinRedirect({ state: { returnTo } })
+    void auth.signinRedirect({ state: { returnTo }, ...options })
   }
 
   return (
@@ -32,7 +32,7 @@ export function SignIn() {
         </h1>
         <p className="text-pretty text-muted-foreground">
           {invited
-            ? 'Sign in to join it. FairShare keeps track of what you spend together and who owes whom.'
+            ? 'Sign in or create an account to join it. FairShare keeps track of what you spend together and who owes whom.'
             : 'Add what you spend together, see who owes whom, and pay each other back with proof.'}
         </p>
         {auth.error && (
@@ -40,7 +40,19 @@ export function SignIn() {
             {describeSignInError(auth.error)}
           </Notice>
         )}
-        <Button onClick={signIn}>Sign in</Button>
+        <div className="flex flex-col gap-3">
+          <Button onClick={() => go()}>Sign in</Button>
+          {/* Opens Keycloak's registration form instead of its sign-in form. */}
+          <Button variant="outline" onClick={() => go({ prompt: 'create' })}>
+            Create account
+          </Button>
+        </div>
+        {invited && (
+          <p className="text-sm text-muted-foreground">
+            New here? If you confirm your email on another device, open the
+            invite link again afterwards.
+          </p>
+        )}
       </Card>
     </main>
   )

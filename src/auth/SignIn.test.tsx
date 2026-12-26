@@ -109,3 +109,13 @@ it('mentions the invite only to someone who opened one', async () => {
     }),
   ).toBeInTheDocument()
 })
+
+it('opens the registration form, and comes back to the invite', async () => {
+  const signIn = vi.spyOn(userManager, 'signinRedirect').mockResolvedValue()
+  open('/join/abc')
+  await click('Create account')
+  expect(signIn).toHaveBeenCalledWith({
+    state: { returnTo: '/join/abc' },
+    prompt: 'create',
+  })
+})
