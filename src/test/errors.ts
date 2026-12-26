@@ -65,6 +65,12 @@ export const errors = {
       "A settlement can't be more than the payer owes or the recipient is owed. The most you can settle now is 5000.",
     details: [{ field: 'maximum', message: '5000' }],
   },
+  alreadyDecided: {
+    status: 400,
+    code: 'INVALID_STATE_TRANSITION',
+    message: 'This join request was already approved.',
+    details: [],
+  },
 } satisfies Record<string, MockError>
 
 /** The error as the API sends it. */
