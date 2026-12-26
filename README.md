@@ -83,6 +83,5 @@ CI fails if they don't match. Don't edit `schema.d.ts` by hand.
 | `src/auth`          | Keycloak session and the sign-in screen                |
 | `src/components/ui` | shadcn/ui components; add with `npx shadcn@latest add` |
 | `src/config`        | Reads the settings above                               |
-| `src/lib`           | Shared helpers                                         |
 | `src/pages`         | Screens                                                |
 | `src/test`          | Test setup, mock API server and test user              |
