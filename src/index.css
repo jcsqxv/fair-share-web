@@ -1,32 +1,40 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/bricolage-grotesque';
 
+/* light-dark() picks a value from the system's setting. */
 :root {
   color-scheme: light dark;
   --radius: 0.625rem;
-  --background: light-dark(oklch(1 0 0), oklch(0.145 0 0));
-  --foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
-  --card: light-dark(oklch(1 0 0), oklch(0.205 0 0));
-  --card-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
-  --popover: light-dark(oklch(1 0 0), oklch(0.205 0 0));
-  --popover-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
-  --primary: light-dark(oklch(0.205 0 0), oklch(0.922 0 0));
-  --primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.205 0 0));
-  --secondary: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
-  --secondary-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
-  --muted: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
-  --muted-foreground: light-dark(oklch(0.556 0 0), oklch(0.708 0 0));
-  --accent: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
-  --accent-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
-  --destructive: light-dark(
-    oklch(0.577 0.245 27.325),
-    oklch(0.704 0.191 22.216)
-  );
-  --border: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%));
-  --input: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 15%));
-  --ring: light-dark(oklch(0.708 0 0), oklch(0.556 0 0));
+  --background: light-dark(#f4f6f9, #0d131e);
+  --foreground: light-dark(#142033, #edf1f7);
+  --card: light-dark(#ffffff, #151d2b);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: light-dark(#16294a, #dce7f8);
+  --primary-foreground: light-dark(#ffffff, #142033);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --muted: light-dark(#edf1f6, #1d2738);
+  --muted-foreground: light-dark(#566277, #a3afc2);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --destructive: light-dark(#b3261e, #f5958d);
+  --destructive-soft: light-dark(#fce9e7, #3d1d1c);
+  /* Money: owed to the person, and owed by them. */
+  --owed: light-dark(#1a5ab5, #86b5f7);
+  --owed-soft: light-dark(#e5eefb, #182b49);
+  --owe: light-dark(#a3420a, #f3a873);
+  --owe-soft: light-dark(#fcebde, #3a2416);
+  --border: light-dark(#d9e0e9, #2b374b);
+  --input: light-dark(#7e8aa0, #7787a1);
+  --ring: var(--owed);
 }
 
 @theme inline {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-heading: 'Bricolage Grotesque Variable', var(--font-sans);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -46,6 +54,11 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-owed: var(--owed);
+  --color-owed-soft: var(--owed-soft);
+  --color-owe: var(--owe);
+  --color-owe-soft: var(--owe-soft);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -53,9 +66,14 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading font-semibold tracking-tight text-balance;
   }
 }

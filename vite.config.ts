@@ -17,6 +17,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
+    // Styles load as empty files otherwise, and a test reads the colours.
+    css: { include: /src\/index\.css/ },
     env: {
       VITE_API_URL: 'http://api.test',
       VITE_OIDC_AUTHORITY: 'http://keycloak.test/realms/fairshare-dev',
