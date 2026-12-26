@@ -1,0 +1,54 @@
+import type { ReactNode } from 'react'
+import { AlertDialog } from 'radix-ui'
+
+import { Button } from './button'
+
+type ConfirmDialogProps = {
+  /** The button that opens the dialog. */
+  trigger: ReactNode
+  title: string
+  description: ReactNode
+  /** What confirming does, such as "Delete expense". */
+  confirmLabel: string
+  destructive?: boolean
+  onConfirm: () => void
+}
+
+export function ConfirmDialog({
+  trigger,
+  title,
+  description,
+  confirmLabel,
+  destructive = false,
+  onConfirm,
+}: ConfirmDialogProps) {
+  return (
+    <AlertDialog.Root>
+      <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>
+      <AlertDialog.Portal>
+        <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+        <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-4 overflow-y-auto rounded-xl border bg-popover p-6 text-popover-foreground shadow-lg outline-none">
+          <AlertDialog.Title className="text-xl leading-tight">
+            {title}
+          </AlertDialog.Title>
+          <AlertDialog.Description className="text-muted-foreground">
+            {description}
+          </AlertDialog.Description>
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <AlertDialog.Cancel asChild>
+              <Button variant="outline">Cancel</Button>
+            </AlertDialog.Cancel>
+            <AlertDialog.Action asChild>
+              <Button
+                variant={destructive ? 'destructive' : 'default'}
+                onClick={onConfirm}
+              >
+                {confirmLabel}
+              </Button>
+            </AlertDialog.Action>
+          </div>
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
+  )
+}
