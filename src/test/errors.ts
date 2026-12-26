@@ -1,21 +1,86 @@
 import { ApiError } from '@/api/errors'
+import type { components } from '@/api/schema'
 
-/** An error as the API sends it. */
-export function apiError(
-  status: number,
-  code: string,
-  {
-    message = 'Refused',
-    details = [],
-    retryAfter,
-  }: {
-    message?: string
-    details?: ApiError['details']
-    retryAfter?: number
-  } = {},
-): ApiError {
-  const headers = retryAfter ? { 'Retry-After': String(retryAfter) } : undefined
-  return new ApiError(new Response(null, { status, headers }), {
-    error: { code, message, details },
-  })
+export type MockError = components['schemas']['ErrorBody'] & {
+  status: number
+  retryAfter?: number
+}
+
+/** Errors with the codes and wording of the API. */
+export const errors = {
+  unauthorized: {
+    status: 401,
+    code: 'UNAUTHORIZED',
+    message: 'Authentication required',
+    details: [],
+  },
+  accessDenied: {
+    status: 403,
+    code: 'ACCESS_DENIED',
+    message: 'Access denied',
+    details: [],
+  },
+  notFound: {
+    status: 404,
+    code: 'EXPENSE_NOT_FOUND',
+    message: 'Expense with ID 55555555-5555-4555-8555-555555555555 not found',
+    details: [],
+  },
+  fileTooLarge: {
+    status: 413,
+    code: 'FILE_TOO_LARGE',
+    message: 'File too large',
+    details: [],
+  },
+  unsupportedFile: {
+    status: 415,
+    code: 'UNSUPPORTED_MEDIA_TYPE',
+    message: 'Only jpg, png and webp files are supported',
+    details: [],
+  },
+  keyReused: {
+    status: 422,
+    code: 'IDEMPOTENCY_KEY_REUSED',
+    message:
+      'This Idempotency-Key was already used with a different request. Send a new key for a new request.',
+    details: [],
+  },
+  rateLimited: {
+    status: 429,
+    code: 'RATE_LIMITED',
+    message: 'Too many requests. Try again in 12 seconds.',
+    details: [],
+    retryAfter: 12,
+  },
+  unavailable: {
+    status: 503,
+    code: 'SERVICE_UNAVAILABLE',
+    message: 'Exchange rates are temporarily unavailable.',
+    details: [],
+  },
+  exceedsBalance: {
+    status: 400,
+    code: 'SETTLEMENT_EXCEEDS_BALANCE',
+    message:
+      "A settlement can't be more than the payer owes or the recipient is owed. The most you can settle now is 5000.",
+    details: [{ field: 'maximum', message: '5000' }],
+  },
+} satisfies Record<string, MockError>
+
+/** The error as the API sends it. */
+export function errorResponse(error: MockError): Response {
+  const { status, retryAfter, ...body } = error
+  return Response.json(
+    { error: body },
+    {
+      status,
+      headers: retryAfter ? { 'Retry-After': String(retryAfter) } : undefined,
+    },
+  )
+}
+
+/** The error as `unwrap` throws it. */
+export function apiError(error: MockError): ApiError {
+  const { status: _, retryAfter: __, ...body } = error
+  return new ApiError(errorResponse(error), { error: body })
 }

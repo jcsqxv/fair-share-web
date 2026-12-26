@@ -1,18 +1,18 @@
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
 
 import { queryClient } from '@/app/queryClient'
 import { account, group } from '@/test/data'
+import { errors } from '@/test/errors'
+import { mockGet, mockGetError } from '@/test/mockApi'
 import { openApp } from '@/test/openApp'
-import { server } from '@/test/server'
 
-const url = `http://api.test/api/v1/groups/${group.id}`
+const url = '/api/v1/groups/{groupId}'
 const home = `/groups/${group.id}`
 
 const answer = (changes: Partial<typeof group> = {}) =>
-  server.use(http.get(url, () => HttpResponse.json({ ...group, ...changes })))
+  mockGet(url, { ...group, ...changes })
 
 const tabNames = async () => {
   await screen.findByText('Ama Owusu')
@@ -77,12 +77,7 @@ it('offers adding an expense, but not in an archived group', async () => {
   ).toHaveAttribute('href', `${home}/expenses/new`)
   expect(screen.queryByText(/archived/)).not.toBeInTheDocument()
 
-  const archived = { ...group, id: 'archived', status: 'ARCHIVED' }
-  server.use(
-    http.get('http://api.test/api/v1/groups/archived', () =>
-      HttpResponse.json(archived),
-    ),
-  )
+  answer({ id: 'archived', status: 'ARCHIVED' })
   await router.navigate('/groups/archived')
   expect(await screen.findByText(/archived, so it’s read only/)).toBeVisible()
   expect(
@@ -91,14 +86,7 @@ it('offers adding an expense, but not in an archived group', async () => {
 })
 
 it('says so when the person is not in the group', async () => {
-  server.use(
-    http.get(url, () =>
-      HttpResponse.json(
-        { error: { code: 'ACCESS_DENIED', message: 'No', details: [] } },
-        { status: 403 },
-      ),
-    ),
-  )
+  mockGetError(url, errors.accessDenied)
   await openApp(`${home}/balances`)
   expect(
     await screen.findByRole('heading', { name: 'You’re not in this group' }),
@@ -109,20 +97,13 @@ it('says so when the person is not in the group', async () => {
 })
 
 it.each([
-  [429, 'RATE_LIMITED', 'Flat 4B'],
-  [403, 'ACCESS_DENIED', 'You’re not in this group'],
-])('after a reload fails with %i %s, shows %j', async (status, code, title) => {
+  [errors.rateLimited, 'Flat 4B'],
+  [errors.accessDenied, 'You’re not in this group'],
+])('after a reload fails with $code, shows %j', async (error, title) => {
   answer()
   await openApp(home)
   await screen.findByRole('heading', { name: 'Flat 4B' })
-  server.use(
-    http.get(url, () =>
-      HttpResponse.json(
-        { error: { code, message: 'No', details: [] } },
-        { status },
-      ),
-    ),
-  )
+  mockGetError(url, error)
   await act(() => queryClient.refetchQueries({ queryKey: ['groups'] }))
   expect(
     await screen.findByRole('heading', { name: title }),
