@@ -1,0 +1,4 @@
+dist
+package-lock.json
+openapi/openapi.json
+src/api/schema.d.ts
