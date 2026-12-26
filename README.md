@@ -84,6 +84,8 @@ CI fails if they don't match. Don't edit `schema.d.ts` by hand.
 | `src/components/ui` | shadcn/ui components; add with `npx shadcn@latest add`           |
 | `src/config`        | Reads the settings above                                         |
 | `src/pages`         | Screens                                                          |
-| `src/test`          | Test setup, mock API server and test user                        |
+| `src/test`          | Test setup, and the mock API data every test shares              |
 | `src/account`       | The signed-in person's account                                   |
 | `src/groups`        | Groups: the frame around their pages, and what the person can do |
+| `src/money`         | Amounts in minor units, and the amount and currency fields       |
+| `src/expenses`      | Expenses                                                         |
