@@ -24,11 +24,7 @@ export function Layout() {
           </span>
         )}
         <span className="text-sm">{account.data?.displayName}</span>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => void auth.signoutRedirect()}
-        >
+        <Button variant="outline" onClick={() => void auth.signoutRedirect()}>
           Sign out
         </Button>
       </header>
