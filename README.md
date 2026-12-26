@@ -75,13 +75,15 @@ CI fails if they don't match. Don't edit `schema.d.ts` by hand.
 
 ## Project layout
 
-| Path                | Holds                                                  |
-| ------------------- | ------------------------------------------------------ |
-| `openapi`           | The API description the types are generated from       |
-| `src/api`           | Typed client, `ApiError`, generated types              |
-| `src/app`           | Routes, page frame, query settings                     |
-| `src/auth`          | Keycloak session and the sign-in screen                |
-| `src/components/ui` | shadcn/ui components; add with `npx shadcn@latest add` |
-| `src/config`        | Reads the settings above                               |
-| `src/pages`         | Screens                                                |
-| `src/test`          | Test setup, mock API server and test user              |
+| Path                | Holds                                                            |
+| ------------------- | ---------------------------------------------------------------- |
+| `openapi`           | The API description the types are generated from                 |
+| `src/api`           | Typed client, `ApiError`, generated types                        |
+| `src/app`           | Routes, page frame, query settings                               |
+| `src/auth`          | Keycloak session and the sign-in screen                          |
+| `src/components/ui` | shadcn/ui components; add with `npx shadcn@latest add`           |
+| `src/config`        | Reads the settings above                                         |
+| `src/pages`         | Screens                                                          |
+| `src/test`          | Test setup, mock API server and test user                        |
+| `src/account`       | The signed-in person's account                                   |
+| `src/groups`        | Groups: the frame around their pages, and what the person can do |
