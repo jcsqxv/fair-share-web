@@ -57,7 +57,7 @@ export function CurrencySelect({
             {/* The current choice works before the list arrives, or without it. */}
             {!listed && (
               <option value={value} className="text-foreground">
-                {value}
+                {value || 'Choose one'}
               </option>
             )}
             {currencies.data?.map(({ code, name }) => (

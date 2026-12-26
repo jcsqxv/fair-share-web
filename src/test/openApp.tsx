@@ -10,11 +10,15 @@ import { account } from './data'
 import { mockGet } from './mockApi'
 import { testUser } from './user'
 
-/** Opens the whole app at `path`, signed in as `account`. */
-export async function openApp(path: string) {
+/**
+ * Opens the whole app at `path`, signed in as `account`. `before` can answer
+ * something else for the account.
+ */
+export async function openApp(path: string, before?: () => void) {
   queryClient.clear()
   await userManager.storeUser(testUser('token'))
   mockGet('/api/v1/account', account)
+  before?.()
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   render(
     <AuthProvider userManager={userManager}>

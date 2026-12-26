@@ -3,6 +3,7 @@ import { Link, type RouteObject } from 'react-router'
 import { RequireAuth } from '@/auth/RequireAuth'
 import { GroupLayout } from '@/groups/GroupLayout'
 import { GroupsPage } from '@/groups/GroupsPage'
+import { NewGroupPage } from '@/groups/NewGroupPage'
 import { NotFound } from '@/pages/NotFound'
 import { Placeholder, TabPlaceholder } from '@/pages/Placeholder'
 import { Layout } from './Layout'
@@ -34,7 +35,7 @@ export const routes: RouteObject[] = [
           { path: '/', element: <GroupsPage /> },
           page('/notifications', 'Notifications'),
           page('/account', 'Account'),
-          page('/groups/new', 'New group'),
+          { path: '/groups/new', element: <NewGroupPage /> },
           {
             path: '/groups/:id',
             element: <GroupLayout />,
