@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { PlusIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -8,6 +9,7 @@ import { Loading } from '@/components/Loading'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Notice } from '@/components/ui/notice'
+import { PendingJoinRequests } from '@/invites/PendingJoinRequests'
 import { GroupCard } from './GroupCard'
 import { useGroups } from './useGroups'
 
@@ -28,33 +30,48 @@ export function GroupsPage() {
           </Link>
         </Button>
       </div>
-      <GroupList groups={groups} />
+      <GroupList groups={groups} requests={<PendingJoinRequests />} />
     </div>
   )
 }
 
-function GroupList({ groups }: { groups: ReturnType<typeof useGroups> }) {
+type GroupListProps = {
+  groups: ReturnType<typeof useGroups>
+  /** Goes between the active and the archived groups. */
+  requests: ReactNode
+}
+
+function GroupList({ groups, requests }: GroupListProps) {
   if (groups.isPending) {
     return (
-      <Card>
-        <Loading label="Loading your groups…" />
-      </Card>
+      <>
+        <Card>
+          <Loading label="Loading your groups…" />
+        </Card>
+        {requests}
+      </>
     )
   }
   if (groups.isLoadingError) {
     return (
-      <ErrorState
-        error={groups.error}
-        what="your groups"
-        onRetry={() => void groups.refetch()}
-      />
+      <>
+        <ErrorState
+          error={groups.error}
+          what="your groups"
+          onRetry={() => void groups.refetch()}
+        />
+        {requests}
+      </>
     )
   }
   if (groups.data.length === 0) {
     return (
-      <EmptyState title="No groups yet">
-        Create one, or open an invite link someone sent you.
-      </EmptyState>
+      <>
+        <EmptyState title="No groups yet">
+          Create one, or open an invite link someone sent you.
+        </EmptyState>
+        {requests}
+      </>
     )
   }
 
@@ -71,6 +88,7 @@ function GroupList({ groups }: { groups: ReturnType<typeof useGroups> }) {
           ))}
         </ul>
       )}
+      {requests}
       {archived.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-xl">Archived</h2>

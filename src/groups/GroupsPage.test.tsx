@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, it } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { group, groups, pageOf } from '@/test/data'
 import { errors } from '@/test/errors'
@@ -8,6 +8,8 @@ import { mockGet, mockGetError } from '@/test/mockApi'
 import { openApp } from '@/test/openApp'
 
 const url = '/api/v1/groups'
+
+beforeEach(() => mockGet('/api/v1/account/join-requests', []))
 
 const card = (name: string) =>
   screen.findByRole('link', { name: new RegExp(`^${name}`) })
