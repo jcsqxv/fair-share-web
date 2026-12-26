@@ -1,6 +1,7 @@
 import { useAuth } from 'react-oidc-context'
 import { Outlet, useLocation } from 'react-router'
 
+import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui/button'
 
 // Signing in takes a click. Redirecting by itself would loop forever if the
@@ -14,7 +15,9 @@ export function RequireAuth() {
 
   return (
     <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center gap-4 p-6">
-      <h1 className="text-2xl font-semibold">FairShare</h1>
+      <h1>
+        <Logo className="text-3xl" />
+      </h1>
       <p className="text-muted-foreground">Sign in to continue.</p>
       {auth.error && (
         <p role="alert" className="text-destructive">

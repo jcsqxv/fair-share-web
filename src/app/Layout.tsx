@@ -3,6 +3,7 @@ import { useAuth } from 'react-oidc-context'
 import { Link, Outlet } from 'react-router'
 
 import { api, unwrap } from '@/api/client'
+import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui/button'
 
 export function Layout() {
@@ -15,8 +16,8 @@ export function Layout() {
   return (
     <div className="mx-auto max-w-4xl p-6">
       <header className="mb-8 flex items-center gap-4">
-        <Link to="/" className="mr-auto text-lg font-semibold">
-          FairShare
+        <Link to="/" className="mr-auto">
+          <Logo />
         </Link>
         {account.isError && (
           <span role="alert" className="text-sm text-destructive">
