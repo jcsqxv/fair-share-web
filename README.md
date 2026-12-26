@@ -75,17 +75,18 @@ CI fails if they don't match. Don't edit `schema.d.ts` by hand.
 
 ## Project layout
 
-| Path                | Holds                                                            |
-| ------------------- | ---------------------------------------------------------------- |
-| `openapi`           | The API description the types are generated from                 |
-| `src/api`           | Typed client, `ApiError`, generated types                        |
-| `src/app`           | Routes, page frame, query settings                               |
-| `src/auth`          | Keycloak session and the sign-in screen                          |
-| `src/components/ui` | shadcn/ui components; add with `npx shadcn@latest add`           |
-| `src/config`        | Reads the settings above                                         |
-| `src/pages`         | Screens                                                          |
-| `src/test`          | Test setup, and the mock API data every test shares              |
-| `src/account`       | The signed-in person's account                                   |
-| `src/groups`        | Groups: the frame around their pages, and what the person can do |
-| `src/money`         | Amounts in minor units, and the amount and currency fields       |
-| `src/expenses`      | Expenses                                                         |
+| Path                | Holds                                                      |
+| ------------------- | ---------------------------------------------------------- |
+| `openapi`           | The API description the types are generated from           |
+| `src/api`           | Typed client, `ApiError`, generated types                  |
+| `src/app`           | Routes, page frame, query settings                         |
+| `src/auth`          | Keycloak session and the sign-in screen                    |
+| `src/components/ui` | shadcn/ui components; add with `npx shadcn@latest add`     |
+| `src/config`        | Reads the settings above                                   |
+| `src/pages`         | Screens                                                    |
+| `src/test`          | Test setup, and the mock API data every test shares        |
+| `src/account`       | The signed-in person's account                             |
+| `src/groups`        | Groups list, new group, and the frame around a group       |
+| `src/invites`       | Joining a group, and requests to join                      |
+| `src/money`         | Amounts in minor units, and the amount and currency fields |
+| `src/expenses`      | Expenses                                                   |
