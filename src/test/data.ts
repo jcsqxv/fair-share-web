@@ -2,6 +2,10 @@ import type { components } from '@/api/schema'
 
 type Schemas = components['schemas']
 
+// One story for every test, shaped like the examples in the API's Postman
+// collection: Ama, Kofi and Esi share a flat, and `account` is Ama. Change only
+// the fields a test is about: `{ ...group, status: 'ARCHIVED' }`.
+
 export const account: Schemas['UserDetailDTO'] = {
   id: '11111111-1111-4111-8111-111111111111',
   displayName: 'Ama Owusu',
@@ -42,3 +46,13 @@ export const group: Schemas['GroupDetailDTO'] = {
   createdAt: '2026-01-01T09:00:00Z',
   updatedAt: '2026-01-01T09:00:00Z',
 }
+
+/** With none, two and three decimals, and two the browser gets wrong. */
+export const currencies: Schemas['Currency'][] = [
+  { code: 'GHS', name: 'Ghanaian Cedi', endDate: '2026-12-25' },
+  { code: 'HUF', name: 'Hungarian Forint', endDate: '2026-12-25' },
+  { code: 'IQD', name: 'Iraqi Dinar', endDate: '2026-12-25' },
+  { code: 'JPY', name: 'Japanese Yen', endDate: '2026-12-25' },
+  { code: 'KWD', name: 'Kuwaiti Dinar', endDate: '2026-12-25' },
+  { code: 'USD', name: 'US Dollar', endDate: '2026-12-25' },
+]

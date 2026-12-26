@@ -1,18 +1,13 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
 
 import { group } from '@/test/data'
+import { mockGet } from '@/test/mockApi'
 import { openApp } from '@/test/openApp'
-import { server } from '@/test/server'
 
 it('names the page and moves focus to it on navigation', async () => {
-  server.use(
-    http.get(`http://api.test/api/v1/groups/${group.id}`, () =>
-      HttpResponse.json(group),
-    ),
-  )
+  mockGet('/api/v1/groups/{groupId}', group)
   await openApp(`/groups/${group.id}`)
   await waitFor(() =>
     expect(document.title).toBe('Expenses, Flat 4B - FairShare'),

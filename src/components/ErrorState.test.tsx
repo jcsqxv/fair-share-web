@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { apiError } from '@/test/errors'
+import { apiError, errors } from '@/test/errors'
 import { ErrorState } from './ErrorState'
 
 afterEach(() => vi.useRealTimers())
@@ -27,10 +27,10 @@ it('offers another try when the network fails', () => {
 })
 
 it.each([
-  [403, 'ACCESS_DENIED', 'You’re not in this group'],
-  [404, 'NOT_FOUND', 'We couldn’t find that'],
-])('leads back to the groups after a %i', (status, code, title) => {
-  show(apiError(status, code))
+  [errors.accessDenied, 'You’re not in this group'],
+  [errors.notFound, 'We couldn’t find that'],
+])('leads back to the groups after $code', (error, title) => {
+  show(apiError(error))
   expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
   expect(
     screen.getByRole('link', { name: 'Go to your groups' }),
@@ -40,9 +40,7 @@ it.each([
 
 it('holds the retry button for as long as a 429 asks', () => {
   vi.useFakeTimers()
-  const { onRetry, change } = show(
-    apiError(429, 'RATE_LIMITED', { retryAfter: 12 }),
-  )
+  const { onRetry, change } = show(apiError(errors.rateLimited))
   expect(screen.getByRole('alert')).toHaveTextContent(
     'You can try again in 12 seconds.',
   )
@@ -58,14 +56,14 @@ it('holds the retry button for as long as a 429 asks', () => {
   expect(onRetry).toHaveBeenCalledOnce()
 
   // Refused again, for just as long.
-  change(apiError(429, 'RATE_LIMITED', { retryAfter: 12 }))
+  change(apiError(errors.rateLimited))
   expect(
     screen.getByRole('button', { name: 'Try again in 12 s' }),
   ).toBeDisabled()
 })
 
 it('does not show what the server said about its own failure', () => {
-  show(apiError(500, 'INTERNAL_ERROR', { message: 'NullPointerException' }))
+  show(apiError({ ...errors.unavailable, message: 'NullPointerException' }))
   expect(screen.getByRole('alert')).not.toHaveTextContent('NullPointer')
   expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
 })
