@@ -1,6 +1,7 @@
 import { Link, type RouteObject } from 'react-router'
 
 import { RequireAuth } from '@/auth/RequireAuth'
+import { GroupLayout } from '@/groups/GroupLayout'
 import { NotFound } from '@/pages/NotFound'
 import { Placeholder } from '@/pages/Placeholder'
 import { Layout } from './Layout'
@@ -28,11 +29,21 @@ export const routes: RouteObject[] = [
           page('/notifications', 'Notifications'),
           page('/account', 'Account'),
           page('/groups/new', 'New group'),
-          page('/groups/:id/settlements', 'Settlements'),
-          page('/groups/:id/recurring-expenses', 'Recurring expenses'),
-          page('/groups/:id/members', 'Members'),
-          page('/groups/:id/activity', 'Activity'),
-          page('/groups/:id/settings', 'Settings'),
+          {
+            path: '/groups/:id',
+            element: <GroupLayout />,
+            children: [
+              // Linked.
+              page('/groups/:id', 'Group'),
+              page('/groups/:id/balances', 'Balances'),
+              // Not linked.
+              page('/groups/:id/settlements', 'Settlements'),
+              page('/groups/:id/recurring-expenses', 'Recurring expenses'),
+              page('/groups/:id/members', 'Members'),
+              page('/groups/:id/activity', 'Activity'),
+              page('/groups/:id/settings', 'Settings'),
+            ],
+          },
           page('/groups/:id/expenses/new', 'Add an expense'),
           page('/groups/:id/expenses/:expenseId/edit', 'Edit expense'),
           page('/groups/:id/settle', 'Settle up'),
@@ -43,8 +54,6 @@ export const routes: RouteObject[] = [
           ),
           // Linked.
           page('/join/:code', 'Join a group'),
-          page('/groups/:id', 'Group'),
-          page('/groups/:id/balances', 'Balances'),
           page('/groups/:id/expenses/:expenseId', 'Expense'),
           page('/groups/:id/settlements/:settlementId', 'Settlement'),
           page(
