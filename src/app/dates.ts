@@ -24,6 +24,18 @@ export function formatDateTime(instant: string): string {
   }).format(new Date(instant))
 }
 
+/** The day of a moment, in as few words as it takes: "today" or "21 Dec". */
+export function formatDay(instant: string): string {
+  const then = new Date(instant)
+  const now = new Date()
+  if (then.toDateString() === now.toDateString()) return 'today'
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: then.getFullYear() === now.getFullYear() ? undefined : 'numeric',
+  }).format(then)
+}
+
 /** Today where the person is, as the API and date fields write it. */
 export function today(): string {
   const now = new Date()

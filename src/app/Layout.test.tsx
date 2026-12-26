@@ -3,15 +3,17 @@ import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 
 import { userManager } from '@/auth/session'
+import { groups, pageOf } from '@/test/data'
 import { errors } from '@/test/errors'
-import { mockGetError } from '@/test/mockApi'
+import { mockGet, mockGetError } from '@/test/mockApi'
 import { openApp } from '@/test/openApp'
 
 it.each([
   [/Notifications/, 'Notifications'],
   [/Your account/, 'Account'],
-  [/FairShare/, 'Groups'],
+  [/FairShare/, 'Your groups'],
 ])('leads from the header link %s to its page', async (link, title) => {
+  mockGet('/api/v1/groups', pageOf(groups))
   await openApp('/groups/new')
   await screen.findByText('Ama Owusu')
   await userEvent.click(screen.getByRole('link', { name: link }))
