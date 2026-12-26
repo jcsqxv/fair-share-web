@@ -4,6 +4,9 @@ import { afterAll, afterEach, beforeAll } from 'vitest'
 
 import { server } from './server'
 
+// jsdom has no scrolling, and only complains when asked.
+window.scrollTo = () => undefined
+
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => {
   cleanup()

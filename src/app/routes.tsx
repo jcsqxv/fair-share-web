@@ -3,12 +3,17 @@ import { Link, type RouteObject } from 'react-router'
 import { RequireAuth } from '@/auth/RequireAuth'
 import { GroupLayout } from '@/groups/GroupLayout'
 import { NotFound } from '@/pages/NotFound'
-import { Placeholder } from '@/pages/Placeholder'
+import { Placeholder, TabPlaceholder } from '@/pages/Placeholder'
 import { Layout } from './Layout'
 
 const page = (path: string, title: string): RouteObject => ({
   path,
   element: <Placeholder title={title} />,
+})
+
+const tab = (path: string, title: string): RouteObject => ({
+  path,
+  element: <TabPlaceholder title={title} />,
 })
 
 // Invite links and emails from the API point at the paths marked "linked", so
@@ -34,14 +39,14 @@ export const routes: RouteObject[] = [
             element: <GroupLayout />,
             children: [
               // Linked.
-              page('/groups/:id', 'Group'),
-              page('/groups/:id/balances', 'Balances'),
+              tab('/groups/:id', 'Group'),
+              tab('/groups/:id/balances', 'Balances'),
               // Not linked.
-              page('/groups/:id/settlements', 'Settlements'),
-              page('/groups/:id/recurring-expenses', 'Recurring expenses'),
-              page('/groups/:id/members', 'Members'),
-              page('/groups/:id/activity', 'Activity'),
-              page('/groups/:id/settings', 'Settings'),
+              tab('/groups/:id/settlements', 'Settlements'),
+              tab('/groups/:id/recurring-expenses', 'Recurring expenses'),
+              tab('/groups/:id/members', 'Members'),
+              tab('/groups/:id/activity', 'Activity'),
+              tab('/groups/:id/settings', 'Settings'),
             ],
           },
           page('/groups/:id/expenses/new', 'Add an expense'),

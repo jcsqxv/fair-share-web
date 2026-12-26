@@ -1,7 +1,8 @@
 import { ArchiveIcon, PlusIcon } from 'lucide-react'
-import { Link, NavLink, Outlet, useParams } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
 
 import { ApiError } from '@/api/errors'
+import { usePageTitle } from '@/app/usePageTitle'
 import { ErrorState } from '@/components/ErrorState'
 import { Button } from '@/components/ui/button'
 import { useGroup } from './useGroup'
@@ -23,6 +24,10 @@ export function GroupLayout() {
   const { id = '' } = useParams()
   const { group, isAdmin, canChange } = useGroup(id)
   const home = `/groups/${id}`
+
+  const { pathname } = useLocation()
+  const open = tabs.find((tab) => home + tab.path === pathname)?.label
+  usePageTitle([open, group.data?.name ?? 'Group'].filter(Boolean).join(', '))
 
   // A failed reload keeps the group on screen, unless the person was removed.
   const removed =

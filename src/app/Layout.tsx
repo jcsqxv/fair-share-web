@@ -1,6 +1,7 @@
+import { useEffect, useRef } from 'react'
 import { BellIcon, LogOutIcon } from 'lucide-react'
 import { useAuth } from 'react-oidc-context'
-import { Link, Outlet } from 'react-router'
+import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
 import { describeError } from '@/api/describeError'
@@ -17,8 +18,21 @@ export function Layout() {
   const account = useAccount()
   const name = account.data?.displayName ?? ''
 
+  const main = useRef<HTMLElement>(null)
+  const { pathname } = useLocation()
+  const shown = useRef(pathname)
+
+  // Without a page load, focus would stay on a link that may be gone. The
+  // first page is left alone, as the browser starts at its top anyway.
+  useEffect(() => {
+    if (shown.current === pathname) return
+    shown.current = pathname
+    main.current?.focus({ preventScroll: true })
+  }, [pathname])
+
   return (
     <>
+      <ScrollRestoration />
       <header className="border-b bg-card">
         <div className="mx-auto flex min-h-16 max-w-280 items-center gap-1 px-4 sm:gap-2 sm:px-8">
           <Link
@@ -53,7 +67,11 @@ export function Layout() {
           </Button>
         </div>
       </header>
-      <main className="mx-auto flex max-w-280 flex-col gap-5 px-4 pt-5 pb-8 sm:gap-7 sm:px-8 sm:pt-9 sm:pb-14">
+      <main
+        ref={main}
+        tabIndex={-1}
+        className="outline-none mx-auto flex max-w-280 flex-col gap-5 px-4 pt-5 pb-8 sm:gap-7 sm:px-8 sm:pt-9 sm:pb-14"
+      >
         {account.isLoadingError && (
           <Notice
             role="alert"
