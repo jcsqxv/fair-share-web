@@ -72,6 +72,8 @@ export type Sums = {
   problems: { amount?: Problem; payments?: Problem; shares?: Problem }
 }
 
+export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name
+
 /** Who can be on an expense: the members, and whoever is `on` it already. */
 export function peopleFor(
   members: readonly Named[],
@@ -82,7 +84,6 @@ export function peopleFor(
   const everyone = new Map(
     [...members, ...on].map(({ userId, displayName }) => [userId, displayName]),
   )
-  const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name
   const firstNames = [...everyone.values()].map(firstName)
   return [...everyone]
     .map(([userId, name]) => {

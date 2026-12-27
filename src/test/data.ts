@@ -430,3 +430,23 @@ export const invite: Schemas['InvitePreviewDTO'] = {
   approvalRequired: true,
   groupId: null,
 }
+
+/** Jude, who wants to join Flat 4B. */
+export const wantsToJoin: Schemas['JoinRequestDTO'] = {
+  ...joinRequest,
+  id: 'jude-request',
+  groupId: group.id,
+  groupName: group.name,
+  user: { id: 'jude', displayName: 'Jude Addo' },
+}
+
+export const inviteLink: Schemas['GroupInviteEntryDTO'] = {
+  duration: 'SEVEN_DAYS',
+  url: 'http://localhost:3000/join/aB3_x-9',
+  active: true,
+  effectivelyActive: true,
+  useCount: 2,
+  createdAt: '2026-12-26T09:15:00Z',
+  createdBy: user(ama),
+  expiresAt: '2099-01-02T09:15:00Z',
+}

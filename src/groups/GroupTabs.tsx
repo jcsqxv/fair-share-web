@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router'
 
 import { useNeedsAnswer } from '@/balances/useNeedsAnswer'
+import { useRequestsToJoin } from '@/invites/useRequestsToJoin'
 import { tabs } from './tabs'
 
 /** Under the group's name. Pages inside a tab have the trail instead. */
@@ -24,6 +25,7 @@ export function GroupTabs({ id, name }: { id: string; name: string }) {
         >
           {label}
           {path === '/balances' && <PaymentCount groupId={id} />}
+          {path === '/people' && <RequestCount groupId={id} />}
         </Link>
       ))}
     </nav>
@@ -33,6 +35,26 @@ export function GroupTabs({ id, name }: { id: string; name: string }) {
 /** Payments to check, and the person's own that didn't arrive. */
 function PaymentCount({ groupId }: { groupId: string }) {
   const count = useNeedsAnswer(groupId).length
+  return (
+    <Count
+      count={count}
+      meaning={count === 1 ? 'payment needs you' : 'payments need you'}
+    />
+  )
+}
+
+/** People to let in, for admins. */
+function RequestCount({ groupId }: { groupId: string }) {
+  const count = useRequestsToJoin(groupId).data?.length ?? 0
+  return (
+    <Count
+      count={count}
+      meaning={count === 1 ? 'person wants to join' : 'people want to join'}
+    />
+  )
+}
+
+function Count({ count, meaning }: { count: number; meaning: string }) {
   if (count === 0) return null
   return (
     <>
@@ -43,7 +65,7 @@ function PaymentCount({ groupId }: { groupId: string }) {
         {count}
       </span>{' '}
       <span className="sr-only">
-        {count} {count === 1 ? 'payment needs' : 'payments need'} you
+        {count} {meaning}
       </span>
     </>
   )
