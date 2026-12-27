@@ -33,7 +33,7 @@ const openFilters = async () =>
 
 it('asks for the newest first, and nothing else', async () => {
   await openApp(home)
-  await screen.findByRole('link', { name: 'Rent' })
+  await screen.findByRole('link', { name: /^Rent / })
   expect(asked).toEqual(['page=0&sort=expenseDate,desc'])
 })
 
@@ -61,7 +61,7 @@ it('starts from the filters in the address', async () => {
   await openApp(
     `${home}?payer=${esi.userId}&from=2026-12-01&deleted=1&sort=name`,
   )
-  await screen.findByRole('link', { name: 'Rent' })
+  await screen.findByRole('link', { name: /^Rent / })
   await waitFor(() => expect(asked).toHaveLength(1))
   for (const part of [
     `payerId=${esi.userId}`,
@@ -94,13 +94,13 @@ it('puts the date in each row when not sorted by day', async () => {
     screen.getAllByRole('heading', { level: 3 }).map((one) => one.textContent),
   ).toEqual(['Largest first'])
   expect(
-    screen.getByRole('link', { name: 'Groceries' }).closest('li'),
-  ).toHaveTextContent('You paid. 1 December 2025.')
+    screen.getByRole('link', { name: /^Groceries / }).closest('li'),
+  ).toHaveTextContent('You paid. 1 December 2025 300.00')
 })
 
 it('sorts by the oldest day, still under a heading for each', async () => {
   await openApp(`${home}?sort=oldest`)
-  await screen.findByRole('link', { name: 'Rent' })
+  await screen.findByRole('link', { name: /^Rent / })
   expect(asked[0]).toContain('sort=expenseDate,asc')
   expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2)
 })
@@ -134,7 +134,7 @@ it('says when nothing matches, and clears the filters but not the order', async 
   ).toBeVisible()
   expect(screen.getByText('0 expenses match')).toHaveRole('status')
   await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
-  expect(await screen.findByRole('link', { name: 'Rent' })).toBeVisible()
+  expect(await screen.findByRole('link', { name: /^Rent / })).toBeVisible()
   expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
   expect(router.state.location.search).toBe('?sort=name')
 })

@@ -5,12 +5,11 @@ import { usePlace } from '@/app/place'
 import { ErrorState } from '@/components/ErrorState'
 import { PageTitle } from '@/components/PageTitle'
 import { Button } from '@/components/ui/button'
-import { Notice } from '@/components/ui/notice'
+import { describeCurrency } from '@/money/describeCurrency'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
+import { GroupDescription } from './GroupDescription'
 import { GroupTabs } from './GroupTabs'
 import { useGroup } from './useGroup'
-
-const currencyNames = new Intl.DisplayNames('en', { type: 'currency' })
 
 /**
  * Around every page of a group. Its tabs also get the group's name and the tabs on top,
@@ -36,12 +35,6 @@ export function GroupLayout() {
     <div className={canChange ? 'max-md:pb-20' : undefined}>
       <GroupTitle id={id} />
       <GroupTabs id={id} name={group.data?.name ?? 'Group'} />
-      {group.data?.status === 'ARCHIVED' && (
-        <Notice>
-          This group is archived, so it’s read only. Nothing can be added or
-          changed until an admin reactivates it.
-        </Notice>
-      )}
       <RequireCurrencies />
     </div>
   )
@@ -68,6 +61,7 @@ function GroupTitle({ id }: { id: string }) {
     )
   }
   const members = group.activeMembers.length
+  const { name, symbol } = describeCurrency(group.currency)
   return (
     <PageTitle
       actions={
@@ -84,8 +78,16 @@ function GroupTitle({ id }: { id: string }) {
       }
       detail={
         <>
-          {members} {members === 1 ? 'member' : 'members'}, in{' '}
-          {currencyNames.of(group.currency)} ({group.currency})
+          <p>
+            <span className="max-md:hidden">{name}, </span>
+            {group.currency}
+            {symbol && ` (${symbol})`}. {members}{' '}
+            {members === 1 ? 'member' : 'members'}
+            {group.status === 'ARCHIVED' && '. Archived, read only'}
+          </p>
+          {group.description && (
+            <GroupDescription key={id}>{group.description}</GroupDescription>
+          )}
         </>
       }
     >

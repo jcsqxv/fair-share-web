@@ -291,7 +291,7 @@ it('shows the new expense and balance in a group that was open', async () => {
   await userEvent.click(save())
   await screen.findByRole('heading', { name: 'Groceries' })
   await router.navigate(home)
-  expect(await screen.findByRole('link', { name: 'Groceries' })).toBeVisible()
+  expect(await screen.findByRole('link', { name: /^Groceries / })).toBeVisible()
   expect(await screen.findByText('You are owed')).toBeVisible()
 })
 
