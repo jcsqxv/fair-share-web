@@ -5,6 +5,8 @@ export type Place = {
   title: string
   /** The page one level up, as a route path. Only home has none. */
   up?: string
+  /** Belongs to the tab above it, however the person got here. */
+  isInTab?: boolean
   /** Something to finish or cancel, which gets a bar with only Cancel. */
   task?: boolean
   /** What that bar says, when it's more than the title. */

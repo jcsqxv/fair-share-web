@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it } from 'vitest'
 
 import {
@@ -9,7 +10,9 @@ import {
   flatBalances,
   group,
   kofi,
+  pageOf,
   pays,
+  settlement,
   yaw,
 } from '@/test/data'
 import { errors } from '@/test/errors'
@@ -18,108 +21,234 @@ import { mockGroup } from '@/test/mockGroup'
 import { openApp } from '@/test/openApp'
 
 const balancesUrl = '/api/v1/groups/{groupId}/balances'
+const paymentsUrl = '/api/v1/groups/{groupId}/settlements'
+const home = `/groups/${group.id}`
+const payment = `${home}/settlements/${settlement.id}`
+
+const between = (payer: typeof ama, recipient: typeof ama, amount: number) => ({
+  ...settlement,
+  payer: { id: payer.userId, displayName: payer.displayName },
+  recipient: { id: recipient.userId, displayName: recipient.displayName },
+  amount,
+})
 
 beforeEach(() => mockGroup())
 
 const open = async (balances = flatBalances, inGroup = group) => {
   mockGet(balancesUrl, balances)
   mockGet('/api/v1/groups/{groupId}', inGroup)
-  await openApp(`/groups/${group.id}/balances`)
-  await screen.findByRole('heading', { level: 1, name: 'Flat 4B' })
+  await openApp(`${home}/balances`)
+  return within(await screen.findByRole('region', { name: 'To settle' }))
 }
-const section = async (name: string) =>
-  within(await screen.findByRole('region', { name }))
-const items = (within_: Awaited<ReturnType<typeof section>>) =>
-  within_
-    .getAllByRole('listitem')
-    .map((item) => item.textContent?.replaceAll('\u00A0', ' '))
+const owing = balancesOf([debt(ama, kofi, 6240)])
+const paymentRows = async () =>
+  within(await screen.findByRole('region', { name: 'Payments' }))
 
-it('says who is owed and who owes, in words and with a sign', async () => {
+it('starts with the person’s own balance, and leads to how it came about', async () => {
   await open()
-  const everyone = await section('Everyone’s balance')
-  expect(everyone.getByText('You’re owed').parentElement).toHaveTextContent(
-    'You’re owedGHS +140',
+  const own = await screen.findByRole('link', { name: /^You are owed/ })
+  expect(own).toHaveTextContent('You are owed GHS 140')
+  expect(own).toHaveAttribute('href', `${home}/balances/worked-out`)
+})
+
+it('shows the payments that settle the group', async () => {
+  const plan = await open()
+  expect(plan.getByText(/^Two payments and everyone is square/)).toBeVisible()
+  await plan.findAllByText('Not paid')
+  const [first, second] = plan.getAllByRole('listitem')
+  expect(first).toHaveTextContent('Kofi pays you Not paid GHS 50')
+  expect(second).toHaveTextContent('Esi pays you Not paid GHS 90')
+  expect(within(first!).queryByRole('link')).toBeNull()
+  expect(
+    plan.getByRole('link', { name: 'See how this was worked out' }),
+  ).toHaveAttribute('href', `${home}/balances/worked-out`)
+})
+
+it('offers to pay only what the person pays, and puts it first', async () => {
+  const plan = await open(
+    balancesOf([debt(esi, kofi, 9000), debt(ama, kofi, 6240)]),
   )
-  expect(items(everyone)).toEqual(['EsiOwesGHS −90', 'KofiOwesGHS −50'])
-})
-
-it('says which way it goes for someone who owes', async () => {
-  await open(balancesOf([debt(ama, kofi, 6240)]))
-  const everyone = await section('Everyone’s balance')
-  expect(everyone.getByText('You owe').parentElement).toHaveTextContent(
-    'You oweGHS −62.40',
+  const pay = await plan.findByRole('link', { name: /Pay$/ })
+  expect(pay).toHaveTextContent('You pay Kofi You haven’t paid GHS 62.40')
+  expect(pay).toHaveAttribute('href', `${home}/settle?to=${kofi.userId}`)
+  expect(plan.getAllByRole('listitem')[0]).toContainElement(pay)
+  expect(plan.getAllByRole('listitem')[1]).toHaveTextContent(
+    'Esi pays Kofi Not paid GHS 90.00',
   )
-  expect(items(everyone)).toEqual([
-    'KofiIs owedGHS +62.40',
-    'EsiSquareGHS 0.00',
-  ])
 })
 
-it('counts someone who left the group with a debt', async () => {
-  await open(balancesOf([debt(yaw, ama, 100)]))
-  const everyone = items(await section('Everyone’s balance'))
-  expect(everyone[0]).toBe('Yaw (left)OwesGHS −1')
+it('shows a payment of the person’s own instead of offering it again', async () => {
+  mockGet(paymentsUrl, pageOf([between(ama, kofi, 6240)]))
+  const plan = await open(owing)
+  const sent = await plan.findByRole('link', { name: /See it$/ })
+  expect(sent).toHaveTextContent('You pay Kofi Waiting for an answer')
+  expect(sent).toHaveAttribute('href', payment)
+  expect(plan.queryByRole('link', { name: /Pay$/ })).toBeNull()
 })
 
-it('lists the rest of a large group under the largest five', async () => {
-  const people = Array.from({ length: 7 }, (_, n) => ({
+it('says how much is paid when it isn’t all of it', async () => {
+  mockGet(paymentsUrl, pageOf([between(ama, kofi, 4000)]))
+  const plan = await open(owing)
+  expect(await plan.findByRole('link', { name: /See it$/ })).toHaveTextContent(
+    'You paid 40, waiting for an answer GHS 62.40',
+  )
+})
+
+it('leads to a payment the person has to check', async () => {
+  mockGet(paymentsUrl, pageOf([settlement]))
+  const plan = await open()
+  const check = await plan.findByRole('link', { name: /Check$/ })
+  expect(check).toHaveTextContent('Kofi pays you Says it’s paid GHS 50')
+  expect(check).toHaveAttribute('href', payment)
+})
+
+it('shows a payment between two others without asking for an answer', async () => {
+  mockGet(paymentsUrl, pageOf([between(esi, kofi, 1000)]))
+  const plan = await open(balancesOf([debt(esi, kofi, 1000)]))
+  expect(await plan.findByRole('link', { name: /See it$/ })).toHaveTextContent(
+    'Esi pays Kofi Says it’s paid',
+  )
+})
+
+it('says which payment didn’t arrive', async () => {
+  mockGet(
+    paymentsUrl,
+    pageOf([{ ...between(ama, kofi, 6240), status: 'DISPUTED' }]),
+  )
+  const plan = await open(owing)
+  expect(await plan.findByRole('link', { name: /Fix$/ })).toHaveTextContent(
+    'You pay Kofi Didn’t arrive',
+  )
+})
+
+it('reads every page of payments before it says what is paid', async () => {
+  mockGet(paymentsUrl, (url) => {
+    const page = Number(url.searchParams.get('page'))
+    return {
+      content: page === 1 ? [between(ama, kofi, 6240)] : [],
+      page: { number: page, size: 100, totalElements: 101, totalPages: 2 },
+    }
+  })
+  const plan = await open(owing)
+  expect(await plan.findByText('Waiting for an answer')).toBeVisible()
+})
+
+it('doesn’t offer to pay before it knows what was paid', async () => {
+  mockGetError(paymentsUrl, errors.rateLimited)
+  const plan = await open(owing)
+  const alert = await plan.findByRole('alert')
+  expect(alert).toHaveTextContent('Couldn’t check what is already paid')
+  expect(plan.queryByRole('link', { name: /Pay$/ })).toBeNull()
+  expect(plan.queryByText('You haven’t paid')).toBeNull()
+
+  mockGet(paymentsUrl, pageOf([]))
+  await userEvent.click(
+    within(alert).getByRole('button', { name: 'Try again' }),
+  )
+  expect(await plan.findByRole('link', { name: /Pay$/ })).toBeVisible()
+  await waitFor(() => expect(plan.queryByRole('alert')).toBeNull())
+})
+
+it('doesn’t offer to pay in an archived group', async () => {
+  const plan = await open(owing, { ...group, status: 'ARCHIVED' })
+  expect(await plan.findByText('You haven’t paid')).toBeVisible()
+  expect(plan.queryByRole('link', { name: /Pay$/ })).toBeNull()
+})
+
+it('settles debts through somebody else when the plan says so', async () => {
+  const plan = await open(
+    balancesOf(
+      [debt(kofi, ama, 5000), debt(ama, esi, 5000)],
+      [pays(kofi, esi, 5000)],
+    ),
+  )
+  expect(plan.getByText(/^One payment and/)).toBeVisible()
+  expect(plan.getByRole('listitem')).toHaveTextContent('Kofi pays Esi')
+})
+
+it('starts with six of them', async () => {
+  const people = Array.from({ length: 8 }, (_, n) => ({
     ...kofi,
     userId: `person-${n}`,
     displayName: `Person${n} Mensah`,
   }))
-  await open(
-    balancesOf(people.slice(0, 6).map((one, n) => debt(one, ama, 1000 + n))),
+  const plan = await open(
+    balancesOf(people.map((one) => debt(one, ama, 1000))),
     { ...group, activeMembers: [ama, ...people] },
   )
-  expect(items(await section('Everyone’s balance'))).toHaveLength(5)
-  expect(items(await section('The other 2'))).toEqual([
-    'Person0 MensahOwes GHS 10.00',
-    'Person6 MensahSquare',
-  ])
+  expect(plan.getAllByRole('listitem')).toHaveLength(6)
+  expect(plan.getByText('6 of 8')).toBeVisible()
+  await userEvent.click(plan.getByRole('button', { name: 'Show more' }))
+  expect(plan.getAllByRole('listitem')).toHaveLength(8)
+  expect(plan.queryByRole('button', { name: 'Show more' })).toBeNull()
 })
 
 it('says so when nobody owes anything', async () => {
-  await open(balancesOf([]))
+  const plan = await open(balancesOf([]))
   expect(
-    await screen.findByRole('heading', { name: 'All square' }),
+    plan.getByText('Everyone is square. There’s nothing to pay.'),
   ).toBeVisible()
-  expect(screen.getByText('Nobody in Flat 4B owes anything.')).toBeVisible()
-  expect(screen.queryByRole('region', { name: 'Before the plan' })).toBeNull()
+  expect(plan.queryByRole('listitem')).toBeNull()
+  expect(
+    screen.getByRole('region', { name: 'Your balance' }),
+  ).toHaveTextContent('You’re square GHS 0')
 })
 
-it('lists who owes whom before the plan, the person’s own debts first', async () => {
-  await open(
-    balancesOf(
-      [debt(esi, kofi, 1000), debt(kofi, ama, 6000), debt(ama, esi, 500)],
-      [pays(kofi, ama, 5000)],
-    ),
+it('lists every payment, with what came of it', async () => {
+  mockGet(
+    paymentsUrl,
+    pageOf([
+      settlement,
+      { ...between(ama, esi, 1000), id: 'b', status: 'CONFIRMED' },
+      { ...between(esi, kofi, 500), id: 'c', status: 'CANCELLED' },
+      { ...between(yaw, ama, 700), id: 'd', status: 'DISPUTED' },
+    ]),
   )
-  const before = await section('Before the plan')
-  expect(items(before)).toEqual([
-    'Kofi owes youGHS 60.00',
-    'You owe EsiGHS 5.00',
-    'Esi owes KofiGHS 10.00',
+  await open()
+  const list = await paymentRows()
+  await list.findByText('Yaw (left) paid you')
+  const rows = list.getAllByRole('link')
+  expect(rows.map((row) => row.getAttribute('href'))).toEqual([
+    payment,
+    `${home}/settlements/b`,
+    `${home}/settlements/c`,
+    `${home}/settlements/d`,
   ])
+  expect(rows[0]).toHaveTextContent(/^Kofi paid you .+ 50\.00 Waiting$/)
+  expect(rows[1]).toHaveTextContent(/^You paid Esi .+ 10\.00 Confirmed$/)
+  expect(rows[2]).toHaveTextContent(/^Esi paid Kofi .+ 5\.00 Cancelled$/)
+  expect(rows[3]).toHaveTextContent(/ 7\.00 Didn’t arrive$/)
 })
 
-it('explains debts that cancel each other out', async () => {
-  await open(
-    balancesOf(
-      [debt(kofi, ama, 500), debt(ama, esi, 500), debt(esi, kofi, 500)],
-      [],
+it('lists payments ten at a time', async () => {
+  const many = Array.from({ length: 12 }, (_, n) => ({
+    ...settlement,
+    id: `payment-${n}`,
+  }))
+  mockGet(paymentsUrl, ({ searchParams }) =>
+    pageOf(
+      many,
+      Number(searchParams.get('page')),
+      Number(searchParams.get('size')),
     ),
   )
+  await open()
+  const list = await paymentRows()
+  expect(await list.findByText('10 of 12')).toBeVisible()
+  await userEvent.click(list.getByRole('button', { name: 'Show more' }))
+  await waitFor(() => expect(list.getAllByRole('link')).toHaveLength(12))
+})
+
+it('says so when there are no payments yet', async () => {
+  await open()
   expect(
-    await screen.findByRole('heading', { name: 'All square' }),
+    await (await paymentRows()).findByText('No payments yet.'),
   ).toBeVisible()
-  const before = await section('Before the plan')
-  expect(before.getByText(/cancel each other out/)).toBeVisible()
-  expect(items(before)).toHaveLength(3)
 })
 
 it('offers another try when the balances cannot be loaded', async () => {
   mockGetError(balancesUrl, errors.rateLimited)
-  await openApp(`/groups/${group.id}/balances`)
+  await openApp(`${home}/balances`)
   expect(await screen.findByRole('alert')).toBeVisible()
   expect(screen.getByRole('button', { name: /again/i })).toBeVisible()
 })

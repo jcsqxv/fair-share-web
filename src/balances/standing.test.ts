@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ama, esi, kofi, pays, settlement, yaw } from '@/test/data'
-import { claimsOn, plannedWith } from './standing'
+import { plannedWith, withPayments } from './standing'
 
 describe('what the plan has for the person', () => {
   it('counts what others owe as positive, largest first', () => {
@@ -22,20 +22,35 @@ describe('what the plan has for the person', () => {
   })
 })
 
-describe('payments waiting for an answer', () => {
-  const second = { ...settlement, id: 'second', amount: 1500 }
-  const sent = {
+describe('the plan with the payments made for it', () => {
+  const between = (payer: typeof ama, recipient: typeof ama) => ({
     ...settlement,
-    id: 'sent',
-    payer: settlement.recipient,
-    recipient: settlement.payer,
-  }
-
-  it('are only those made to the person', () => {
-    expect(claimsOn([settlement, sent], ama.userId)).toEqual([settlement])
+    payer: { id: payer.userId, displayName: payer.displayName },
+    recipient: { id: recipient.userId, displayName: recipient.displayName },
   })
 
-  it('keep more than one from the same person', () => {
-    expect(claimsOn([settlement, second], ama.userId)).toHaveLength(2)
+  it('puts the person’s own first, and those with a payment before others', () => {
+    const plan = [
+      pays(yaw, kofi, 9000),
+      pays(esi, yaw, 8000),
+      pays(esi, ama, 7000),
+      pays(kofi, ama, 5000),
+    ]
+    const claim = between(kofi, ama)
+    const other = between(esi, yaw)
+    expect(
+      withPayments(plan, [claim, other], ama.userId).map(
+        ({ payerName, recipientName, payment }) => [
+          payerName,
+          recipientName,
+          payment,
+        ],
+      ),
+    ).toEqual([
+      ['Kofi Mensah', 'Ama Owusu', claim],
+      ['Esi Boateng', 'Ama Owusu', undefined],
+      ['Esi Boateng', 'Yaw Darko', other],
+      ['Yaw Darko', 'Kofi Mensah', undefined],
+    ])
   })
 })
