@@ -12,6 +12,8 @@ type EntryRowProps = {
   amount: string
   /** Whether a phone has no room for it beside the title. */
   isLong?: boolean
+  /** Lights up for a moment. */
+  isNew?: boolean
   /** Under the amount. */
   children?: ReactNode
 }
@@ -24,10 +26,11 @@ export function EntryRow({
   detail,
   amount,
   isLong = isLongAmount(amount),
+  isNew = false,
   children,
 }: EntryRowProps) {
   return (
-    <li className="border-t">
+    <li className={`border-t ${isNew ? 'lit-up' : ''}`}>
       <Link
         to={to}
         className={`flex min-h-19 pressable items-center gap-x-4 gap-y-1.5 py-2.5 ${isLong ? 'max-md:flex-wrap' : ''}`}

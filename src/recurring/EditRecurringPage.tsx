@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
+import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
 import { useVisited } from '@/app/visited'
 import { ErrorState } from '@/components/ErrorState'
@@ -14,11 +15,12 @@ import { ExpenseForm } from '@/expenses/ExpenseForm'
 import { useGroup } from '@/groups/useGroup'
 import { useMembers } from '@/groups/useMembers'
 import { asExpense } from './asExpense'
-import { nextDateOf, toRecurring } from './requests'
+import { nextDateOf, toRecurring, whoLeft, without } from './requests'
 import {
   useCanChangeRecurring,
   useEditRecurring,
   useRecurring,
+  useUndoRecurring,
 } from './useRecurring'
 
 export function EditRecurringPage() {
@@ -30,10 +32,25 @@ export function EditRecurringPage() {
   const recurring = useRecurring(id, recurringId)
   const canChange = useCanChangeRecurring(id, recurring.data)
 
+  // As it was when the form opened, so a reload doesn't undo what was typed.
+  const [start, setStart] = useState<{
+    draft: Draft
+    recurring: NonNullable<typeof recurring.data>
+  }>()
+
   const page = `/groups/${id}/recurring-expenses/${recurringId}`
   const navigate = useNavigate()
   const { before, goBack } = useVisited()
+  const tell = useTell()
+  const undo = useUndoRecurring(id, recurringId)
   const edit = useEditRecurring(id, recurringId, () => {
+    // As it was. Someone who left can't go back on it.
+    const old =
+      start &&
+      group.data &&
+      whoLeft(start.recurring, group.data.activeMembers).length === 0 &&
+      without(start.recurring, [])
+    tell('Changes saved', old ? { undo: () => undo.edited(old) } : {})
     if (before?.path === page) goBack()
     else void navigate(page, { replace: true })
   })
@@ -41,11 +58,6 @@ export function EditRecurringPage() {
   // Only members: the API refuses to go on with anyone who left.
   const people =
     group.data && you ? peopleFor(group.data.activeMembers, you) : []
-  // As it was when the form opened, so a reload doesn't undo what was typed.
-  const [start, setStart] = useState<{
-    draft: Draft
-    recurring: NonNullable<typeof recurring.data>
-  }>()
   if (!start && recurring.data && people.length > 0 && !recurring.isFetching) {
     const { frequency, endDate, eachPaidOwnShare } = recurring.data
     const expenseDate = nextDateOf(recurring.data)

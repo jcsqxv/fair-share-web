@@ -67,6 +67,8 @@
 
 @theme inline {
   --font-sans: 'Schibsted Grotesk Variable', Arial, sans-serif;
+  /* For everything that moves. Nothing bounces. */
+  --ease-move: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* No rounded corners, not even by accident. */
   --radius-*: initial;
   /* Each weight has one job: 900 for the big amount in a block, 700 for titles
@@ -143,6 +145,36 @@
 @keyframes waiting {
   50% {
     opacity: 0.45;
+  }
+}
+
+/* A short message, coming up from the bottom edge. */
+@utility animate-message {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: message 260ms var(--ease-move);
+  }
+}
+@keyframes message {
+  from {
+    transform: translateY(160%);
+  }
+}
+
+/* A new row, for as long as it takes to find it. */
+@utility lit-up {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 -0.75rem;
+    background: var(--you);
+    pointer-events: none;
+    animation: go-out 1.6s 500ms both;
+  }
+}
+@keyframes go-out {
+  to {
+    opacity: 0;
   }
 }
 

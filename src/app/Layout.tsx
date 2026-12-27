@@ -5,6 +5,7 @@ import { useAccount } from '@/account/useAccount'
 import { describeError } from '@/api/describeError'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
+import { MessageProvider } from './MessageProvider'
 import { usePlace } from './place'
 import { TopBar } from './TopBar'
 import { VisitedProvider } from './VisitedProvider'
@@ -31,29 +32,35 @@ export function Layout() {
       <div className="flex min-h-svh flex-col">
         <ScrollRestoration />
         <TopBar />
-        <main
-          ref={main}
-          tabIndex={-1}
-          className="flex min-w-0 flex-1 flex-col outline-none"
-        >
-          {account.isLoadingError && (
-            <Notice
-              role="alert"
-              tone="problem"
-              action={
-                <Button
-                  variant="outline"
-                  onClick={() => void account.refetch()}
-                >
-                  Try again
-                </Button>
-              }
+        <MessageProvider page={main}>
+          {(message) => (
+            <main
+              ref={main}
+              tabIndex={-1}
+              className="flex min-w-0 flex-1 flex-col outline-none"
             >
-              {describeError(account.error, 'your account').title}
-            </Notice>
+              {/* First, so that its Undo is the next stop after a page opens. */}
+              {message}
+              {account.isLoadingError && (
+                <Notice
+                  role="alert"
+                  tone="problem"
+                  action={
+                    <Button
+                      variant="outline"
+                      onClick={() => void account.refetch()}
+                    >
+                      Try again
+                    </Button>
+                  }
+                >
+                  {describeError(account.error, 'your account').title}
+                </Notice>
+              )}
+              <Outlet />
+            </main>
           )}
-          <Outlet />
-        </main>
+        </MessageProvider>
       </div>
     </VisitedProvider>
   )

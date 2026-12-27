@@ -5,6 +5,7 @@ import { useAccount } from '@/account/useAccount'
 import { api, unwrap } from '@/api/client'
 import { ApiError } from '@/api/errors'
 import type { components } from '@/api/schema'
+import { useTell } from '@/app/messages'
 import { useVisited } from '@/app/visited'
 import { useBalances, useOwnPayments } from '@/balances/useBalances'
 import { Section } from '@/components/Section'
@@ -23,7 +24,7 @@ const all = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 
 export function LeaveGroup({ group }: { group: Group }) {
   const { canChange } = useGroup(group.id)
-  const leave = useLeave(group.id)
+  const leave = useLeave(group)
   const { reasons, isKnown, failed, retry } = useReasonsToStay(group)
   return (
     <Section title="Leave this group">
@@ -91,7 +92,8 @@ export function LeaveGroup({ group }: { group: Group }) {
   )
 }
 
-function useLeave(groupId: string) {
+function useLeave({ id: groupId, name }: Group) {
+  const tell = useTell()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { forget } = useVisited()
@@ -104,6 +106,7 @@ function useLeave(groupId: string) {
       ),
     onSuccess: async () => {
       forget(`/groups/${groupId}`)
+      tell(`You left ${name}`)
       await navigate('/', { replace: true })
       // Only now, or the open page would ask for a group it can't have.
       queryClient.removeQueries({ queryKey: ['groups', groupId] })

@@ -4,8 +4,7 @@ import { describeFailure } from '@/api/describeFailure'
 import { ApiError } from '@/api/errors'
 import { formErrors } from '@/api/formErrors'
 import type { components } from '@/api/schema'
-import { Outcome } from '@/components/Outcome'
-import { useOutcome } from '@/components/useOutcome'
+import { useTell } from '@/app/messages'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -22,8 +21,8 @@ export function ProfileSection({ account }: ProfileSectionProps) {
   const [currency, setCurrency] = useState(account.defaultCurrency)
   // From the first try on, the message keeps up with what is typed.
   const [tries, setTries] = useState(0)
-  const [report, tell] = useOutcome()
-  const update = useUpdateAccount(() => tell('Saved'))
+  const tell = useTell()
+  const update = useUpdateAccount(() => tell('Changes saved'))
 
   const problem = checkName(name)
   const isInvalid =
@@ -93,13 +92,10 @@ export function ProfileSection({ account }: ProfileSectionProps) {
           share is also shown in yours.
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 [&_[role=status]]:mb-0">
-        {/* Not disabled while it saves, as that would lose the focus. */}
-        <Button type="submit" size="lg">
-          {update.isPending ? 'Saving…' : 'Save changes'}
-        </Button>
-        <Outcome report={report} />
-      </div>
+      {/* Not disabled while it saves, as that would lose the focus. */}
+      <Button type="submit" size="lg" className="self-start">
+        {update.isPending ? 'Saving…' : 'Save changes'}
+      </Button>
     </form>
   )
 }

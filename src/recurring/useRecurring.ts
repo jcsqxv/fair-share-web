@@ -143,6 +143,22 @@ export function useEditRecurring(
   })
 }
 
+/** Takes back what was just done to it, also from another page. */
+export function useUndoRecurring(groupId: string, id: string) {
+  const queryClient = useQueryClient()
+  const undo = async (step: () => Promise<Recurring>) => {
+    try {
+      keep(queryClient, groupId, await step())
+    } finally {
+      void queryClient.invalidateQueries({ queryKey: allKey(groupId) })
+    }
+  }
+  return {
+    edited: (before: Request) => undo(() => put(groupId, id, before)),
+    paused: () => undo(() => unwrap(steps.resume(groupId, id))),
+  }
+}
+
 const steps = {
   pause: (groupId: string, id: string) =>
     api.POST('/api/v1/groups/{groupId}/recurring-expenses/{id}/pause', {
@@ -168,7 +184,7 @@ export type Step = {
 export function useRecurringStep(
   groupId: string,
   id: string,
-  onDone: (step: Step) => void,
+  onDone: (step: Step, recurring: Recurring) => void,
 ) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -182,7 +198,7 @@ export function useRecurringStep(
       void queryClient.invalidateQueries({ queryKey: allKey(groupId) }),
     onSuccess: (recurring, step) => {
       keep(queryClient, groupId, recurring)
-      onDone(step)
+      onDone(step, recurring)
     },
   })
 }

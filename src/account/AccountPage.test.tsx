@@ -118,7 +118,7 @@ it('saves a new name, which shows at once', async () => {
   await userEvent.type(field, ' Ama Mensah ')
   mockGet(url, renamed)
   await press('Save changes')
-  expect(await screen.findByText('Saved')).toBeInTheDocument()
+  expect(await screen.findByText('Changes saved')).toBeInTheDocument()
   expect(sent.map(({ body }) => body)).toEqual([{ displayName: 'Ama Mensah' }])
   expect(screen.getByText('Ama Mensah, GHS')).toBeInTheDocument()
   expect(

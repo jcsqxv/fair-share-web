@@ -8,13 +8,12 @@ import { useIsWide } from '@/app/useIsWide'
 import { usePageTitle } from '@/app/usePageTitle'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
-import { Outcome } from '@/components/Outcome'
 import { PageTitle } from '@/components/PageTitle'
 import { Section } from '@/components/Section'
 import { ShowMore } from '@/components/ShowMore'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { useOutcome } from '@/components/useOutcome'
+import { useTell } from '@/app/messages'
 import { useGroups } from '@/groups/useGroups'
 import { ListTools } from '@/lists/ListTools'
 import { useChoices } from '@/lists/useChoices'
@@ -78,7 +77,7 @@ export function NotificationsPage() {
   const chosen = id ? (listed ?? opened.data) : isWide ? all[0] : undefined
 
   const unread = useUnreadCount()
-  const [report, tell] = useOutcome()
+  const tell = useTell()
   const markRead = useMarkRead()
   const markAll = useMarkAllRead(() =>
     // The button goes away.
@@ -114,14 +113,13 @@ export function NotificationsPage() {
           Notifications
         </PageTitle>
       </div>
-      <div className="px-5 md:px-10">
-        <Outcome report={report} />
-        {markAll.error && (
+      {markAll.error && (
+        <div className="px-5 md:px-10">
           <Notice role="alert" tone="problem" className="mb-4 md:px-5">
             {describeFailure(markAll.error)}
           </Notice>
-        )}
-      </div>
+        </div>
+      )}
       {list.error && !data ? (
         <ErrorState
           error={list.error}

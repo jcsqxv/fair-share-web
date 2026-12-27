@@ -6,8 +6,7 @@ import type { components } from '@/api/schema'
 import { netBalances } from '@/balances/standing'
 import { useAllPayments, useBalances } from '@/balances/useBalances'
 import { usePeople } from '@/balances/usePeople'
-import { Outcome } from '@/components/Outcome'
-import { useOutcome } from '@/components/useOutcome'
+import { useTell } from '@/app/messages'
 import { Section } from '@/components/Section'
 import { ShowMore } from '@/components/ShowMore'
 import { Avatar } from '@/components/ui/avatar'
@@ -58,7 +57,7 @@ export function MemberList({ group }: { group: Group }) {
   const { isAdmin, canChange } = useGroup(group.id)
   const balances = useBalances(group.id)
   const [open, setOpen] = useState<string>()
-  const [report, tell] = useOutcome()
+  const tell = useTell()
   const net = balances.data && netBalances(balances.data.raw)
   const { query, values, all, tools } = useChoices(filters)
   const [most, setMost] = useMost(STEP, all)
@@ -106,7 +105,6 @@ export function MemberList({ group }: { group: Group }) {
           found={describeFound(members.length, ['member', 'members'], query)}
         />
       )}
-      <Outcome report={report} />
       {balances.isLoadingError && (
         <Notice
           role="alert"

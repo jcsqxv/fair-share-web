@@ -1,6 +1,7 @@
 import type { Shape } from '@/account/shapes'
 import type { components } from '@/api/schema'
 import { nameDate } from '@/app/dates'
+import { useIsNew } from '@/app/messages'
 import { isLongAmount } from '@/money/isLongAmount'
 import { formatAmount, formatMoney } from '@/money/money'
 import { EntryRow } from '@/components/EntryRow'
@@ -26,6 +27,7 @@ export function ExpenseRow({
 }: ExpenseRowProps) {
   const { groupAmount, groupCurrency, originalAmount, originalCurrency } =
     expense
+  const isNew = useIsNew(expense.id)
   const payer = payersInOrder(expense.payers, you)[0]?.userId
   const amount = formatAmount(groupAmount, groupCurrency)
   const facts = expense.deleted
@@ -38,6 +40,7 @@ export function ExpenseRow({
       ].filter(Boolean)
   return (
     <EntryRow
+      isNew={isNew}
       to={`/groups/${expense.groupId}/expenses/${expense.id}`}
       avatar={{
         shape: payer === undefined ? undefined : shapes.get(payer),

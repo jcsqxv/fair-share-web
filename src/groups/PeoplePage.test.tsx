@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it } from 'vitest'
 
@@ -219,15 +219,29 @@ it('counts who wants to join on the tab, and lets them in', async () => {
   expect(sent).toHaveLength(1)
 })
 
-it('declines after asking', async () => {
+it('declines only once it can’t be taken back any more', async () => {
   mockGet(`${url}/join-requests`, [wantsToJoin])
   const sent = mockPost(`${requestUrl}/reject`, wantsToJoin)
-  await openApp(people)
+  const router = await openApp(people)
+  await press('Decline')
+  expect(screen.getByText('Jude Addo won’t join')).toBeInTheDocument()
+  expect(screen.queryByText('Jude Addo wants to join')).toBeNull()
+  await press('Undo')
+  expect(screen.getByText('Jude Addo wants to join')).toBeInTheDocument()
+
   await press('Decline')
   expect(sent).toEqual([])
-  await confirm('Decline')
-  expect(await screen.findByText('Jude Addo won’t join')).toBeInTheDocument()
-  expect(sent).toHaveLength(1)
+  await act(() => router.navigate('/'))
+  await waitFor(() => expect(sent).toHaveLength(1))
+})
+
+it('says on any page when declining failed', async () => {
+  mockGet(`${url}/join-requests`, [wantsToJoin])
+  mockPost(`${requestUrl}/reject`, errors.alreadyDecided)
+  const router = await openApp(people)
+  await press('Decline')
+  await act(() => router.navigate(`/groups/${group.id}`))
+  expect(await screen.findByText(/already answered or withdrawn/)).toBeVisible()
 })
 
 it('reloads when a request was answered meanwhile', async () => {

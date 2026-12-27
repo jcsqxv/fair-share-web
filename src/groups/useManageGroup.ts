@@ -73,19 +73,22 @@ export function useUpdateGroup(groupId: string, onDone?: () => void) {
 }
 
 /** Archives a group, or reopens it when given false. */
+export function setArchived(groupId: string, archived: boolean) {
+  const params = { path: { groupId } }
+  return unwrap(
+    archived
+      ? api.POST('/api/v1/groups/{groupId}/archive', { params })
+      : api.POST('/api/v1/groups/{groupId}/reactivate', { params }),
+  )
+}
+
+/** The same, for a page. */
 export function useArchive(
   groupId: string,
   onDone: (archived: boolean) => void,
 ) {
   return useMutation({
-    mutationFn: (archived: boolean) => {
-      const params = { path: { groupId } }
-      return unwrap(
-        archived
-          ? api.POST('/api/v1/groups/{groupId}/archive', { params })
-          : api.POST('/api/v1/groups/{groupId}/reactivate', { params }),
-      )
-    },
+    mutationFn: (archived: boolean) => setArchived(groupId, archived),
     onSuccess: (_, archived) => onDone(archived),
     onSettled: useReloadGroups(),
   })

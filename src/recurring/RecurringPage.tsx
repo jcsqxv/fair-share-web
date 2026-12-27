@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError } from '@/api/errors'
 import type { components } from '@/api/schema'
 import { nameDate, onDate } from '@/app/dates'
+import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
 import { useVisited } from '@/app/visited'
 import { usePeople } from '@/balances/usePeople'
@@ -26,6 +27,7 @@ import {
   useCanChangeRecurring,
   useRecurring,
   useRecurringStep,
+  useUndoRecurring,
   type Step,
 } from './useRecurring'
 
@@ -42,11 +44,24 @@ export function RecurringPage() {
   const canChange = useCanChangeRecurring(id, recurring.data)
   const navigate = useNavigate()
   const { forget } = useVisited()
-  const step = useRecurringStep(id, recurringId, ({ to }) => {
-    if (to !== 'end') return
-    forget(`/groups/${id}/recurring-expenses/${recurringId}`)
-    void navigate(`/groups/${id}`, { replace: true })
-  })
+  const tell = useTell()
+  const undo = useUndoRecurring(id, recurringId)
+  const step = useRecurringStep(
+    id,
+    recurringId,
+    ({ to }, { title, nextDueDate }) => {
+      if (to === 'pause') tell(`${title} is paused`, { undo: undo.paused })
+      if (to === 'resume') {
+        const next = nextDueDate && `. Next ${onDate(nextDueDate)}`
+        tell(`${title} is on again${next ?? ''}`)
+      }
+      if (to !== 'end') return
+      // The API can't start it again after this.
+      tell(`${title} has stopped`)
+      forget(`/groups/${id}/recurring-expenses/${recurringId}`)
+      void navigate(`/groups/${id}`, { replace: true })
+    },
+  )
   usePageTitle(recurring.data?.title ?? 'Recurring expense')
 
   if (recurring.isLoadingError) {
@@ -83,7 +98,7 @@ export function RecurringPage() {
       <PageTitle
         detail={
           <>
-            <span role="status">{describeState(recurring.data)}</span>{' '}
+            {describeState(recurring.data)}{' '}
             {currency !== group.currency &&
               `Each one is converted into ${group.currency} at that day’s rate. `}
             {group.status === 'ARCHIVED'

@@ -15,7 +15,7 @@ import {
   pageOf,
 } from '@/test/data'
 import { errors } from '@/test/errors'
-import { mockGet, mockPost } from '@/test/mockApi'
+import { mockDelete, mockGet, mockPost } from '@/test/mockApi'
 import { mockGroup } from '@/test/mockGroup'
 import { openApp } from '@/test/openApp'
 import { server } from '@/test/server'
@@ -63,10 +63,8 @@ it('adds an expense the person paid, split between everyone', async () => {
   expect(row('Photos')).toHaveAccessibleName('Photos None')
   await userEvent.click(save())
 
-  expect(
-    await screen.findByRole('heading', { name: 'Groceries' }),
-  ).toBeVisible()
-  expect(router.state.location.pathname).toBe(`${home}/expenses/groceries`)
+  expect(await screen.findByText('Groceries added')).toBeVisible()
+  expect(router.state.location.pathname).toBe(home)
   expect(sent.map(({ body }) => body)).toEqual([
     {
       title: 'Groceries',
@@ -346,7 +344,7 @@ it('sends once for a double click', async () => {
   )
   await fill()
   await userEvent.dblClick(save())
-  await screen.findByRole('heading', { name: 'Groceries' })
+  await screen.findByText('Groceries added')
   expect(sent).toBe(1)
 })
 
@@ -425,10 +423,47 @@ it('shows the new expense and balance in a group that was open', async () => {
     balancesOf([debt(kofi, ama, 10000)]),
   )
   await userEvent.click(save())
-  await screen.findByRole('heading', { name: 'Groceries' })
-  await router.navigate(home)
-  expect(await screen.findByRole('link', { name: /^Groceries / })).toBeVisible()
+  const added = await screen.findByRole('link', { name: /^Groceries / })
+  expect(added.closest('li')).toHaveClass('lit-up')
   expect(await screen.findByText('You are owed')).toBeVisible()
+})
+
+it('takes the new expense back', async () => {
+  mockPost(url, groceries)
+  const deleted = mockDelete(`${url}/{expenseId}`, 'deleted')
+  await fill()
+  mockGet(url, pageOf([expense('Groceries', [ama])]))
+  await userEvent.click(save())
+  await screen.findByRole('link', { name: /^Groceries / })
+  // The page has the focus, and this is the first thing on it.
+  expect(screen.getByRole('main')).toHaveFocus()
+  await userEvent.tab()
+  expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus()
+  mockGet(url, pageOf([]))
+  await userEvent.keyboard('{Enter}')
+  expect(
+    await screen.findByRole('heading', { name: 'Nothing here yet' }),
+  ).toBeVisible()
+  expect(deleted.map(({ path }) => path)).toEqual([
+    `/api/v1/groups/${group.id}/expenses/groceries`,
+  ])
+  expect(screen.queryByText('Groceries added')).toBeNull()
+  expect(screen.getByRole('main')).toHaveFocus()
+})
+
+it('says so when the new expense can’t be taken back', async () => {
+  mockPost(url, groceries)
+  mockDelete(`${url}/{expenseId}`, errors.formerMember)
+  await fill()
+  mockGet(url, pageOf([expense('Groceries', [ama])]))
+  await userEvent.click(save())
+  await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'That couldn’t be undone, so it stays as it is.',
+  )
+  expect(await screen.findByRole('link', { name: /^Groceries / })).toBeVisible()
+  await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect(screen.queryByRole('alert')).toBeNull()
 })
 
 it('has no form in an archived group', async () => {

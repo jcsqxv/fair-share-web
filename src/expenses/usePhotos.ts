@@ -118,10 +118,36 @@ export function useSentPhotos({
   }
 }
 
+/** The expenses of a group with photos from the form that didn't all arrive. */
+export function useUnsentPhotos(groupId: string): string[] {
+  const ids = useMutationState({
+    filters: {
+      mutationKey: photoKey,
+      predicate: ({ state }) =>
+        state.status === 'pending' || state.status === 'error',
+    },
+    select: ({ state }) => state.variables as SentPhoto | undefined,
+  }).flatMap((sent) =>
+    sent?.groupId === groupId && sent.withExpense ? sent.expenseId : [],
+  )
+  return [...new Set(ids)]
+}
+
+/** Drops the photos of an expense that isn't wanted after all. */
+export function useDropPhotos() {
+  const cache = useQueryClient().getMutationCache()
+  return (expenseId: string) => {
+    for (const mutation of cache.findAll({ mutationKey: photoKey })) {
+      const sent = mutation.state.variables as SentPhoto | undefined
+      if (sent?.expenseId === expenseId) cache.remove(mutation)
+    }
+  }
+}
+
 export function useRemovePhoto(
   groupId: string,
   expenseId: string,
-  onRemoved: () => void,
+  onFailed: (photoId: string, error: Error) => void,
 ) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -131,7 +157,11 @@ export function useRemovePhoto(
         await unwrap(
           api.DELETE(
             '/api/v1/groups/{groupId}/expenses/{expenseId}/photos/{photoId}',
-            { params: { path: { groupId, expenseId, photoId } } },
+            {
+              params: { path: { groupId, expenseId, photoId } },
+              // It may be sent just as the page closes.
+              keepalive: true,
+            },
           ),
         )
       } catch (error) {
@@ -149,8 +179,8 @@ export function useRemovePhoto(
             photos: expense.photos.filter(({ id }) => id !== photoId),
           },
       )
-      onRemoved()
     },
+    onError: (error, photoId) => onFailed(photoId, error),
     onSettled: () => reload(queryClient, groupId),
   })
 }

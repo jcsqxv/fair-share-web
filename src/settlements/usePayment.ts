@@ -61,7 +61,10 @@ export function usePaymentName(groupId: string, paymentId = '') {
 export type Answer =
   { kind: 'confirm' } | { kind: 'dispute'; reason: string } | { kind: 'cancel' }
 
-export function useAnswer({ groupId, id }: Payment, onAnswered: () => void) {
+export function useAnswer(
+  { groupId, id }: Payment,
+  onAnswered: (answer: Answer) => void,
+) {
   const queryClient = useQueryClient()
   return useMutation({
     networkMode: 'always',
@@ -84,9 +87,9 @@ export function useAnswer({ groupId, id }: Payment, onAnswered: () => void) {
     },
     // After a failure too, as it may have been answered.
     onSettled: () => reload(queryClient, groupId),
-    onSuccess: (payment) => {
+    onSuccess: (payment, answer) => {
       queryClient.setQueryData(paymentKey(groupId, id), payment)
-      onAnswered()
+      onAnswered(answer)
     },
   })
 }

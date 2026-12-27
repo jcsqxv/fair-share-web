@@ -6,6 +6,7 @@ import { ama, esi, groceries, group, kofi, photoBy } from '@/test/data'
 import { errors } from '@/test/errors'
 import { mockDelete, mockGet, mockPost } from '@/test/mockApi'
 import { mockGroup } from '@/test/mockGroup'
+import { leaveTab } from '@/test/leaveTab'
 import { openApp } from '@/test/openApp'
 
 const url = '/api/v1/groups/{groupId}/expenses/{expenseId}'
@@ -176,8 +177,25 @@ it('removes one after a confirmation', async () => {
   await user.click(await screen.findByRole('button', { name: 'Remove photo' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(section().queryByText('Added by you')).toBeNull()
-  expect(sent[0]?.path).toMatch(/\/photos\/own$/)
-  await waitFor(() => expect(picker()).toHaveFocus())
+  const message = await screen.findByText('Photo removed')
+  await waitFor(() => expect(message.closest('[role=status]')).toHaveFocus())
+  // Only once it can't be taken back any more.
+  expect(sent).toHaveLength(0)
+  leaveTab()
+  await waitFor(() => expect(sent[0]?.path).toMatch(/\/photos\/own$/))
+  expect(section().queryByText('Added by you')).toBeNull()
+})
+
+it('puts one back that was just removed', async () => {
+  await open(withPhotos)
+  const sent = mockDelete(photoUrl, 'deleted')
+  const viewer = await view(/^Added by you/)
+  await user.click(viewer.getByRole('button', { name: 'Remove' }))
+  await user.click(await screen.findByRole('button', { name: 'Remove photo' }))
+  await user.click(await screen.findByRole('button', { name: 'Undo' }))
+  expect(section().getByText('Added by you')).toBeVisible()
+  leaveTab()
+  expect(sent).toHaveLength(0)
 })
 
 it('takes one that is already gone as removed', async () => {
@@ -187,7 +205,11 @@ it('takes one that is already gone as removed', async () => {
   await user.click(viewer.getByRole('button', { name: 'Remove' }))
   mockGet(url, { ...groceries, photos: [kofis] })
   await user.click(await screen.findByRole('button', { name: 'Remove photo' }))
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await screen.findByText('Photo removed')
+  leaveTab()
+  await waitFor(() => expect(screen.queryByText('Photo removed')).toBeNull())
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(section().queryByText('Added by you')).toBeNull()
 })
 
 it('says so when one could not be removed', async () => {
@@ -196,9 +218,12 @@ it('says so when one could not be removed', async () => {
   const viewer = await view(/^Added by you/)
   await user.click(viewer.getByRole('button', { name: 'Remove' }))
   await user.click(await screen.findByRole('button', { name: 'Remove photo' }))
-  expect(await viewer.findByRole('alert')).toHaveTextContent(
+  await screen.findByText('Photo removed')
+  leaveTab()
+  expect(await screen.findByRole('alert')).toHaveTextContent(
     'The photo wasn’t removed.',
   )
+  expect(section().getByText('Added by you')).toBeVisible()
 })
 
 it('gets a new link once for a photo whose link expired', async () => {
