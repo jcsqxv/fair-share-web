@@ -17,9 +17,12 @@ type PhotoControlsProps = {
   hasPhoto: boolean
   canChange: boolean
   addLabel: string
+  /** For a screen reader, when `addLabel` alone could be anyone's. */
+  addName?: string
   /** What it is, after "Replace" and "Remove": "the receipt". */
   what: string
   onReload: () => void
+  className?: string
   /** Another button, before these. */
   children?: ReactNode
 }
@@ -30,8 +33,10 @@ export function PhotoControls({
   hasPhoto,
   canChange,
   addLabel,
+  addName,
   what,
   onReload,
+  className = '',
   children,
 }: PhotoControlsProps) {
   const last = useSentPhoto(of)
@@ -56,13 +61,13 @@ export function PhotoControls({
 
   return (
     <>
-      <div className="flex flex-wrap gap-2 empty:hidden">
+      <div className={`flex flex-wrap gap-2 empty:hidden ${className}`}>
         {children}
         {canChange && (
           <>
             <PhotoButton
               ref={picker}
-              label={hasPhoto ? `Replace ${what}` : undefined}
+              label={hasPhoto ? `Replace ${what}` : addName}
               isBusy={isSending}
               onChoose={choose}
               onRefuse={setRefusal}

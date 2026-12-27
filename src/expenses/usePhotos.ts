@@ -10,8 +10,8 @@ import { detailKey, reload } from './useExpense'
 
 type Expense = components['schemas']['ExpenseDetailDTO']
 
-/** The expense whose receipt it is. */
-export type PhotoOf = { groupId: string; expenseId: string }
+/** A payer's proof, or the expense's receipt when there is no `payerId`. */
+export type PhotoOf = { groupId: string; expenseId: string; payerId?: string }
 
 type SentPhoto = PhotoOf & {
   photo: File
@@ -22,7 +22,7 @@ type SentPhoto = PhotoOf & {
 const photoKey = ['expense-photo']
 
 /**
- * Sends a receipt, replacing the one there may be. It carries on when the page
+ * Sends a photo, replacing the one there may be. It carries on when the page
  * it started on closes: `useSentPhoto` tells the next one how it went.
  */
 export function useSendPhoto() {
@@ -32,16 +32,27 @@ export function useSendPhoto() {
     networkMode: 'always',
     // Keeps a photo that failed for as long as someone may try it again.
     gcTime: 30 * 60_000,
-    mutationFn: ({ groupId, expenseId, photo }: SentPhoto) => {
+    mutationFn: ({ groupId, expenseId, payerId, photo }: SentPhoto) => {
       const form = new FormData()
       form.append('file', photo)
+      const request = {
+        // The generated types have text where a file goes.
+        body: { file: photo.name },
+        bodySerializer: () => form,
+      }
       return unwrap(
-        api.POST('/api/v1/groups/{groupId}/expenses/{expenseId}/receipt', {
-          params: { path: { groupId, expenseId } },
-          // The generated types have text where a file goes.
-          body: { file: photo.name },
-          bodySerializer: () => form,
-        }),
+        payerId
+          ? api.POST(
+              '/api/v1/groups/{groupId}/expenses/{expenseId}/payers/{userId}/proof',
+              {
+                params: { path: { groupId, expenseId, userId: payerId } },
+                ...request,
+              },
+            )
+          : api.POST('/api/v1/groups/{groupId}/expenses/{expenseId}/receipt', {
+              params: { path: { groupId, expenseId } },
+              ...request,
+            }),
       )
     },
     onSuccess: (expense, { groupId, expenseId }) => {
@@ -52,7 +63,7 @@ export function useSendPhoto() {
 }
 
 /** The last photo sent for this since the app was opened. */
-export function useSentPhoto({ expenseId }: PhotoOf) {
+export function useSentPhoto({ expenseId, payerId }: PhotoOf) {
   return useMutationState({
     filters: { mutationKey: photoKey },
     select: ({ state }) => ({
@@ -60,23 +71,42 @@ export function useSentPhoto({ expenseId }: PhotoOf) {
       error: state.error,
       sent: state.variables as SentPhoto | undefined,
     }),
-  }).findLast(({ sent }) => sent?.expenseId === expenseId)
+  }).findLast(
+    ({ sent }) => sent?.expenseId === expenseId && sent.payerId === payerId,
+  )
 }
 
-export function useRemovePhoto({ groupId, expenseId }: PhotoOf) {
+export function useRemovePhoto({ groupId, expenseId, payerId }: PhotoOf) {
   const queryClient = useQueryClient()
   return useMutation({
     networkMode: 'always',
     mutationFn: () =>
       unwrap(
-        api.DELETE('/api/v1/groups/{groupId}/expenses/{expenseId}/receipt', {
-          params: { path: { groupId, expenseId } },
-        }),
+        payerId
+          ? api.DELETE(
+              '/api/v1/groups/{groupId}/expenses/{expenseId}/payers/{userId}/proof',
+              { params: { path: { groupId, expenseId, userId: payerId } } },
+            )
+          : api.DELETE(
+              '/api/v1/groups/{groupId}/expenses/{expenseId}/receipt',
+              { params: { path: { groupId, expenseId } } },
+            ),
       ),
     onSuccess: () => {
       queryClient.setQueryData<Expense>(
         detailKey(groupId, expenseId),
-        (expense) => expense && { ...expense, receiptUrl: null },
+        (expense) =>
+          expense &&
+          (payerId
+            ? {
+                ...expense,
+                payers: expense.payers.map((payer) =>
+                  payer.userId === payerId
+                    ? { ...payer, proofUrl: null }
+                    : payer,
+                ),
+              }
+            : { ...expense, receiptUrl: null }),
       )
       reload(queryClient, groupId)
     },

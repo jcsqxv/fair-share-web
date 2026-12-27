@@ -31,7 +31,8 @@ export function ExpensePage() {
   const { id = '', expenseId = '' } = useParams()
   const expense = useExpense(id, expenseId)
   const you = useAccount().data?.id
-  const group = useGroup(id).group.data
+  const { group: groupQuery, isAdmin } = useGroup(id)
+  const group = groupQuery.data
   const { shapes } = useMembers(id)
   const canChange = useCanChange(id, expense.data)
   usePageTitle(expense.data?.title ?? 'Expense')
@@ -76,7 +77,13 @@ export function ExpensePage() {
           <div className="flex flex-col gap-10 px-5 pt-7.5 pb-10 md:flex-row md:items-start md:gap-16 md:px-10 md:pt-11 md:pb-16">
             <div className="flex min-w-0 flex-col gap-10 md:flex-2">
               <ExpenseShares {...all} />
-              <ExpensePayers {...all} />
+              <ExpensePayers
+                {...all}
+                canChangeProof={(payerId) =>
+                  group.status === 'ACTIVE' && (isAdmin || payerId === you)
+                }
+                onReload={onReload}
+              />
               <Conversion expense={expense.data} />
               {notes && (
                 <Section title="Notes">

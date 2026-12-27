@@ -36,6 +36,8 @@ type ExpenseFormProps = {
   isNew: boolean
   /** Whether a new photo would replace one. */
   hasReceipt?: boolean
+  /** Payers with proof, which the API deletes when they stop being one. */
+  withProof?: readonly string[]
   isSaving: boolean
   error: Error | null
   /** Takes the place of the message for `error`. */
@@ -54,6 +56,7 @@ export function ExpenseForm({
   shapes,
   isNew,
   hasReceipt = false,
+  withProof = [],
   isSaving,
   error,
   notice,
@@ -68,6 +71,14 @@ export function ExpenseForm({
   const { currency, paidBy, split } = draft
   const sums = workOut(draft, people)
   const { problem } = sums
+
+  // Not while the payments are being typed, when someone's may be missing.
+  const losing =
+    sums.total > 0 && problem?.part !== 'payments'
+      ? people.filter(
+          ({ userId }) => withProof.includes(userId) && !sums.paid.get(userId),
+        )
+      : []
 
   const failure = describeSaveError(error, groupCurrency, isNew)
   const wrong: FieldErrors = { ...failure.fields, ...found }
@@ -253,6 +264,17 @@ export function ExpenseForm({
               say what each share was.
             </p>
           )}
+          {losing.length > 0 && (
+            <Notice role="status" tone="problem" className="md:px-5">
+              Saving deletes{' '}
+              {names.format(
+                losing.map(({ name, isYou }) =>
+                  isYou ? 'your proof' : `${name}’s proof`,
+                ),
+              )}{' '}
+              of payment, because only people who paid can have one.
+            </Notice>
+          )}
           <Segmented
             legend={
               paidBy === 'own'
@@ -319,6 +341,8 @@ export function ExpenseForm({
     </form>
   )
 }
+
+const names = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 
 const problemIn = (part: 'payments' | 'shares', { problem }: Sums) =>
   problem?.part === part ? problem : undefined

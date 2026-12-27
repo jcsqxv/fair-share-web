@@ -95,6 +95,9 @@ export function EditExpensePage() {
         shapes={shapes}
         isNew={false}
         hasReceipt={Boolean(receiptUrl)}
+        withProof={payers
+          .filter(({ proofUrl }) => proofUrl)
+          .map(({ userId }) => userId)}
         isSaving={edit.isPending || edit.isSuccess}
         error={edit.error}
         onSave={(body, photo) => {

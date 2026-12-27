@@ -19,6 +19,11 @@ export function describePhotoError(error: Error | null): {
     // The API names both by their ids.
     case 'EXPENSE_NOT_FOUND':
       return { text: 'This expense has been deleted.', next: 'reload' }
+    case 'PAYER_NOT_FOUND':
+      return {
+        text: 'This person is no longer listed as having paid.',
+        next: 'reload',
+      }
     case 'ACCESS_DENIED':
     case 'ARCHIVED_GROUP':
       return { text: 'You can no longer change this photo.', next: 'reload' }
