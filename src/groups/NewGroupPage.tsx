@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftIcon } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
@@ -95,13 +94,6 @@ export function NewGroupPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-154 flex-col gap-5">
-      <Link
-        to="/"
-        className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
-      >
-        <ArrowLeftIcon aria-hidden="true" className="size-4.5" />
-        Your groups
-      </Link>
       <h1 className="text-[1.75rem] leading-tight sm:text-[2.125rem]">
         New group
       </h1>
@@ -177,9 +169,6 @@ export function NewGroupPage() {
           <div className="flex flex-wrap gap-3">
             <Button type="submit" disabled={create.isPending}>
               {create.isPending ? 'Creating…' : 'Create group'}
-            </Button>
-            <Button asChild variant="link">
-              <Link to="/">Cancel</Link>
             </Button>
           </div>
         </form>

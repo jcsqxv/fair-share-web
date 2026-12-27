@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { beforeEach, expect, it } from 'vitest'
 
+import { queryClient } from '@/app/queryClient'
 import { account, currencies, group, groups, pageOf } from '@/test/data'
 import { errors } from '@/test/errors'
 import { mockGet, mockPost } from '@/test/mockApi'
@@ -70,7 +71,9 @@ it('keeps a currency chosen before the default arrives', async () => {
   await screen.findByRole('option', { name: 'USD, US Dollar' })
   await userEvent.selectOptions(currencyField(), 'USD')
   arrive()
-  await screen.findByText('Ama Owusu')
+  await waitFor(() =>
+    expect(queryClient.getQueryData(['account'])).toEqual(account),
+  )
   expect(currencyField()).toHaveValue('USD')
 })
 
