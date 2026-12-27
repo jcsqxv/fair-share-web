@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
+import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
@@ -39,7 +40,9 @@ function Pay({ groupId, recipient }: { groupId: string; recipient: string }) {
   // try without an answer may have been recorded, and then the API says so
   // instead of recording a second one.
   const key = useRef('')
+  const tell = useTell()
   const pay = usePay(groupId, (payment) => {
+    tell(`Sent to ${payment.recipient.displayName}`)
     void navigate(`/groups/${groupId}/settlements/${payment.id}`, {
       replace: true,
     })

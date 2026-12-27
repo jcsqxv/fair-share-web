@@ -1,20 +1,21 @@
-import { useRef } from 'react'
+import { useRef, ViewTransition } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 
 import { describeFailure } from '@/api/describeFailure'
 import { ApiError } from '@/api/errors'
 import { dayInList } from '@/app/dates'
+import { useTell } from '@/app/messages'
+import { moves } from '@/app/movement'
 import { useIsWide } from '@/app/useIsWide'
 import { usePageTitle } from '@/app/usePageTitle'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
-import { Outcome } from '@/components/Outcome'
 import { PageTitle } from '@/components/PageTitle'
 import { Section } from '@/components/Section'
 import { ShowMore } from '@/components/ShowMore'
+import { Slides } from '@/components/Slides'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { useOutcome } from '@/components/useOutcome'
 import { useGroups } from '@/groups/useGroups'
 import { ListTools } from '@/lists/ListTools'
 import { useChoices } from '@/lists/useChoices'
@@ -78,7 +79,7 @@ export function NotificationsPage() {
   const chosen = id ? (listed ?? opened.data) : isWide ? all[0] : undefined
 
   const unread = useUnreadCount()
-  const [report, tell] = useOutcome()
+  const tell = useTell()
   const markRead = useMarkRead()
   const markAll = useMarkAllRead(() =>
     // The button goes away.
@@ -114,14 +115,13 @@ export function NotificationsPage() {
           Notifications
         </PageTitle>
       </div>
-      <div className="px-5 md:px-10">
-        <Outcome report={report} />
-        {markAll.error && (
+      {markAll.error && (
+        <div className="px-5 md:px-10">
           <Notice role="alert" tone="problem" className="mb-4 md:px-5">
             {describeFailure(markAll.error)}
           </Notice>
-        )}
-      </div>
+        </div>
+      )}
       {list.error && !data ? (
         <ErrorState
           error={list.error}
@@ -176,15 +176,16 @@ export function NotificationsPage() {
               className={`border-b empty:hidden ${list.isPlaceholderData ? 'opacity-60' : ''}`}
             >
               {all.map((one) => (
-                <NotificationRow
-                  key={one.id}
-                  notification={one}
-                  isWide={isWide}
-                  isChosen={isWide && one.id === chosen?.id}
-                  onOpen={() => {
-                    if (!isWide && !one.read) markRead.mutate(one.id)
-                  }}
-                />
+                <Slides key={one.id}>
+                  <NotificationRow
+                    notification={one}
+                    isWide={isWide}
+                    isChosen={isWide && one.id === chosen?.id}
+                    onOpen={() => {
+                      if (!isWide && !one.read) markRead.mutate(one.id)
+                    }}
+                  />
+                </Slides>
               ))}
             </ul>
             {list.isFetchNextPageError && (
@@ -203,23 +204,25 @@ export function NotificationsPage() {
               />
             )}
           </nav>
-          <div
-            className={`min-w-0 ${id ? 'max-md:pt-7.5' : 'max-md:hidden'}`}
-            // Not every browser gives a pressed button the focus.
-            onFocus={markUsed}
-            onClick={markUsed}
-          >
-            {chosen ? (
-              <NotificationPane key={chosen.id} notification={chosen} />
-            ) : opened.error ? (
-              <NotFound
-                error={opened.error}
-                onRetry={() => void opened.refetch()}
-              />
-            ) : (
-              id && <Loading label="Loading the notification…" />
-            )}
-          </div>
+          <ViewTransition default="none" update={moves({ tab: 'tab' })}>
+            <div
+              className={`min-w-0 ${id ? 'max-md:pt-7.5' : 'max-md:hidden'}`}
+              // Not every browser gives a pressed button the focus.
+              onFocus={markUsed}
+              onClick={markUsed}
+            >
+              {chosen ? (
+                <NotificationPane key={chosen.id} notification={chosen} />
+              ) : opened.error ? (
+                <NotFound
+                  error={opened.error}
+                  onRetry={() => void opened.refetch()}
+                />
+              ) : (
+                id && <Loading label="Loading the notification…" />
+              )}
+            </div>
+          </ViewTransition>
         </div>
       )}
     </>
@@ -289,7 +292,10 @@ function NotificationRow({
           </span>
         </span>{' '}
         {!read && (
-          <span className="size-3 shrink-0 rounded-full bg-you-icon">
+          <span
+            data-tip="Unread"
+            className="size-3 shrink-0 rounded-full bg-you-icon"
+          >
             <span className="sr-only">Unread</span>
           </span>
         )}

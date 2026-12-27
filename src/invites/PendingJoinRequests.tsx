@@ -5,6 +5,7 @@ import { useLocation } from 'react-router'
 import { formErrors } from '@/api/formErrors'
 import type { components } from '@/api/schema'
 import { dayInText } from '@/app/dates'
+import { useTell } from '@/app/messages'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
@@ -16,6 +17,7 @@ type PendingJoinRequestsProps = { onWithdrawn: () => void }
 export function PendingJoinRequests({ onWithdrawn }: PendingJoinRequestsProps) {
   const requests = useJoinRequests()
   const withdraw = useWithdrawJoinRequest()
+  const tell = useTell()
   const justAsked = openRequest(useLocation().state)
   const pending = requests.data?.filter(({ status }) => status === 'PENDING')
 
@@ -51,7 +53,12 @@ export function PendingJoinRequests({ onWithdrawn }: PendingJoinRequestsProps) {
           isOpenAtFirst={request.id === justAsked}
           isWithdrawing={withdraw.isPending}
           onWithdraw={() =>
-            withdraw.mutate(request.id, { onSuccess: onWithdrawn })
+            withdraw.mutate(request.id, {
+              onSuccess: () => {
+                tell(`You’re no longer asking to join ${request.groupName}`)
+                onWithdrawn()
+              },
+            })
           }
         />
       ))}

@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
 import { ApiError } from '@/api/errors'
-import { today } from '@/app/dates'
+import { onDate, today } from '@/app/dates'
+import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
 import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
@@ -15,8 +16,8 @@ import { toRecurring } from '@/recurring/requests'
 import { useAddRecurring } from '@/recurring/useRecurring'
 import { newDraft, peopleFor } from './draft'
 import { ExpenseForm } from './ExpenseForm'
-import { useAddExpense } from './useExpense'
-import { useSendPhotos } from './usePhotos'
+import { useAddExpense, useUndoExpense } from './useExpense'
+import { useDropPhotos, useSendPhotos } from './usePhotos'
 
 export function AddExpensePage() {
   usePageTitle('Add an expense')
@@ -34,6 +35,9 @@ export function AddExpensePage() {
   // They follow the expense once that is saved.
   const photos = useRef<readonly File[]>([])
   const sendPhotos = useSendPhotos()
+  const dropPhotos = useDropPhotos()
+  const tell = useTell()
+  const undo = useUndoExpense(id)
   const add = useAddExpense(id, (expense) => {
     sendPhotos({
       groupId: id,
@@ -41,12 +45,23 @@ export function AddExpensePage() {
       photos: photos.current,
       withExpense: true,
     })
-    void navigate(`/groups/${id}/expenses/${expense.id}`, { replace: true })
+    tell(`${expense.title} added`, {
+      about: expense.id,
+      undo: () => {
+        dropPhotos(expense.id)
+        return undo.added(expense.id)
+      },
+    })
+    void navigate(`/groups/${id}`, { replace: true })
   })
   const addRecurring = useAddRecurring(id, (recurring) => {
-    void navigate(`/groups/${id}/recurring-expenses/${recurring.id}`, {
-      replace: true,
-    })
+    const { title, nextDueDate } = recurring
+    // The API can't take this one back.
+    tell(
+      `${title} added.${nextDueDate ? ` Next ${onDate(nextDueDate)}` : ''}`,
+      { about: recurring.id },
+    )
+    void navigate(`/groups/${id}`, { replace: true })
   })
   // Only what was tried last counts, if someone changed their mind.
   const saving = addRecurring.isIdle ? add : addRecurring

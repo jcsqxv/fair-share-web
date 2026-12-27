@@ -7,6 +7,7 @@ import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
 import { ShowMore } from '@/components/ShowMore'
+import { Slides } from '@/components/Slides'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { PendingJoinRequests } from '@/invites/PendingJoinRequests'
@@ -189,7 +190,9 @@ export function GroupsPage() {
             />
           )}
           {shown.map((group) => (
-            <GroupRow key={group.id} group={group} />
+            <Slides key={group.id}>
+              <GroupRow group={group} />
+            </Slides>
           ))}
         </ul>
         <ShowMore

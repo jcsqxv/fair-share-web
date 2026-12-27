@@ -69,6 +69,56 @@ export function reload(queryClient: QueryClient, groupId: string) {
   }
 }
 
+const put = (groupId: string, id: string, body: Schemas['ExpenseRequest']) =>
+  unwrap(
+    api.PUT('/api/v1/groups/{groupId}/expenses/{expenseId}', {
+      params: { path: { groupId, expenseId: id } },
+      body,
+    }),
+  )
+
+async function remove(groupId: string, expenseId: string) {
+  try {
+    await unwrap(
+      api.DELETE('/api/v1/groups/{groupId}/expenses/{expenseId}', {
+        params: { path: { groupId, expenseId } },
+      }),
+    )
+  } catch (error) {
+    // Already gone, perhaps from a try whose answer never came back.
+    if (!(error instanceof ApiError && error.code === 'EXPENSE_NOT_FOUND'))
+      throw error
+  }
+}
+
+/** Brings it back as it was. Doing it twice does no harm. */
+const restore = (groupId: string, expenseId: string) =>
+  unwrap(
+    api.POST('/api/v1/groups/{groupId}/expenses/{expenseId}/restore', {
+      params: { path: { groupId, expenseId } },
+    }),
+  )
+
+/** Takes back what was just done to an expense, also from another page. */
+export function useUndoExpense(groupId: string) {
+  const queryClient = useQueryClient()
+  const undo = async (id: string, step: () => Promise<Expense | void>) => {
+    try {
+      const expense = await step()
+      if (expense) queryClient.setQueryData(detailKey(groupId, id), expense)
+    } finally {
+      // After a failure too, to show what is really saved.
+      reload(queryClient, groupId)
+    }
+  }
+  return {
+    added: (id: string) => undo(id, () => remove(groupId, id)),
+    edited: (id: string, before: Schemas['ExpenseRequest']) =>
+      undo(id, () => put(groupId, id, before)),
+    deleted: (id: string) => undo(id, () => restore(groupId, id)),
+  }
+}
+
 type NewExpense = {
   body: Schemas['ExpenseRequest']
   /** Lets the API recognise a repeat, so it adds the expense only once. */
@@ -111,12 +161,7 @@ export function useEditExpense(
   return useMutation({
     networkMode: 'always',
     mutationFn: (body: Schemas['ExpenseRequest']) =>
-      unwrap(
-        api.PUT('/api/v1/groups/{groupId}/expenses/{expenseId}', {
-          params: { path: { groupId, expenseId } },
-          body,
-        }),
-      ),
+      put(groupId, expenseId, body),
     onSettled: () => reload(queryClient, groupId),
     onSuccess: (expense) => {
       queryClient.setQueryData(detailKey(groupId, expenseId), expense)
@@ -133,25 +178,12 @@ export function useDeleteExpense(
   const queryClient = useQueryClient()
   return useMutation({
     networkMode: 'always',
-    mutationFn: async () => {
-      try {
-        await unwrap(
-          api.DELETE('/api/v1/groups/{groupId}/expenses/{expenseId}', {
-            params: { path: { groupId, expenseId } },
-          }),
-        )
-      } catch (error) {
-        // Already gone, perhaps from a try whose answer never came back.
-        if (!(error instanceof ApiError && error.code === 'EXPENSE_NOT_FOUND'))
-          throw error
-      }
-    },
+    mutationFn: () => remove(groupId, expenseId),
     onSettled: () => reload(queryClient, groupId),
     onSuccess: onDeleted,
   })
 }
 
-/** Brings a deleted expense back as it was. Doing it twice does no harm. */
 export function useRestoreExpense(
   groupId: string,
   expenseId: string,
@@ -160,12 +192,7 @@ export function useRestoreExpense(
   const queryClient = useQueryClient()
   return useMutation({
     networkMode: 'always',
-    mutationFn: () =>
-      unwrap(
-        api.POST('/api/v1/groups/{groupId}/expenses/{expenseId}/restore', {
-          params: { path: { groupId, expenseId } },
-        }),
-      ),
+    mutationFn: () => restore(groupId, expenseId),
     onSettled: () => reload(queryClient, groupId),
     onSuccess: (expense) => {
       queryClient.setQueryData(detailKey(groupId, expenseId), expense)

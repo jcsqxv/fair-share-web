@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
+import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
 import { useVisited } from '@/app/visited'
 import { ErrorState } from '@/components/ErrorState'
@@ -11,9 +12,14 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
 import { useMembers } from '@/groups/useMembers'
-import { draftOf, peopleFor, type Draft } from './draft'
+import { draftOf, peopleFor, toRequest, workOut, type Draft } from './draft'
 import { ExpenseForm } from './ExpenseForm'
-import { useCanChange, useEditExpense, useExpense } from './useExpense'
+import {
+  useCanChange,
+  useEditExpense,
+  useExpense,
+  useUndoExpense,
+} from './useExpense'
 import { useSendPhotos } from './usePhotos'
 
 export function EditExpensePage() {
@@ -30,6 +36,10 @@ export function EditExpensePage() {
   const { before, goBack } = useVisited()
   const photos = useRef<readonly File[]>([])
   const sendPhotos = useSendPhotos()
+  const tell = useTell()
+  const undo = useUndoExpense(id)
+  /** What it was, to go back to. */
+  const saved = useRef<ReturnType<typeof toRequest>>(undefined)
   const edit = useEditExpense(id, expenseId, () => {
     sendPhotos({
       groupId: id,
@@ -37,6 +47,8 @@ export function EditExpensePage() {
       photos: photos.current,
       withExpense: true,
     })
+    const old = saved.current
+    tell('Changes saved', old && { undo: () => undo.edited(expenseId, old) })
     if (before?.path === page) goBack()
     else void navigate(page, { replace: true })
   })
@@ -101,6 +113,7 @@ export function EditExpensePage() {
         error={edit.error}
         onSave={(body, chosen) => {
           photos.current = chosen
+          saved.current = toRequest(start, people, workOut(start, people))
           edit.mutate(body)
         }}
       />

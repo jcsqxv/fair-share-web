@@ -6,6 +6,7 @@ import { nameDate } from '@/app/dates'
 import { Section } from '@/components/Section'
 import { ShowMore } from '@/components/ShowMore'
 import { Avatar } from '@/components/ui/avatar'
+import { Slides } from '@/components/Slides'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useMembers } from '@/groups/useMembers'
@@ -117,7 +118,9 @@ export function PaymentList({ groupId }: { groupId: string }) {
           className={`border-b ${list.isPlaceholderData ? 'opacity-60' : ''}`}
         >
           {payments.map((payment) => (
-            <PaymentRow key={payment.id} payment={payment} />
+            <Slides key={payment.id}>
+              <PaymentRow payment={payment} />
+            </Slides>
           ))}
         </ul>
       )}

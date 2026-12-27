@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { ClockIcon } from 'lucide-react'
 
 import { momentInText } from '@/app/dates'
-import { Outcome } from '@/components/Outcome'
-import { useOutcome } from '@/components/useOutcome'
+import { useTell } from '@/app/messages'
 import { Section } from '@/components/Section'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -39,7 +38,7 @@ export function InvitePeople({ groupId }: { groupId: string }) {
   const { canChange } = useGroup(groupId)
   const links = useInviteLinks(groupId)
   const [duration, setDuration] = useState<Duration>('SEVEN_DAYS')
-  const [report, tell] = useOutcome()
+  const tell = useTell()
   /** A link the browser wouldn't copy, to copy by hand. */
   const [byHand, setByHand] = useState<string>()
   const make = useMakeLink(groupId, () => tell('Link ready to copy'))
@@ -58,7 +57,7 @@ export function InvitePeople({ groupId }: { groupId: string }) {
       tell('Link copied')
     } catch {
       setByHand(url)
-      tell('Couldn’t copy it. Here’s the link to copy yourself:')
+      tell('Couldn’t copy it. Copy the link yourself.')
     }
   }
 
@@ -122,11 +121,11 @@ export function InvitePeople({ groupId }: { groupId: string }) {
         </Button>
       )}
       <div className="mt-3.5 mb-6.5">
-        <Outcome report={report} />
         {byHand && (
-          <p className="-mt-3 bg-muted px-4 py-3 break-all select-all">
-            {byHand}
-          </p>
+          <>
+            <p className="mb-2">The link, to copy yourself:</p>
+            <p className="bg-muted px-4 py-3 break-all select-all">{byHand}</p>
+          </>
         )}
       </div>
       {links.data && links.data.length > 0 && (

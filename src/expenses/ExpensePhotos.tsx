@@ -2,7 +2,9 @@ import { useRef, useState } from 'react'
 import { ChevronRightIcon, ImageIcon } from 'lucide-react'
 
 import type { components } from '@/api/schema'
+import { ApiError } from '@/api/errors'
 import { nameMoment } from '@/app/dates'
+import { useTell } from '@/app/messages'
 import { MOST_PHOTOS, pickPhotos } from '@/components/photos'
 import { PhotosButton } from '@/components/PhotoButton'
 import { Section } from '@/components/Section'
@@ -10,7 +12,7 @@ import { SignedPhoto } from '@/components/SignedPhoto'
 import { Notice } from '@/components/ui/notice'
 import { PhotoNotice } from './PhotoNotice'
 import { PhotoView } from './PhotoView'
-import { useSendPhotos, useSentPhotos } from './usePhotos'
+import { useRemovePhoto, useSendPhotos, useSentPhotos } from './usePhotos'
 
 type Expense = components['schemas']['ExpenseDetailDTO']
 type Photo = Expense['photos'][number]
@@ -26,7 +28,7 @@ type ExpensePhotosProps = {
 
 /** The photos of an expense, each with who added it. */
 export function ExpensePhotos({
-  expense: { groupId, id: expenseId, photos },
+  expense: { groupId, id: expenseId, photos: saved },
   canAdd,
   canRemove,
   nameOf,
@@ -40,7 +42,17 @@ export function ExpensePhotos({
   const picker = useRef<HTMLInputElement>(null)
   const rows = useRef(new Map<string, HTMLButtonElement>())
   const heading = useRef<HTMLSpanElement>(null)
-  if (photos.length === 0 && !canAdd) return null
+  const tell = useTell()
+  /** Those that go once they can no longer be taken back. */
+  const [removed, setRemoved] = useState<readonly string[]>([])
+  const putBack = (id: string) =>
+    setRemoved((ids) => ids.filter((one) => one !== id))
+  const remove = useRemovePhoto(groupId, expenseId, (id, error) => {
+    putBack(id)
+    tell(describeRemoveError(error), { isProblem: true })
+  })
+  const photos = saved.filter(({ id }) => !removed.includes(id))
+  if (saved.length === 0 && !canAdd) return null
 
   const count = photos.length + pending + fromForm
   const whoAdded = ({ addedBy }: Photo) =>
@@ -134,19 +146,34 @@ export function ExpensePhotos({
         />
       </div>
       <PhotoView
-        groupId={groupId}
-        expenseId={expenseId}
         photos={photos}
         openId={openId}
         onOpenChange={setOpenId}
         whoAdded={whoAdded}
         canRemove={canRemove}
+        onRemove={(id) => setRemoved((ids) => [...ids, id])}
         onRenew={renew}
+        // Its row is gone, so the message takes the focus.
+        onRemoved={(id) => {
+          setOpenId(undefined)
+          tell('Photo removed', {
+            takesFocus: true,
+            undo: () => putBack(id),
+            send: () => remove.mutate(id),
+          })
+        }}
         onClosed={(id) =>
-          // Its row is gone when the photo was removed.
           (rows.current.get(id) ?? picker.current ?? heading.current)?.focus()
         }
       />
     </Section>
   )
+}
+
+function describeRemoveError(error: Error): string {
+  if (error instanceof ApiError) {
+    if (error.status === 429) return error.message
+    if (error.status < 500) return 'You can no longer remove this photo.'
+  }
+  return 'The photo wasn’t removed. Try again.'
 }

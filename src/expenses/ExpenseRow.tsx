@@ -1,6 +1,7 @@
 import type { Shape } from '@/account/shapes'
 import type { components } from '@/api/schema'
 import { nameDate } from '@/app/dates'
+import { useIsNew } from '@/app/messages'
 import { isLongAmount } from '@/money/isLongAmount'
 import { formatAmount, formatMoney } from '@/money/money'
 import { EntryRow } from '@/components/EntryRow'
@@ -26,6 +27,7 @@ export function ExpenseRow({
 }: ExpenseRowProps) {
   const { groupAmount, groupCurrency, originalAmount, originalCurrency } =
     expense
+  const isNew = useIsNew(expense.id)
   const payer = payersInOrder(expense.payers, you)[0]?.userId
   const amount = formatAmount(groupAmount, groupCurrency)
   const facts = expense.deleted
@@ -38,6 +40,7 @@ export function ExpenseRow({
       ].filter(Boolean)
   return (
     <EntryRow
+      isNew={isNew}
       to={`/groups/${expense.groupId}/expenses/${expense.id}`}
       avatar={{
         shape: payer === undefined ? undefined : shapes.get(payer),
@@ -75,6 +78,11 @@ function Share({ expense, isLong }: ShareProps) {
       Your share {formatAmount(yourGroupShare, groupCurrency)}
       <span
         aria-hidden="true"
+        data-tip={
+          yourGroupShare < groupAmount
+            ? `Your part is ${Math.round((100 * yourGroupShare) / groupAmount)}% of this`
+            : 'All of this is yours'
+        }
         className={`mt-2 ml-auto flex h-2 w-23 gap-0.5 md:w-[clamp(5rem,20vw,12.5rem)] ${isLong ? 'max-md:ml-0' : ''}`}
       >
         <span

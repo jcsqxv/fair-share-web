@@ -2,19 +2,15 @@ import { useRef, type ReactNode } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 
-import { ApiError } from '@/api/errors'
 import type { components } from '@/api/schema'
 import { nameMoment } from '@/app/dates'
 import { SignedPhoto } from '@/components/SignedPhoto'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { useRemovePhoto } from './usePhotos'
 
 type Photo = components['schemas']['ExpenseDetailDTO']['photos'][number]
 
 type PhotoViewProps = {
-  groupId: string
-  expenseId: string
   photos: readonly Photo[]
   /** The one that is shown. It's closed without one. */
   openId: string | undefined
@@ -22,6 +18,10 @@ type PhotoViewProps = {
   /** "you" or a name. */
   whoAdded: (photo: Photo) => string
   canRemove: (photo: Photo) => boolean
+  /** Takes it off the page, which closes this. */
+  onRemove: (id: string) => void
+  /** Once it's closed after that. */
+  onRemoved: (id: string) => void
   onRenew: (id: string) => () => Promise<string | undefined>
   /** Puts the focus back, given the last one that was shown. */
   onClosed: (id: string) => void
@@ -29,36 +29,30 @@ type PhotoViewProps = {
 
 /** A photo over the whole page, with the way to the others. */
 export function PhotoView({
-  groupId,
-  expenseId,
   photos,
   openId,
   onOpenChange,
   whoAdded,
   canRemove,
+  onRemove,
+  onRemoved,
   onRenew,
   onClosed,
 }: PhotoViewProps) {
   const last = useRef('')
-  const remove = useRemovePhoto(groupId, expenseId, () =>
-    onOpenChange(undefined),
-  )
+  const isRemoving = useRef(false)
   const index = photos.findIndex(({ id }) => id === openId)
   const photo = photos[index]
   const go = (to: number) => {
     const next = photos[to]
     if (!next) return
-    remove.reset()
     last.current = next.id
     onOpenChange(next.id)
   }
   return (
     <Dialog.Root
       open={photo !== undefined}
-      onOpenChange={() => {
-        remove.reset()
-        onOpenChange(undefined)
-      }}
+      onOpenChange={() => onOpenChange(undefined)}
     >
       <Dialog.Portal>
         {photo && (
@@ -69,7 +63,9 @@ export function PhotoView({
             }}
             onCloseAutoFocus={(event) => {
               event.preventDefault()
-              onClosed(last.current)
+              if (isRemoving.current) onRemoved(last.current)
+              else onClosed(last.current)
+              isRemoving.current = false
             }}
             onKeyDown={({ key }) => {
               if (key === 'ArrowLeft') go(index - 1)
@@ -85,7 +81,11 @@ export function PhotoView({
                 </Dialog.Title>
                 {nameMoment(photo.addedAt)}
               </div>
-              <Dialog.Close className={iconButton} aria-label="Close">
+              <Dialog.Close
+                className={iconButton}
+                aria-label="Close"
+                data-tip="Close"
+              >
                 <XIcon aria-hidden="true" />
               </Dialog.Close>
             </div>
@@ -97,14 +97,6 @@ export function PhotoView({
                 className="max-h-full max-w-full object-contain"
               />
             </div>
-            {remove.isError && (
-              <p
-                role="alert"
-                className="px-4 pt-3 font-medium text-problem-text md:px-10"
-              >
-                {describeRemoveError(remove.error)}
-              </p>
-            )}
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-10">
               <span className="flex items-center gap-2">
                 <Step
@@ -127,17 +119,16 @@ export function PhotoView({
               </span>
               {canRemove(photo) && (
                 <ConfirmDialog
-                  trigger={
-                    <Button variant="destructive" disabled={remove.isPending}>
-                      {remove.isPending ? 'Removing…' : 'Remove'}
-                    </Button>
-                  }
+                  trigger={<Button variant="destructive">Remove</Button>}
                   title="Remove this photo?"
                   description="It’s removed for everyone in the group."
                   confirmLabel="Remove photo"
                   dismissLabel="Keep it"
                   destructive
-                  onConfirm={() => remove.mutate(photo.id)}
+                  onConfirm={() => {
+                    isRemoving.current = true
+                    onRemove(photo.id)
+                  }}
                 />
               )}
             </div>
@@ -164,6 +155,7 @@ function Step({ label, isLast, onClick, children }: StepProps) {
     <button
       type="button"
       aria-label={label}
+      data-tip={label}
       aria-disabled={isLast || undefined}
       onClick={onClick}
       className={iconButton}
@@ -171,12 +163,4 @@ function Step({ label, isLast, onClick, children }: StepProps) {
       {children}
     </button>
   )
-}
-
-function describeRemoveError(error: Error): string {
-  if (error instanceof ApiError) {
-    if (error.status === 429) return error.message
-    if (error.status < 500) return 'You can no longer remove this photo.'
-  }
-  return 'The photo wasn’t removed. Try again.'
 }

@@ -24,10 +24,11 @@ export function useRequestsToJoin(groupId: string) {
 
 export type Answer = { request: JoinRequest; letIn: boolean }
 
-/** `onDone` runs before the reload, which takes the request away. */
+/** The callbacks run before the reload, which takes the request away. */
 export function useAnswerRequest(
   groupId: string,
   onDone: (answer: Answer) => void,
+  onFailed: (answer: Answer, error: Error) => void,
 ) {
   return useMutation({
     mutationFn: ({ request, letIn }: Answer) => {
@@ -40,11 +41,13 @@ export function useAnswerRequest(
             )
           : api.POST(
               '/api/v1/groups/{groupId}/join-requests/{requestId}/reject',
-              { params },
+              // It may be sent just as the page closes.
+              { params, keepalive: true },
             ),
       )
     },
     onSuccess: (_, answer) => onDone(answer),
+    onError: (error, answer) => onFailed(answer, error),
     onSettled: useReloadGroups(),
   })
 }

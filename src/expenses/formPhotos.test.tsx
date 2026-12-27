@@ -4,7 +4,7 @@ import { beforeEach, expect, it } from 'vitest'
 
 import { groceries, group } from '@/test/data'
 import { errors } from '@/test/errors'
-import { mockPost } from '@/test/mockApi'
+import { mockDelete, mockPost } from '@/test/mockApi'
 import { mockGroup } from '@/test/mockGroup'
 import { openApp } from '@/test/openApp'
 
@@ -38,7 +38,7 @@ it('sends the photos once the expense is saved, one request each', async () => {
   await fill()
   await user.upload(field(), [photo('one.jpg'), photo('two.jpg')])
   await save()
-  await screen.findByRole('heading', { name: 'Groceries' })
+  await screen.findByText('Groceries added')
   await waitFor(() => expect(sent).toHaveLength(2))
   expect(sent[0]?.path).toMatch(/\/expenses\/groceries\/photos$/)
   expect(sent[0]?.key).toBeTruthy()
@@ -52,7 +52,7 @@ it('sends none when none was chosen', async () => {
   const sent = mockPost(photosUrl, groceries)
   await fill()
   await save()
-  await screen.findByRole('heading', { name: 'Groceries' })
+  await screen.findByText('Groceries added')
   expect(sent).toHaveLength(0)
 })
 
@@ -77,13 +77,25 @@ it('sends only the photo again that failed, with the same key', async () => {
   expect(added).toHaveLength(1)
 })
 
-it('carries on when the person leaves the expense', async () => {
+it('forgets the photos of an expense that is taken back', async () => {
+  mockPost(url, groceries)
+  mockPost(photosUrl, 'no connection')
+  mockDelete(`${url}/{expenseId}`, 'deleted')
+  await fill()
+  await user.upload(field(), photo())
+  await save()
+  await screen.findByRole('alert')
+  await user.click(screen.getByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+})
+
+it('carries on when the person leaves the group', async () => {
   mockPost(url, groceries)
   const sent = mockPost(photosUrl, groceries)
   const router = await fill()
   await user.upload(field(), ['one.jpg', 'two.jpg', 'three.jpg'].map(named))
   await save()
-  await screen.findByRole('heading', { name: 'Groceries' })
+  await screen.findByText('Groceries added')
   await act(() => router.navigate('/'))
   await waitFor(() => expect(sent).toHaveLength(3))
 })
@@ -123,7 +135,7 @@ it('can leave the photo out again', async () => {
   await user.click(screen.getByRole('button', { name: 'Remove receipt.jpg' }))
   expect(field()).toHaveFocus()
   await save()
-  await screen.findByRole('heading', { name: 'Groceries' })
+  await screen.findByText('Groceries added')
   expect(sent).toHaveLength(0)
 })
 

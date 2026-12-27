@@ -4,6 +4,7 @@ import type { Shape } from '@/account/shapes'
 import { useAccount } from '@/account/useAccount'
 import type { components } from '@/api/schema'
 import { onDate } from '@/app/dates'
+import { useIsNew } from '@/app/messages'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { EntryRow } from '@/components/EntryRow'
@@ -102,6 +103,7 @@ function RecurringRow({
 }: RecurringRowProps) {
   const { id, groupId, title, amount, currency, status } = recurring
   const { payers, splits } = asExpense(recurring)
+  const isNew = useIsNew(id)
   const payer = payersInOrder(payers, you)[0]?.userId
   const share = splits.find(({ userId }) => userId === you)?.groupAmount
   const isPaused = status === 'PAUSED'
@@ -110,6 +112,7 @@ function RecurringRow({
   const show = currency === groupCurrency ? formatAmount : formatMoney
   return (
     <EntryRow
+      isNew={isNew}
       to={`/groups/${groupId}/recurring-expenses/${id}`}
       avatar={{
         shape: payer === undefined ? undefined : shapes.get(payer),

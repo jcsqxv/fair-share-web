@@ -32,6 +32,7 @@ export function BalancesPage() {
       <h2 className="sr-only">Balances</h2>
       <section aria-label="Your balance" className="flex md:min-h-55">
         <OwnBlock
+          groupId={id}
           total={totalOwed - totalOwing}
           currency={currency}
           shape={shapes.get(you)}

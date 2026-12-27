@@ -69,10 +69,12 @@ it('sets up a recurring expense instead of adding one', async () => {
   await save()
   await screen.findByRole('alert')
   await save()
-  expect(await screen.findByRole('heading', { name: 'Rent' })).toBeVisible()
-  expect(router.state.location.pathname).toBe(
-    `${home}/recurring-expenses/${recurring.id}`,
-  )
+  expect(
+    await screen.findByText('Rent added. Next on 1 January 2027'),
+  ).toBeVisible()
+  // The API can stop it, but not take it back.
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+  expect(router.state.location.pathname).toBe(home)
   expect(added).toHaveLength(0)
   expect(sent.map(({ body }) => body)).toEqual([monthly, monthly])
   expect(sent[0]?.key).toBeTruthy()

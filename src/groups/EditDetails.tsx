@@ -3,8 +3,7 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { ApiError } from '@/api/errors'
 import { formErrors } from '@/api/formErrors'
 import type { components } from '@/api/schema'
-import { Outcome } from '@/components/Outcome'
-import { useOutcome } from '@/components/useOutcome'
+import { useTell } from '@/app/messages'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { describeAdminError } from './describeAdminError'
@@ -23,8 +22,8 @@ export function EditDetails({ group }: EditDetailsProps) {
   // From the first try on, the messages keep up with what is typed.
   const [tries, setTries] = useState(0)
   const problems = tries > 0 ? checkDetails(details) : {}
-  const [report, tell] = useOutcome()
-  const update = useUpdateGroup(group.id, () => tell('Saved'))
+  const tell = useTell()
+  const update = useUpdateGroup(group.id, () => tell('Changes saved'))
 
   const isInvalid =
     update.error instanceof ApiError && update.error.code === 'VALIDATION_ERROR'
@@ -77,13 +76,10 @@ export function EditDetails({ group }: EditDetailsProps) {
         problems={{ ...refused.fields, ...problems }}
         onChange={setDetails}
       />
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 [&_[role=status]]:mb-0">
-        {/* Not disabled while it saves, as that would lose the focus. */}
-        <Button type="submit">
-          {update.isPending ? 'Saving…' : 'Save changes'}
-        </Button>
-        <Outcome report={report} />
-      </div>
+      {/* Not disabled while it saves, as that would lose the focus. */}
+      <Button type="submit" className="self-start">
+        {update.isPending ? 'Saving…' : 'Save changes'}
+      </Button>
     </form>
   )
 }

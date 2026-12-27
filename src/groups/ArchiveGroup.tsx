@@ -1,15 +1,14 @@
 import type { components } from '@/api/schema'
 import { netBalances } from '@/balances/standing'
 import { useBalances } from '@/balances/useBalances'
-import { Outcome } from '@/components/Outcome'
-import { useOutcome } from '@/components/useOutcome'
+import { useTell } from '@/app/messages'
 import { Section } from '@/components/Section'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
 import { describeAdminError } from './describeAdminError'
 import { Box } from './Box'
-import { useArchive } from './useManageGroup'
+import { setArchived, useArchive, useReloadGroups } from './useManageGroup'
 
 const isAnyoneOwing = (raw: Parameters<typeof netBalances>[0]) =>
   [...netBalances(raw).values()].some((amount) => amount !== 0)
@@ -20,16 +19,19 @@ type ArchiveGroupProps = { group: components['schemas']['GroupDetailDTO'] }
 export function ArchiveGroup({ group }: ArchiveGroupProps) {
   const isArchived = group.status === 'ARCHIVED'
   const balances = useBalances(group.id)
-  const [report, tell] = useOutcome()
+  const tell = useTell()
+  const reload = useReloadGroups()
   const archive = useArchive(group.id, (archived) =>
     // The button that was pressed goes away.
     tell(`${group.name} is ${archived ? 'archived' : 'open again'}`, {
       takesFocus: true,
+      ...(archived && {
+        undo: () => setArchived(group.id, false).finally(reload),
+      }),
     }),
   )
   return (
     <Section title="Archive">
-      <Outcome report={report} />
       {archive.error && (
         <Notice role="alert" tone="problem" className="mb-3 md:px-5">
           {describeAdminError(archive.error)}

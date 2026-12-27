@@ -5,6 +5,7 @@ import { useAccount } from '@/account/useAccount'
 import { ApiError } from '@/api/errors'
 import type { components } from '@/api/schema'
 import { dateInText, dayInText, formatDate, nameDate } from '@/app/dates'
+import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
 import { useVisited } from '@/app/visited'
 import { usePeople } from '@/balances/usePeople'
@@ -29,6 +30,7 @@ import {
   useDeleteExpense,
   useExpense,
   useRestoreExpense,
+  useUndoExpense,
 } from './useExpense'
 
 type Expense = components['schemas']['ExpenseDetailDTO']
@@ -46,15 +48,20 @@ export function ExpensePage() {
   const canRestore = useCanRestore(id, expense.data)
   const navigate = useNavigate()
   const { forget } = useVisited()
+  const tell = useTell()
+  const undo = useUndoExpense(id)
+  const name = expense.data?.title ?? 'The expense'
   const edit = useRef<HTMLAnchorElement>(null)
   const remove = useDeleteExpense(id, expenseId, () => {
     forget(`/groups/${id}/expenses/${expenseId}`)
+    tell(`${name} deleted`, { undo: () => undo.deleted(expenseId) })
     void navigate(`/groups/${id}`, { replace: true })
   })
   // The button that was pressed is gone, once the page shows it's back.
-  const restore = useRestoreExpense(id, expenseId, () =>
-    setTimeout(() => edit.current?.focus()),
-  )
+  const restore = useRestoreExpense(id, expenseId, () => {
+    tell(`${name} counts again`)
+    setTimeout(() => edit.current?.focus())
+  })
   usePageTitle(expense.data?.title ?? 'Expense')
 
   if (expense.isLoadingError) {

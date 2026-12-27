@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { ApiError } from '@/api/errors'
 import { formErrors } from '@/api/formErrors'
 import type { components } from '@/api/schema'
+import { useTell } from '@/app/messages'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Field } from '@/components/ui/field'
@@ -41,7 +42,17 @@ export function PaymentActions({
   onAnswered,
 }: PaymentActionsProps) {
   const [isRefusing, setRefusing] = useState(false)
-  const answer = useAnswer(payment, onAnswered)
+  const tell = useTell()
+  const answer = useAnswer(payment, ({ kind }) => {
+    tell(
+      kind === 'confirm'
+        ? `${payer}’s payment is settled`
+        : kind === 'dispute'
+          ? `We’ll tell ${payer}`
+          : 'Payment cancelled',
+    )
+    onAnswered()
+  })
   const isBusy = answer.isPending
   const isWaiting = payment.status === 'PENDING'
   const amount = formatMoney(payment.amount, payment.currency)

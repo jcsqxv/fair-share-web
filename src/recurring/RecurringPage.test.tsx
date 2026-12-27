@@ -87,11 +87,29 @@ it('pauses, and starts again', async () => {
     await screen.findByText(/the dates it misses are skipped/),
   ).toBeVisible()
   expect(pauses).toHaveLength(1)
+  expect(screen.getByText('Rent is paused')).toBeVisible()
 
   const resumes = mockPost(`${url}/resume`, recurring)
   mockGet(url, recurring)
   await userEvent.click(button('Start again'))
-  expect(await screen.findByText(/Next on 1 January 2027/)).toBeVisible()
+  expect(await screen.findByText(/^Recurring, every month/)).toBeVisible()
+  expect(resumes).toHaveLength(1)
+  expect(
+    screen.getByText('Rent is on again. Next on 1 January 2027'),
+  ).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+})
+
+it('starts again when pausing is undone', async () => {
+  mockPost(`${url}/pause`, { ...recurring, ...paused })
+  const resumes = mockPost(`${url}/resume`, recurring)
+  await open()
+  mockGet(url, { ...recurring, ...paused })
+  await userEvent.click(button('Pause'))
+  await screen.findByText('Rent is paused')
+  mockGet(url, recurring)
+  await userEvent.click(button('Undo'))
+  expect(await screen.findByText(/^Recurring, every month/)).toBeVisible()
   expect(resumes).toHaveLength(1)
 })
 
@@ -144,7 +162,7 @@ it('takes off someone who left, then starts again', async () => {
   expect(screen.queryByRole('button', { name: 'Start again' })).toBeNull()
   mockGet(url, recurring)
   await userEvent.click(button('Take Yaw Darko off and start again'))
-  expect(await screen.findByText(/Next on 1 January 2027/)).toBeVisible()
+  expect(await screen.findByText(/^Recurring, every month/)).toBeVisible()
   expect(resumes).toHaveLength(1)
   expect(puts[0]?.body).toMatchObject({
     amount: 240000,
@@ -247,6 +265,13 @@ it('edits it for the future, and keeps its schedule', async () => {
     dayOfMonth: 1,
     startDate: '2026-02-01',
     endDate: null,
+  })
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(sent).toHaveLength(2))
+  expect(sent[1]?.body).toEqual({
+    ...(sent[0]?.body as object),
+    amount: recurring.amount,
   })
 })
 

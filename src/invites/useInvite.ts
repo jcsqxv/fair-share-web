@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 
 import { api, unwrap } from '@/api/client'
 import { ApiError } from '@/api/errors'
+import { useTell } from '@/app/messages'
 import { joinRequestsKey } from './useJoinRequests'
 
 const inviteKey = (code: string) => ['invites', code]
@@ -20,12 +21,14 @@ export function useInvite(code: string) {
 export function useJoin(code: string) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const tell = useTell()
   return useMutation({
     mutationFn: () =>
       unwrap(api.POST('/api/v1/groups/join', { body: { code } })),
     onSuccess: async (answer) => {
       if ('groupName' in answer) {
         await queryClient.invalidateQueries({ queryKey: joinRequestsKey })
+        tell(`Asked to join ${answer.groupName}`)
         return navigate('/', {
           replace: true,
           state: { openRequest: answer.id },

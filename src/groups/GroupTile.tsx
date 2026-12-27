@@ -1,8 +1,9 @@
+import { ViewTransition } from 'react'
 import { Link } from 'react-router'
 
 import { shapeOf } from '@/account/shapes'
 import type { components } from '@/api/schema'
-import { art, pressed } from '@/balances/blocks'
+import { art, groupBlock, pressed } from '@/balances/blocks'
 import { EntryRow } from '@/components/EntryRow'
 import { ShapeArt } from '@/components/ShapeArt'
 import { BlockAmount } from '@/money/BlockAmount'
@@ -41,32 +42,34 @@ export function GroupTiles({ groups }: { groups: readonly Group[] }) {
           key={group.id}
           className={`min-w-0 grow ${isWide ? 'basis-full' : 'basis-[calc(50%-0.125rem)]'}`}
         >
-          <Link
-            to={`/groups/${group.id}`}
-            className={`relative flex h-full min-h-37.5 flex-col justify-between gap-3.5 overflow-hidden px-4 py-3.5 md:min-h-47.5 md:px-5 md:py-4.5 ${pressed} ${group.yourBalance > 0 ? 'block-you' : 'block-other'}`}
-          >
-            <ShapeArt
-              shape={shapeOf(group.createdBy.id)}
-              className={`${art} ${group.yourBalance > 0 ? 'fill-you-shape' : 'fill-other-shape'}`}
-            />
-            <span className="relative text-[1.1875rem] leading-[1.15] font-bold tracking-[-0.02em] wrap-anywhere md:text-[1.375rem]">
-              {group.name}
-            </span>{' '}
-            <span className="relative">
-              <span className="mb-2 block font-medium">
-                {direction(group.yourBalance)}
-              </span>{' '}
-              <BlockAmount
-                minorUnits={amount}
-                currency={group.currency}
-                beside={beside}
-                alike={alike}
-                alikeOnPhone={isWide ? [text] : alikeOnPhone}
-                size="tile"
-                isCurrencyBold
+          <ViewTransition {...groupBlock(group.id)}>
+            <Link
+              to={`/groups/${group.id}`}
+              className={`relative flex h-full min-h-37.5 flex-col justify-between gap-3.5 overflow-hidden px-4 py-3.5 md:min-h-47.5 md:px-5 md:py-4.5 ${pressed} ${group.yourBalance > 0 ? 'block-you' : 'block-other'}`}
+            >
+              <ShapeArt
+                shape={shapeOf(group.createdBy.id)}
+                className={`${art} ${group.yourBalance > 0 ? 'fill-you-shape' : 'fill-other-shape'}`}
               />
-            </span>
-          </Link>
+              <span className="relative text-[1.1875rem] leading-[1.15] font-bold tracking-[-0.02em] wrap-anywhere md:text-[1.375rem]">
+                {group.name}
+              </span>{' '}
+              <span className="relative">
+                <span className="mb-2 block font-medium">
+                  {direction(group.yourBalance)}
+                </span>{' '}
+                <BlockAmount
+                  minorUnits={amount}
+                  currency={group.currency}
+                  beside={beside}
+                  alike={alike}
+                  alikeOnPhone={isWide ? [text] : alikeOnPhone}
+                  size="tile"
+                  isCurrencyBold
+                />
+              </span>
+            </Link>
+          </ViewTransition>
         </li>
       ))}
     </ul>

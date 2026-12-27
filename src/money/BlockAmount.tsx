@@ -1,12 +1,15 @@
 import type { CSSProperties } from 'react'
 
 import { decimalsOf } from './decimals'
+import { describeCurrency } from './describeCurrency'
 import { formatAmount, formatBalance, formatMoney } from './money'
 import { widthOf } from './widthOf'
 
 type BlockAmountProps = {
   /** Never below 0: the words beside it say which way it goes. */
   minorUnits: number
+  /** What to show for now, while it counts up or down to that. */
+  shown?: number | undefined
   /** Says so once more, as in a list of who is owed and who owes. */
   sign?: '+' | '−' | undefined
   currency: string
@@ -43,6 +46,7 @@ const sizes = {
 /** A balance as large as its block of colour allows, on one line. */
 export function BlockAmount({
   minorUnits,
+  shown = minorUnits,
   sign,
   currency,
   beside,
@@ -81,6 +85,7 @@ export function BlockAmount({
         className={`block leading-[0.86] font-black tracking-[-0.03em] whitespace-nowrap ${sizes[size]}`}
       >
         <span
+          data-tip={describeCurrency(currency).name}
           className={
             hideCurrency
               ? 'sr-only'
@@ -94,7 +99,7 @@ export function BlockAmount({
             {sign}
           </span>
         )}
-        {amount}
+        {format(shown)}
       </span>
     </span>
   )

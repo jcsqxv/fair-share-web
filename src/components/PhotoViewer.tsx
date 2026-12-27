@@ -41,7 +41,10 @@ export function PhotoViewer({
             >
               {isFull ? 'Fit to screen' : 'Full size'}
             </Button>
-            <Dialog.Close className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center">
+            <Dialog.Close
+              data-tip="Close"
+              className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center"
+            >
               <XIcon aria-hidden="true" strokeWidth={2.75} />
               <span className="sr-only">Close</span>
             </Dialog.Close>

@@ -63,7 +63,7 @@ it('saves only what an admin changed', async () => {
   await userEvent.clear(await nameField())
   await userEvent.type(await nameField(), ' Flat 5C ')
   await press('Save changes')
-  expect(await screen.findByText('Saved')).toBeInTheDocument()
+  expect(await screen.findByText('Changes saved')).toBeInTheDocument()
   expect(sent.map(({ body }) => body)).toEqual([{ name: 'Flat 5C' }])
 })
 
@@ -77,7 +77,7 @@ it('clears a description, and sends nothing without a change', async () => {
   expect(sent).toEqual([])
   await userEvent.clear(await descriptionField())
   await press('Save changes')
-  expect(await screen.findByText('Saved')).toBeInTheDocument()
+  expect(await screen.findByText('Changes saved')).toBeInTheDocument()
   expect(sent.map(({ body }) => body)).toEqual([{ description: '' }])
 })
 
@@ -212,6 +212,14 @@ it('archives after asking', async () => {
   expect(screen.getByText('You can’t leave an archived group.')).toBeVisible()
   expect(screen.queryByRole('textbox')).toBeNull()
   expect(sent).toHaveLength(1)
+
+  const reopened = mockAction(`${url}/reactivate`, 'done')
+  mockGet(url, group)
+  await press('Undo')
+  expect(
+    await screen.findByRole('button', { name: 'Archive group' }),
+  ).toBeInTheDocument()
+  expect(reopened).toHaveLength(1)
 })
 
 it('archives only once everyone is square', async () => {

@@ -91,6 +91,14 @@ it('starts from the saved expense, and sends all of it', async () => {
       splits: [esi, ama, kofi].map(({ userId }) => ({ userId })),
     },
   ])
+
+  await screen.findByText('Changes saved')
+  await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(sent).toHaveLength(2))
+  expect(sent[1]?.body).toEqual({
+    ...(sent[0]?.body as object),
+    title: 'Groceries',
+  })
 })
 
 it('shows what changed on the page it goes back to', async () => {
@@ -255,6 +263,11 @@ it('deletes after a confirmation, and goes back to the group', async () => {
   await confirmDelete()
   await waitFor(() => expect(router.state.location.pathname).toBe(home))
   expect(sent).toHaveLength(1)
+
+  const restored = mockPost(`${url}/restore`, groceries)
+  expect(await screen.findByText('Groceries deleted')).toBeVisible()
+  await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(restored).toHaveLength(1))
 })
 
 it('takes an expense that is already gone as deleted', async () => {

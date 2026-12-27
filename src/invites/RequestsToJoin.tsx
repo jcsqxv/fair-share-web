@@ -1,11 +1,11 @@
+import { useState } from 'react'
+
 import { shapeOf } from '@/account/shapes'
 import { ApiError } from '@/api/errors'
 import { dayInText } from '@/app/dates'
-import { Outcome } from '@/components/Outcome'
-import { useOutcome } from '@/components/useOutcome'
+import { useTell } from '@/app/messages'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
 import { firstName } from '@/expenses/draft'
 import { describeAdminError } from '@/groups/describeAdminError'
@@ -32,27 +32,53 @@ export function RequestsToJoin({ groupId, only }: RequestsToJoinProps) {
   const requests = useRequestsToJoin(groupId)
   const { query, tools } = useChoices([], 'asked')
   const hasTools = !only && (requests.data?.length ?? 0) >= LONG
+  /** Answered here. Those turned down are only sent a little later. */
+  const [answers, setAnswers] = useState<readonly Answer[]>([])
+  const forget = (id: string) =>
+    setAnswers((all) => all.filter(({ request }) => request.id !== id))
+  const own = answers.find(({ request }) => request.id === only)
   const waiting = requests.data?.filter(
     ({ id, user }) =>
       (!only || id === only) &&
+      !answers.some(({ request }) => request.id === id) &&
       (!hasTools || hasWords(query, user.displayName)),
   )
-  const [report, tell] = useOutcome()
-  const answer = useAnswerRequest(groupId, ({ request, letIn }) =>
-    tell(
-      `${request.user.displayName} ${letIn ? 'is in' : 'won’t join'}`,
+  const tell = useTell()
+  const answer = useAnswerRequest(
+    groupId,
+    (given) => {
+      if (!given.letIn) return
+      setAnswers((all) => [...all, given])
       // Their block goes, and the button with it.
-      { takesFocus: true },
-    ),
+      tell(describe(given), { takesFocus: true })
+    },
+    (given, error) => {
+      if (given.letIn) return
+      forget(given.request.id)
+      // By now the person may be on another page.
+      tell(describeAnswerError(error, given), { isProblem: true })
+    },
   )
+  function decline(request: JoinRequest) {
+    const given = { request, letIn: false }
+    setAnswers((all) => [...all, given])
+    tell(describe(given), {
+      takesFocus: true,
+      undo: () => forget(request.id),
+      send: () => answer.mutate(given),
+    })
+  }
   if (only && group.data && !isAdmin) {
     return <p>Only the group’s admins can answer this.</p>
   }
   return (
     <>
-      <Outcome report={report} />
-      {only && waiting?.length === 0 && !report.text && !answer.error && (
-        <p>This request was already answered or withdrawn.</p>
+      {only && waiting?.length === 0 && !answer.error && (
+        <p>
+          {own
+            ? `${describe(own)}.`
+            : 'This request was already answered or withdrawn.'}
+        </p>
       )}
       {requests.isLoadingError && (
         <Notice
@@ -68,7 +94,7 @@ export function RequestsToJoin({ groupId, only }: RequestsToJoinProps) {
           Couldn’t load who wants to join.
         </Notice>
       )}
-      {answer.error && (
+      {answer.error && answer.variables.letIn && (
         <Notice role="alert" tone="problem" className="mb-1 md:px-5">
           {describeAnswerError(answer.error, answer.variables)}
         </Notice>
@@ -91,7 +117,8 @@ export function RequestsToJoin({ groupId, only }: RequestsToJoinProps) {
             // Nobody can come into an archived group.
             canLetIn={canChange}
             isBusy={answer.isPending}
-            onAnswer={(letIn) => answer.mutate({ request, letIn })}
+            onLetIn={() => answer.mutate({ request, letIn: true })}
+            onDecline={() => decline(request)}
           />
         ))}
       </ul>
@@ -99,13 +126,16 @@ export function RequestsToJoin({ groupId, only }: RequestsToJoinProps) {
   )
 }
 
-function describeAnswerError(error: Error, answer: Answer | undefined) {
+const describe = ({ request, letIn }: Answer) =>
+  `${request.user.displayName} ${letIn ? 'is in' : 'won’t join'}`
+
+function describeAnswerError(error: Error, answer: Answer) {
   const isGone =
     error instanceof ApiError &&
     (error.status === 404 ||
       error.status === 409 ||
       error.code === 'INVALID_STATE_TRANSITION')
-  return isGone && answer
+  return isGone
     ? `${answer.request.user.displayName}’s request was already answered or withdrawn.`
     : describeAdminError(error)
 }
@@ -114,14 +144,16 @@ type RequestBlockProps = {
   request: JoinRequest
   canLetIn: boolean
   isBusy: boolean
-  onAnswer: (letIn: boolean) => void
+  onLetIn: () => void
+  onDecline: () => void
 }
 
 function RequestBlock({
-  request: { user, groupName, createdAt },
+  request: { user, createdAt },
   canLetIn,
   isBusy,
-  onAnswer,
+  onLetIn,
+  onDecline,
 }: RequestBlockProps) {
   const first = firstName(user.displayName)
   return (
@@ -141,24 +173,14 @@ function RequestBlock({
           <Button
             className="max-w-full whitespace-normal wrap-anywhere"
             disabled={isBusy}
-            onClick={() => onAnswer(true)}
+            onClick={onLetIn}
           >
             Let {first} in
           </Button>
         )}
-        <ConfirmDialog
-          trigger={
-            <Button variant="outline" disabled={isBusy}>
-              Decline
-            </Button>
-          }
-          title={`Decline ${first}?`}
-          description={`${first} won’t join ${groupName}, and we’ll email them that. They can ask again with a working link.`}
-          confirmLabel="Decline"
-          dismissLabel="Not now"
-          destructive
-          onConfirm={() => onAnswer(false)}
-        />
+        <Button variant="outline" disabled={isBusy} onClick={onDecline}>
+          Decline
+        </Button>
       </div>
     </li>
   )

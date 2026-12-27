@@ -77,7 +77,7 @@ function MainBar({ place, group }: BarProps) {
           label: place.partOf?.title ?? upLabel(place.up, group),
         })
   return (
-    <header className="sticky top-0 z-10 bg-background">
+    <header className="sticky top-0 z-10 bg-background [view-transition-name:bar]">
       <div className="flex h-16 items-center gap-1.5 border-b px-5 md:gap-3 md:px-10">
         <Link
           to="/"
@@ -123,6 +123,7 @@ function BackLink({ back, className, children }: BackLinkProps) {
       replace
       onClick={onClick}
       aria-label={`Back to ${back.label}`}
+      data-tip={children ? undefined : `Back to ${back.label}`}
       className={className}
     >
       <ArrowLeftIcon
@@ -142,6 +143,7 @@ function Account() {
     <>
       <Link
         to="/notifications"
+        data-tip={`Notifications${unread > 0 ? `, ${unread} new` : ''}`}
         className="relative inline-flex size-11 shrink-0 items-center justify-center hover:bg-muted"
       >
         <BellIcon aria-hidden="true" />
@@ -157,7 +159,11 @@ function Account() {
           </span>
         )}
       </Link>
-      <Link to="/account" className="inline-flex shrink-0">
+      <Link
+        to="/account"
+        data-tip="Your account"
+        className="inline-flex shrink-0"
+      >
         {/* Their usual shape, even in a group where it differs. */}
         <Avatar shape={account.data && shapeOf(account.data.id)} tone="you" />
         <span className="sr-only">{account.data?.displayName ?? ''}</span>
@@ -185,6 +191,7 @@ function Trail({ above, here, children }: TrailProps) {
         >
           <Link
             to={to}
+            data-tip-cut
             className="truncate py-2.5 -outline-offset-3 hover:underline"
           >
             {label}
@@ -194,7 +201,11 @@ function Trail({ above, here, children }: TrailProps) {
           </span>
         </span>
       ))}
-      <span aria-current="page" className="min-w-8 truncate font-bold">
+      <span
+        aria-current="page"
+        data-tip-cut
+        className="min-w-8 truncate font-bold"
+      >
         {here}
       </span>
     </nav>
@@ -207,8 +218,8 @@ type FormBarProps = { place: Place; group?: string; expense?: string }
 function FormBar({ place, group = '', expense = 'expense' }: FormBarProps) {
   const { onClick } = useBack()
   return (
-    <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b bg-background px-5 text-[1.0625rem] md:px-10">
-      <span className="truncate font-bold">
+    <header className="sticky top-0 z-10 [view-transition-name:bar] flex h-16 items-center justify-between gap-4 border-b bg-background px-5 text-[1.0625rem] md:px-10">
+      <span data-tip-cut className="truncate font-bold">
         {place.barTitle?.(group, expense) ?? place.title}
       </span>
       <Link

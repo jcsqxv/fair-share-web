@@ -7,6 +7,7 @@ import { api, unwrap } from '@/api/client'
 import { ApiError } from '@/api/errors'
 import { formErrors } from '@/api/formErrors'
 import type { components } from '@/api/schema'
+import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
 import { PageTitle } from '@/components/PageTitle'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ type Problems = Partial<Record<(typeof fields)[number], string>>
 export function NewGroupPage() {
   usePageTitle('New group')
   const navigate = useNavigate()
+  const tell = useTell()
   const queryClient = useQueryClient()
   const account = useAccount()
 
@@ -38,7 +40,10 @@ export function NewGroupPage() {
     // After a failure too, as the group may exist: see `maybeCreated`.
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ['groups', 'list'] }),
-    onSuccess: (group) => navigate(`/groups/${group.id}`, { replace: true }),
+    onSuccess: (group) => {
+      tell(`${group.name} is ready`)
+      return navigate(`/groups/${group.id}`, { replace: true })
+    },
   })
 
   const found: Problems = checkDetails(details)
