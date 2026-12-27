@@ -1,18 +1,11 @@
 import { expect, it } from 'vitest'
 
-import { ama, esi, kofi, yaw } from '@/test/data'
+import { ama, esi, kofi } from '@/test/data'
 import { newDraft, peopleFor, workOut, type Draft } from './draft'
 import { describeOutcome } from './outcome'
 
 const people = peopleFor([ama, kofi, esi], ama.userId)
-const outcome = (changes: Partial<Draft>) => {
-  const typed: Draft = {
-    ...newDraft(people, ama.userId, 'GHS', '2026-12-26'),
-    amount: '300',
-    ...changes,
-  }
-  return describeOutcome(typed, people, workOut(typed, people))
-}
+const [a, k, e] = [ama.userId, kofi.userId, esi.userId]
 
 it.each<[string, Partial<Draft>, object]>([
   [
@@ -21,76 +14,59 @@ it.each<[string, Partial<Draft>, object]>([
     {
       label: 'You’ll be owed',
       amount: 20000,
-      note: 'Kofi owes 100.00, Esi owes 100.00.',
-      told: 'Kofi and Esi will be told.',
-      owes: false,
+      note: 'Your share is GHS 100.00.',
+      tone: 'you',
     },
   ],
   [
-    'owing',
-    { payer: kofi.userId },
-    {
-      label: 'You’ll owe',
-      amount: 10000,
-      note: 'Kofi is owed 200.00, Esi owes 100.00.',
-      told: 'Kofi and Esi will be told.',
-      owes: true,
-    },
+    'owing one person',
+    { payer: k },
+    { label: 'You’ll owe Kofi', amount: 10000, tone: 'other' },
+  ],
+  [
+    'owing several',
+    { paidBy: 'several', payments: { [a]: '0' } },
+    { label: 'You’ll owe them', amount: 10000, tone: 'other' },
   ],
   [
     'not being part of it',
-    { payer: kofi.userId, included: [esi.userId] },
+    { payer: k, included: [e] },
     {
-      label: 'Nothing changes for you',
+      label: 'Changes nothing for you',
       amount: 0,
-      note: 'Kofi is owed 300.00, Esi owes 300.00.',
-      told: 'Kofi and Esi will be told.',
-      owes: false,
+      note: 'You have no share in this.',
+      tone: 'settled',
     },
   ],
   [
-    'paying their own',
-    { paidBy: 'own' },
-    {
-      label: 'Nobody owes anybody',
-      amount: 0,
-      note: 'Everyone has paid for themselves, so balances don’t move. It’s saved as a record.',
-      told: 'Kofi and Esi will be told.',
-      owes: false,
-    },
+    'something that doesn’t add up',
+    { split: 'exact', shares: { [a]: '150', [k]: '90', [e]: '40' } },
+    { label: 'You’ll be owed', amount: 15000, note: 'Split: 20.00 left.' },
   ],
   [
-    'something missing',
-    { split: 'exact' },
+    'nothing typed yet',
+    { amount: '' },
+    { amount: 0, note: 'Type an amount to see what changes.', tone: 'you' },
+  ],
+  [
+    'an amount that is too large',
+    { amount: '10000000000.01' },
     {
-      label: 'It doesn’t add up yet',
-      amount: 30000,
-      note: 'GHS\u00A0300.00 of the split is still missing.',
-      told: '',
-      owes: false,
+      label: 'Too large',
+      amount: undefined,
+      note: 'Enter a smaller amount to see what changes.',
+      tone: 'settled',
     },
   ],
 ])('says what saving does: %s', (_, changes, expected) => {
-  expect(outcome(changes)).toEqual(expected)
-})
-
-it('keeps a long list of people short', () => {
-  const many = peopleFor(
-    [
-      ama,
-      ...Array.from({ length: 8 }, (__, n) => ({
-        ...yaw,
-        userId: `p${n}`,
-        displayName: `P${n} Last`,
-      })),
-    ],
-    ama.userId,
-  )
-  const typed = {
-    ...newDraft(many, ama.userId, 'GHS', '2026-12-26'),
-    amount: '9',
+  const typed: Draft = {
+    ...newDraft(people, a, 'GHS', '2026-12-26'),
+    amount: '300',
+    ...changes,
   }
-  const { note, told } = describeOutcome(typed, many, workOut(typed, many))
-  expect(note).toBe('P0 owes 1.00, P1 owes 1.00, P2 owes 1.00, and 5 more.')
-  expect(told).toBe('8 people will be told.')
+  const outcome = describeOutcome(typed, people, workOut(typed, people))
+  expect({
+    ...outcome,
+    note: outcome.note.replaceAll('\u00A0', ' '),
+  }).toMatchObject(expected)
 })

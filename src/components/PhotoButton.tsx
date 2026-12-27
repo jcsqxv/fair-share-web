@@ -38,6 +38,8 @@ export function PhotoButton({
 
 type PhotosButtonProps = FileButtonProps & {
   multiple?: boolean
+  /** The id of what explains it. */
+  describedBy?: string
   /** Gets them as they are, so also ones that can't be used. */
   onChoose: (files: File[]) => void
 }
@@ -46,6 +48,7 @@ type PhotosButtonProps = FileButtonProps & {
 export function PhotosButton({
   label,
   multiple = true,
+  describedBy,
   onChoose,
   ref,
   children,
@@ -64,6 +67,7 @@ export function PhotosButton({
           multiple={multiple}
           accept={photoTypes.join()}
           aria-label={label}
+          aria-describedby={describedBy}
           className="sr-only"
           onChange={(event) => {
             const files = [...(event.target.files ?? [])]

@@ -34,26 +34,33 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const title = () => screen.findByLabelText('What was it for?')
-const amount = () => screen.getByLabelText('Amount')
+const title = () => screen.findByLabelText('What for?')
+const amount = () => screen.getByLabelText('How much?')
 const save = () => screen.getByRole('button', { name: 'Save expense' })
+/** The button of a row, which says what it's set to. */
+const row = (label: string) =>
+  screen.getByRole('button', { name: new RegExp(`^${label} `) })
+const open = (label: string) => userEvent.click(row(label))
+const result = () => screen.getByRole('region', { name: 'What saving does' })
 const choose = (name: string) =>
   userEvent.click(screen.getByRole('radio', { name }))
 
-const fill = async () => {
+const fill = async (total = '300') => {
   const router = await openApp(`${home}/expenses/new`)
   await userEvent.type(await title(), 'Groceries')
-  await userEvent.type(amount(), '300')
+  await userEvent.type(amount(), total)
   return router
 }
 
 it('adds an expense the person paid, split between everyone', async () => {
   const sent = mockPost(url, groceries)
   const router = await fill()
-  const result = screen.getByRole('region', { name: 'What saving does' })
-  expect(result).toHaveTextContent('You’ll be owedGHS 200')
-  expect(result).toHaveTextContent('Kofi owes 100.00, Esi owes 100.00.')
-  expect(result).toHaveTextContent('Kofi and Esi will be told.')
+  expect(result()).toHaveTextContent(/You’ll be owed\s?GHS\s200/)
+  expect(result()).toHaveTextContent(/Your share is GHS\s100\.00/)
+  expect(row('Paid by')).toHaveAccessibleName('Paid by You')
+  expect(row('Split')).toHaveAccessibleName('Split Equally, all 3')
+  expect(row('Date')).toHaveAccessibleName('Date Today')
+  expect(row('Photos')).toHaveAccessibleName('Photos None')
   await userEvent.click(save())
 
   expect(
@@ -66,7 +73,7 @@ it('adds an expense the person paid, split between everyone', async () => {
       amount: 30000,
       currency: 'GHS',
       expenseDate: '2026-12-26',
-      category: null,
+      category: 'Other',
       notes: null,
       payers: [{ userId: ama.userId }],
       splitType: 'EQUAL',
@@ -75,21 +82,83 @@ it('adds an expense the person paid, split between everyone', async () => {
   ])
 })
 
-it('takes several payments, starting from what one person paid', async () => {
+it('shares the rest between whoever has nothing typed', async () => {
+  const sent = mockPost(url, groceries)
+  await fill('100.00')
+  expect(row('Split')).toHaveAttribute('aria-expanded', 'false')
+  await open('Split')
+  expect(row('Split')).toHaveAttribute('aria-expanded', 'true')
+  await choose('Exact amounts')
+  const shares = within(
+    screen.getByRole('group', { name: 'Each person’s share' }),
+  )
+  await userEvent.type(shares.getByRole('textbox', { name: 'You' }), '50.00')
+  expect(shares.getByRole('textbox', { name: 'Kofi' })).toHaveAttribute(
+    'placeholder',
+    '25.00',
+  )
+  expect(shares.getByRole('textbox', { name: 'Esi' })).toHaveAttribute(
+    'placeholder',
+    '25.00',
+  )
+  expect(screen.getByText(/^All 100.00 shared/)).toHaveTextContent(
+    'All 100.00 shared. Kofi and Esi share the rest',
+  )
+  await userEvent.click(save())
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]?.body).toMatchObject({
+    splitType: 'EXACT',
+    splits: [
+      { userId: ama.userId, amount: 5000 },
+      { userId: kofi.userId, amount: 2500 },
+      { userId: esi.userId, amount: 2500 },
+    ],
+  })
+})
+
+it('adds up an empty amount, until one is typed', async () => {
+  await openApp(`${home}/expenses/new`)
+  await title()
+  await open('Split')
+  await choose('Exact amounts')
+  await userEvent.type(screen.getByRole('textbox', { name: 'You' }), '20')
+  await userEvent.type(screen.getByRole('textbox', { name: 'Kofi' }), '35.50')
+  expect(amount()).toHaveValue('')
+  expect(amount()).toHaveAttribute('placeholder', '55.50')
+  expect(amount()).toHaveAccessibleDescription('Added up from the split')
+  await userEvent.type(amount(), '60')
+  expect(amount()).toHaveAccessibleDescription(
+    /^Up to GHS\s10,000,000,000\.00$/,
+  )
+  expect(screen.getByRole('textbox', { name: 'Esi' })).toHaveAttribute(
+    'placeholder',
+    '4.50',
+  )
+})
+
+it('takes several payments, and says what is left until they add up', async () => {
   const sent = mockPost(url, groceries)
   await fill()
+  await open('Paid by')
   await choose('Several people')
-  const payments = screen.getByRole('group', {
-    name: /How much did each person pay/,
-  })
-  const yours = within(payments).getByLabelText('You')
-  expect(yours).toHaveValue('300.00')
-  await userEvent.clear(yours)
-  await userEvent.type(yours, '200')
-  expect(payments).toHaveTextContent('GHS 100.00 left to assign')
-  expect(save()).toBeDisabled()
-  await userEvent.type(within(payments).getByLabelText('Kofi Mensah'), '100')
-  expect(payments).toHaveTextContent('Adds up to GHS 300.00')
+  const type = async (name: string, text: string) => {
+    await userEvent.clear(screen.getByRole('textbox', { name: name }))
+    await userEvent.type(screen.getByRole('textbox', { name: name }), text)
+  }
+  await type('You', '200')
+  await type('Kofi', '80')
+  await type('Esi', '0')
+  expect(
+    screen.getByRole('textbox', { name: 'Kofi' }),
+  ).toHaveAccessibleDescription('20.00 left')
+  expect(result()).toHaveTextContent('Paid by: 20.00 left.')
+  await userEvent.click(save())
+  expect(screen.getByRole('radio', { name: 'You' })).toHaveFocus()
+  expect(sent).toHaveLength(0)
+
+  await type('Kofi', '100')
+  expect(row('Paid by')).toHaveAccessibleName('Paid by You and Kofi')
+  expect(row('Paid by')).toHaveAttribute('aria-expanded', 'true')
   await userEvent.click(save())
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]?.body).toMatchObject({
@@ -100,63 +169,126 @@ it('takes several payments, starting from what one person paid', async () => {
   })
 })
 
-it('takes exact shares, starting from equal ones', async () => {
-  const sent = mockPost(url, groceries)
-  await fill()
+it('opens the split when a new amount no longer fits it', async () => {
+  await fill('100')
+  await open('Split')
   await choose('Exact amounts')
-  const shares = screen.getByRole('group', { name: /How much of it is each/ })
-  const kofis = within(shares).getByLabelText('Kofi Mensah')
-  expect(kofis).toHaveValue('100.00')
-  await userEvent.clear(kofis)
-  await userEvent.type(kofis, '2,5')
-  expect(kofis).toBeInvalid()
-  expect(shares).toHaveTextContent('Kofi Mensah: Leave out commas')
-  await userEvent.clear(kofis)
-  const esis = within(shares).getByLabelText('Esi Boateng')
-  await userEvent.clear(esis)
-  await userEvent.type(esis, '200')
-  await userEvent.click(save())
-  await waitFor(() => expect(sent).toHaveLength(1))
-  expect(sent[0]?.body).toMatchObject({
-    splitType: 'EXACT',
-    splits: [
-      { userId: ama.userId, amount: 10000 },
-      { userId: esi.userId, amount: 20000 },
-    ],
-  })
-})
-
-it('has nobody owing when each paid their own share', async () => {
-  const sent = mockPost(url, groceries)
-  await fill()
-  await choose('Each paid their own share')
-  expect(screen.queryByLabelText('Paid by')).toBeNull()
+  for (const [name, text] of [
+    ['You', '50'],
+    ['Kofi', '50'],
+    ['Esi', '0'],
+  ] as const) {
+    await userEvent.type(screen.getByRole('textbox', { name: name }), text)
+  }
+  await open('Split')
+  expect(row('Split')).toHaveAttribute('aria-expanded', 'false')
+  await userEvent.type(amount(), '0')
+  expect(row('Split')).toHaveAttribute('aria-expanded', 'true')
   expect(
-    screen.getByRole('group', { name: 'What was each person’s share?' }),
-  ).toBeVisible()
-  expect(
-    screen.getByRole('region', { name: 'What saving does' }),
-  ).toHaveTextContent('Nobody owes anybody')
-  await userEvent.click(save())
-  await waitFor(() => expect(sent).toHaveLength(1))
-  expect(sent[0]?.body).toMatchObject({ eachPaidOwnShare: true })
+    screen.getByRole('textbox', { name: 'You' }),
+  ).toHaveAccessibleDescription('900.00 left')
+  expect(screen.getByRole('textbox', { name: 'You' })).toHaveValue('50')
 })
 
 it('leaves out whoever is not ticked, and takes another payer', async () => {
   const sent = mockPost(url, groceries)
   await fill()
-  await userEvent.selectOptions(screen.getByLabelText('Paid by'), 'Esi Boateng')
-  await userEvent.click(screen.getByRole('checkbox', { name: 'Kofi Mensah' }))
-  expect(screen.getByText('Not in it')).toBeVisible()
-  expect(screen.getByText(/^Between 2 people/)).toHaveTextContent(
-    'Between 2 people, GHS 150.00 each.',
-  )
+  await open('Paid by')
+  await choose('Esi')
+  await open('Split')
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Kofi' }))
+  expect(row('Split')).toHaveAccessibleName('Split Equally, 2 of 3')
+  expect(result()).toHaveTextContent(/You’ll owe Esi\s?GHS\s150/)
   await userEvent.click(save())
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]?.body).toMatchObject({
     payers: [{ userId: esi.userId }],
     splits: [{ userId: ama.userId }, { userId: esi.userId }],
   })
+  await waitFor(() => expect(screen.queryByLabelText('What for?')).toBeNull())
+})
+
+it('keeps out whoever was not ticked when amounts are typed instead', async () => {
+  await fill()
+  await open('Split')
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Kofi' }))
+  await choose('Exact amounts')
+  expect(screen.getByRole('textbox', { name: 'Kofi' })).toHaveValue('0')
+  expect(screen.getByRole('textbox', { name: 'Esi' })).toHaveAttribute(
+    'placeholder',
+    '150.00',
+  )
+})
+
+it('finds people by name in a large group', async () => {
+  const many = Array.from({ length: 9 }, (_, index) => ({
+    ...esi,
+    userId: `person-${index}`,
+    displayName: `Person ${index}`,
+  }))
+  mockGet('/api/v1/groups/{groupId}', {
+    ...group,
+    activeMembers: [ama, kofi, ...many],
+  })
+  const sent = mockPost(url, groceries)
+  await fill()
+  await open('Paid by')
+  await userEvent.type(screen.getByRole('searchbox'), 'mensah')
+  await userEvent.click(screen.getByRole('radio', { name: 'Kofi Mensah' }))
+  expect(row('Paid by')).toHaveAccessibleName('Paid by Kofi')
+  await open('Paid by')
+
+  await open('Split')
+  await userEvent.click(screen.getByRole('button', { name: 'None' }))
+  expect(screen.getByText('Choose at least one person')).toBeVisible()
+  const split = within(screen.getByRole('group', { name: 'Split between' }))
+  await userEvent.type(split.getByRole('searchbox'), '3')
+  await userEvent.click(split.getByRole('checkbox', { name: 'Person 3' }))
+  await userEvent.click(save())
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]?.body).toMatchObject({
+    payers: [{ userId: kofi.userId }],
+    splits: [{ userId: 'person-3' }],
+  })
+})
+
+it('stops an amount at the largest one, and lets it be lowered', async () => {
+  await fill('10000000000')
+  await userEvent.type(amount(), '0')
+  expect(amount()).toHaveValue('10000000000')
+  expect(amount()).toHaveAccessibleDescription(
+    /You can’t enter more than GHS\s10,000,000,000\.00/,
+  )
+  await userEvent.type(amount(), '{Backspace}')
+  expect(amount()).toHaveValue('1000000000')
+  expect(amount()).toHaveAccessibleDescription(/^Up to/)
+})
+
+it('keeps an amount that another currency makes too large', async () => {
+  const sent = mockPost(url, groceries)
+  await fill('10000000000')
+  await screen.findByRole('option', { name: /^KWD/ })
+  await userEvent.selectOptions(screen.getByLabelText('Currency'), 'KWD')
+  expect(amount()).toHaveValue('10000000000')
+  expect(amount()).toBeInvalid()
+  expect(amount()).toHaveAccessibleDescription(
+    /^Enter at most KWD\s1,000,000,000\.000$/,
+  )
+  expect(result()).toHaveTextContent('Too large')
+  await userEvent.click(save())
+  expect(amount()).toHaveFocus()
+  expect(sent).toHaveLength(0)
+  await userEvent.type(amount(), '{Backspace}')
+  expect(amount()).toBeValid()
+})
+
+it('corrects an amount on leaving it, not while typing', async () => {
+  await fill('12.345')
+  expect(amount()).toBeValid()
+  await userEvent.tab()
+  expect(amount()).toHaveAccessibleDescription('GHS has at most 2 decimals')
+  await userEvent.type(amount(), '{Backspace}')
+  expect(amount()).toBeValid()
 })
 
 it('says that another currency is converted when saving', async () => {
@@ -170,32 +302,36 @@ it('says that another currency is converted when saving', async () => {
   expect(sent[0]?.body).toMatchObject({ currency: 'USD', amount: 30000 })
 })
 
-it('suggests the categories the group uses', async () => {
-  mockGet('/api/v1/groups/{groupId}/expenses/categories', ['Food', 'Home'])
-  await openApp(`${home}/expenses/new`)
-  const category = await screen.findByLabelText(/^Category/)
-  await waitFor(() =>
-    expect(
-      [...((category as HTMLInputElement).list?.options ?? [])].map(
-        ({ value }) => value,
-      ),
-    ).toEqual(['Food', 'Home']),
-  )
+it('offers the categories the group uses, besides the usual ones', async () => {
+  const sent = mockPost(url, groceries)
+  mockGet('/api/v1/groups/{groupId}/expenses/categories', ['Food', 'Pets'])
+  await fill()
+  await open('Category')
+  await userEvent.click(await screen.findByRole('radio', { name: 'Pets' }))
+  expect(row('Category')).toHaveAccessibleName('Category Pets')
+  expect(screen.getAllByRole('radio', { name: 'Food' })).toHaveLength(1)
+  await userEvent.click(save())
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]?.body).toMatchObject({ category: 'Pets' })
 })
 
-it('points out what is missing before sending', async () => {
+it('points out what is missing before sending, and opens its row', async () => {
   const sent = mockPost(url, groceries)
   await openApp(`${home}/expenses/new`)
   await title()
-  expect(save()).toBeDisabled()
-  await userEvent.type(amount(), '300')
+  await open('Date')
   const date = screen.getByLabelText('Date')
   await userEvent.clear(date)
   await userEvent.type(date, '2027-02-01')
+  await open('Date')
   await userEvent.click(save())
+  expect(amount()).toHaveAccessibleDescription('Enter an amount')
+  expect(amount()).toHaveFocus()
   expect(await title()).toHaveAccessibleDescription('Say what it was for')
-  expect(await title()).toHaveFocus()
+  expect(row('Date')).toHaveAttribute('aria-expanded', 'true')
   expect(date).toHaveAccessibleDescription('Choose today or an earlier date')
+  await userEvent.type(await title(), 'Taxi')
+  expect(await title()).toBeValid()
   expect(sent).toHaveLength(0)
 })
 
@@ -301,5 +437,5 @@ it('has no form in an archived group', async () => {
   expect(
     await screen.findByText(/archived, so nothing can be added/),
   ).toBeVisible()
-  expect(screen.queryByLabelText('What was it for?')).toBeNull()
+  expect(screen.queryByLabelText('What for?')).toBeNull()
 })

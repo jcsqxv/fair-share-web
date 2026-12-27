@@ -1,86 +1,61 @@
-import { formatAmount } from '@/money/money'
+import { formatMoney } from '@/money/money'
 import type { Draft, Person, Sums } from './draft'
 
 export type Outcome = {
   label: string
-  /** What changes for the person, or what is still to assign. */
-  amount: number
+  /** What changes for the person. Missing when it can't be worked out. */
+  amount: number | undefined
   note: string
-  told: string
-  /** Whether the amount is something the person has to pay. */
-  owes: boolean
+  tone: 'you' | 'other' | 'settled'
 }
 
-const MOST_NAMES = 3
-const list = new Intl.ListFormat('en-GB', { type: 'conjunction' })
-
-/** What saving the expense will do, or why it can't be saved yet. */
+/** What saving the expense does for the person, or what is still wrong. */
 export function describeOutcome(
   draft: Draft,
   people: readonly Person[],
-  { paid, shares, problem }: Sums,
+  { total, paid, shares, problems }: Sums,
 ): Outcome {
-  if (problem) {
+  if (problems.amount?.isTooLarge) {
     return {
-      label: 'It doesn’t add up yet',
-      amount: Math.abs(problem.gap),
-      note: problem.text,
-      told: '',
-      owes: false,
+      label: 'Too large',
+      amount: undefined,
+      note: 'Enter a smaller amount to see what changes.',
+      tone: 'settled',
     }
   }
-
-  const on = people.filter(
-    ({ userId }) => paid.get(userId) || shares.get(userId),
+  const you = people.find(({ isYou }) => isYou)?.userId ?? ''
+  const share = shares.get(you) ?? 0
+  // Before there is an amount, it goes by who pays.
+  const net = total
+    ? (paid.get(you) ?? 0) - share
+    : draft.paidBy === 'one' && draft.payer !== you
+      ? -1
+      : 1
+  const payers = people.filter(({ userId, isYou }) =>
+    total
+      ? !isYou && paid.has(userId)
+      : draft.paidBy === 'one' && draft.payer === userId,
   )
-  const net = ({ userId }: Person) =>
-    (paid.get(userId) ?? 0) - (shares.get(userId) ?? 0)
-  const you = on.find(({ isYou }) => isYou)
-  const yours = you ? net(you) : 0
+  const wrong = [
+    problems.payments && `Paid by: ${problems.payments.text}.`,
+    problems.shares && `Split: ${problems.shares.text}.`,
+  ].filter(Boolean)
 
-  const others = on.filter(({ isYou }) => !isYou)
-  const changes = others
-    .filter((person) => net(person) !== 0)
-    .map(
-      (person) =>
-        `${person.short} ${net(person) > 0 ? 'is owed' : 'owes'} ${formatAmount(Math.abs(net(person)), draft.currency)}`,
-    )
-
-  // Someone who left hears nothing more from the group.
-  const hear = others.filter(({ left }) => !left)
-  const told =
-    hear.length === 0
-      ? ''
-      : hear.length > MOST_NAMES
-        ? `${hear.length} people will be told.`
-        : `${list.format(hear.map(({ short }) => short))} will be told.`
-
-  if (changes.length === 0 && yours === 0) {
-    return {
-      label: 'Nobody owes anybody',
-      amount: 0,
-      note:
-        draft.paidBy === 'own'
-          ? 'Everyone has paid for themselves, so balances don’t move. It’s saved as a record.'
-          : 'What each person paid is exactly their share.',
-      told,
-      owes: false,
-    }
-  }
   return {
     label:
-      yours > 0
+      net > 0
         ? 'You’ll be owed'
-        : yours < 0
-          ? 'You’ll owe'
-          : 'Nothing changes for you',
-    amount: Math.abs(yours),
-    note: `${changes.slice(0, MOST_NAMES).join(', ')}${
-      changes.length > MOST_NAMES
-        ? `, and ${changes.length - MOST_NAMES} more`
-        : ''
-    }.`,
-    told,
-    owes: yours < 0,
+        : net < 0
+          ? `You’ll owe ${(payers.length === 1 && payers[0]?.short) || 'them'}`
+          : 'Changes nothing for you',
+    amount: total ? Math.abs(net) : 0,
+    note: !total
+      ? 'Type an amount to see what changes.'
+      : wrong.length > 0
+        ? wrong.join(' ')
+        : share
+          ? `Your share is ${formatMoney(share, draft.currency)}.`
+          : 'You have no share in this.',
+    tone: net > 0 ? 'you' : net < 0 ? 'other' : 'settled',
   }
 }

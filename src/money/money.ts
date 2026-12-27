@@ -3,7 +3,7 @@ import { decimalsOf } from './decimals'
 const UNAVAILABLE = 'amount unavailable'
 
 /** The most the API accepts, in minor units. */
-const MAX_AMOUNT = 1_000_000_000_000
+export const MAX_AMOUNT = 1_000_000_000_000
 
 /**
  * Minor units as plain text for an amount field, such as "1234.50". Empty for a
@@ -53,6 +53,12 @@ export function formatBalance(
   return [minorUnits, ...beside].every((amount) => amount % unit === 0)
     ? text.replace(/\.0+$/, '')
     : text
+}
+
+/** Whether a typed number is over the most the API accepts. */
+export function isTooLarge(text: string, currency: string): boolean {
+  const number = Number(text.replace(/[,\s]/g, ''))
+  return number * 10 ** (decimalsOf(currency) ?? 0) > MAX_AMOUNT
 }
 
 type ParsedAmount =

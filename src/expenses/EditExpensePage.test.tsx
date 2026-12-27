@@ -46,7 +46,9 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const title = () => screen.findByLabelText('What was it for?')
+const title = () => screen.findByLabelText('What for?')
+const row = (label: string) =>
+  screen.getByRole('button', { name: new RegExp(`^${label} `) })
 const save = () =>
   userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
@@ -67,9 +69,10 @@ it('starts from the saved expense, and sends all of it', async () => {
   const router = await openApp(page)
   await userEvent.click(await screen.findByRole('link', { name: 'Edit' }))
   expect(await title()).toHaveValue('Groceries')
-  expect(screen.getByLabelText('Amount')).toHaveValue('100.00')
-  expect(screen.getByLabelText(/^Category/)).toHaveValue('Food')
-  expect(screen.getByLabelText(/^Notes/)).toHaveValue('With soap')
+  expect(screen.getByLabelText('How much?')).toHaveValue('100.00')
+  expect(row('Paid by')).toHaveAccessibleName('Paid by Kofi')
+  expect(row('Category')).toHaveAccessibleName('Category Food')
+  expect(row('Note')).toHaveAccessibleName('Note With soap')
   await userEvent.type(await title(), ' and more')
   await save()
 
@@ -125,9 +128,7 @@ it('keeps people who left on it', async () => {
   const sent = mockPut(url, errors.formerMember)
   await openApp(`${page}/edit`)
   await title()
-  expect(screen.getByLabelText('Paid by')).toHaveDisplayValue(
-    'Yaw Darko (left)',
-  )
+  expect(row('Paid by')).toHaveAccessibleName('Paid by Yaw (left)')
   await save()
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'it would change the balance of Yaw Darko',
@@ -149,17 +150,53 @@ it.each([
   expect(await title()).toHaveValue('Groceries!')
 })
 
+it('can’t save a split that no longer adds up', async () => {
+  mockGet(
+    url,
+    expenseDetail('Groceries', {
+      amount: 10000,
+      splitType: 'EXACT',
+      paid: [[ama, 10000]],
+      shares: [
+        [ama, 5000],
+        [kofi, 5000],
+      ],
+    }),
+  )
+  const sent = mockPut(url, groceries)
+  await openApp(`${page}/edit`)
+  await title()
+  await userEvent.click(row('Split'))
+  const kofis = screen.getByRole('textbox', { name: 'Kofi' })
+  expect(kofis).toHaveValue('50.00')
+  await userEvent.clear(kofis)
+  await userEvent.type(kofis, '40')
+  expect(kofis).toHaveAccessibleDescription('10.00 left')
+  await save()
+  expect(sent).toHaveLength(0)
+  // Clearing one lets it take the rest.
+  await userEvent.clear(screen.getByRole('textbox', { name: 'Esi' }))
+  await save()
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]?.body).toMatchObject({
+    splits: [{ amount: 5000 }, { amount: 4000 }, { amount: 1000 }],
+  })
+})
+
 it('adds photos to the ones it has', async () => {
   mockGet(url, { ...groceries, photos: [photoBy(kofi, 'one')] })
   mockPut(url, groceries)
   const sent = mockPost(`${url}/photos`, groceries)
   await openApp(`${page}/edit`)
   await title()
-  const field = screen.getByLabelText(/^Photos/)
+  await userEvent.click(row('Photos'))
+  const field = screen.getByLabelText('Add photos')
   expect(field).toHaveAccessibleDescription(/It has 1 already/)
   const photo = (name: string) => new File(['x'], name, { type: 'image/png' })
   await userEvent.upload(field, ['1', '2', '3', '4', '5'].map(photo))
-  expect(field).toHaveAccessibleDescription(/You can add 4 more at most/)
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'You can add 4 more at most',
+  )
   await userEvent.upload(field, photo('new.png'))
   await save()
   await waitFor(() => expect(sent).toHaveLength(1))

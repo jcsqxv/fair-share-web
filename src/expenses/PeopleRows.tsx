@@ -1,25 +1,55 @@
-import { useId } from 'react'
+import { useId, useState, type ReactNode } from 'react'
+import { SearchIcon } from 'lucide-react'
 
 import type { Shape } from '@/account/shapes'
 import { Avatar } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
-import { formatAmount, formatMoney, toAmountText } from '@/money/money'
+import { formatAmount } from '@/money/money'
+import { refuseTooLarge } from '@/money/refuseTooLarge'
 import type { Person, Sums } from './draft'
 
-type Shapes = ReadonlyMap<string, Shape>
+/** How many people fit on the page without a search. */
+const FEW = 7
+
 type RowsProps = {
   people: readonly Person[]
-  shapes: Shapes
-  currency: string
-  /** What is wrong with these amounts, if anything. */
-  problem: Sums['problem']
+  shapes: ReadonlyMap<string, Shape>
+}
+
+type PayerRowsProps = RowsProps & {
+  payer: string
+  onChange: (payer: string) => void
+}
+
+/** Who paid, out of more people than there is room for buttons. */
+export function PayerRows({ people, shapes, payer, onChange }: PayerRowsProps) {
+  const name = useId()
+  return (
+    <Rows legend="Who paid" people={people} isSearchable>
+      {(person) => (
+        <label className="flex min-h-15 cursor-pointer items-center gap-3.5 text-lg">
+          <input
+            type="radio"
+            name={name}
+            checked={person.userId === payer}
+            onChange={() => onChange(person.userId)}
+            className="size-5.5 shrink-0 accent-ink"
+          />
+          <PersonLabel person={person} shapes={shapes} isFull />
+        </label>
+      )}
+    </Rows>
+  )
 }
 
 type EqualRowsProps = RowsProps & {
+  currency: string
   included: readonly string[]
   onChange: (included: string[]) => void
   shares: ReadonlyMap<string, number>
+  problem: string | undefined
 }
 
 /** Who shares it equally, with what that comes to. */
@@ -27,140 +57,253 @@ export function EqualRows({
   people,
   shapes,
   currency,
-  problem,
   included,
   onChange,
   shares,
+  problem,
 }: EqualRowsProps) {
-  const amounts = [...shares.values()]
-  const isEven = amounts.every((amount) => amount === amounts[0])
-  const count = shares.size
-  const between =
-    count === people.length && count > 1
-      ? `all ${count}`
-      : count === 1
-        ? '1 person'
-        : `${count} people`
-
+  const isMany = people.length > FEW
   return (
-    <fieldset className="min-w-0">
-      <legend className="sr-only">Split between</legend>
-      {people.map((person) => {
-        const { userId } = person
-        const isOn = included.includes(userId)
-        return (
-          <div
-            key={userId}
-            className="flex min-h-15 items-center justify-between gap-4 border-t"
-          >
-            <Checkbox
-              className="min-w-0 flex-1"
-              label={<PersonLabel person={person} shapes={shapes} />}
-              checked={isOn}
-              onChange={() =>
-                onChange(
-                  isOn
-                    ? included.filter((id) => id !== userId)
-                    : [...included, userId],
-                )
-              }
-            />
-            <span className={`text-lg ${isOn ? 'font-medium' : ''}`}>
-              {isOn
-                ? formatAmount(shares.get(userId) ?? 0, currency)
-                : 'Not in it'}
-            </span>
-          </div>
-        )
-      })}
-      <Check problem={problem?.short}>
-        {amounts[0]
-          ? `Between ${between}${
-              isEven
-                ? `, ${formatMoney(amounts[0], currency)} each.`
-                : ', as evenly as it goes.'
-            }`
-          : ''}
-      </Check>
-    </fieldset>
+    <>
+      <Rows
+        legend="Split between"
+        people={people}
+        isSearchable={isMany}
+        actions={
+          isMany && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                className="px-4"
+                onClick={() => onChange(people.map(({ userId }) => userId))}
+              >
+                All
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="px-4"
+                onClick={() => onChange([])}
+              >
+                None
+              </Button>
+            </>
+          )
+        }
+      >
+        {(person) => {
+          const { userId } = person
+          const isOn = included.includes(userId)
+          return (
+            <div className="flex min-h-15 items-center justify-between gap-4">
+              <Checkbox
+                className="min-w-0 flex-1"
+                label={
+                  <PersonLabel
+                    person={person}
+                    shapes={shapes}
+                    isFull={isMany}
+                  />
+                }
+                checked={isOn}
+                onChange={() =>
+                  onChange(
+                    isOn
+                      ? included.filter((id) => id !== userId)
+                      : [...included, userId],
+                  )
+                }
+              />
+              <span className="text-lg">
+                {isOn && formatAmount(shares.get(userId) ?? 0, currency)}
+              </span>
+            </div>
+          )
+        }}
+      </Rows>
+      <Check problem={problem} />
+    </>
   )
 }
 
 type ExactRowsProps = RowsProps & {
   legend: string
+  /** What happened to the amounts, such as "shared". */
+  done: string
+  currency: string
   texts: Readonly<Record<string, string>>
   onChange: (texts: Record<string, string>) => void
+  /** With what filled itself in. */
+  amounts: ReadonlyMap<string, number>
+  /** Who takes what is left. */
+  rest: readonly string[]
   total: number
+  problem: Sums['problems']['shares']
 }
 
-/** An amount for each person, and what is left to assign. */
+const names = new Intl.ListFormat('en-GB', { type: 'conjunction' })
+const MOST_NAMES = 3
+
+/** An amount for each person. Who has nothing typed shows what is left. */
 export function ExactRows({
   legend,
+  done,
   people,
   shapes,
   currency,
-  problem,
   texts,
   onChange,
+  amounts,
+  rest,
   total,
+  problem,
 }: ExactRowsProps) {
   const id = useId()
+  const isMany = people.length > FEW
+  const takers = people.filter(({ userId }) => rest.includes(userId))
+  const who =
+    takers.length > MOST_NAMES
+      ? `${takers.length} people`
+      : names.format(takers.map(({ short }) => short))
+  const verb = takers.length > 1 ? 'share' : takers[0]?.isYou ? 'take' : 'takes'
   return (
-    <fieldset className="min-w-0">
-      <legend className="mb-2.5 text-[0.9375rem] leading-snug">{legend}</legend>
-      {people.map((person) => {
-        const { userId } = person
-        return (
-          <div
-            key={userId}
-            className="flex min-h-17 items-center justify-between gap-4 border-t"
-          >
-            <label
-              htmlFor={`${id}-${userId}`}
-              className="flex min-w-0 flex-1 items-center gap-3.5 text-lg"
-            >
-              <PersonLabel person={person} shapes={shapes} />
-            </label>
+    <>
+      <Rows legend={legend} people={people} isSearchable={isMany}>
+        {(person) => {
+          const { userId } = person
+          const text = texts[userId] ?? ''
+          const filledIn = formatAmount(amounts.get(userId) ?? 0, currency)
+          return (
+            <div className="flex min-h-16 flex-wrap items-center justify-end gap-x-4 py-1.5">
+              <label
+                htmlFor={`${id}-${userId}`}
+                className="flex min-w-0 flex-[1_1_5.5rem] items-center gap-3.5 text-lg"
+              >
+                <PersonLabel person={person} shapes={shapes} isFull={isMany} />
+              </label>
+              <Input
+                id={`${id}-${userId}`}
+                value={text}
+                onChange={(event) => {
+                  if (refuseTooLarge(event, text, currency)) return
+                  onChange({ ...texts, [userId]: event.target.value })
+                }}
+                aria-invalid={problem?.userId === userId || undefined}
+                aria-describedby={`${id}-check`}
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder={filledIn}
+                // Room for all of a long one, on a line of its own if need be.
+                style={{
+                  width: `max(9.375rem, ${0.66 * (text || filledIn).length + 2.25}rem)`,
+                }}
+                className="max-w-full text-right"
+              />
+            </div>
+          )
+        }}
+      </Rows>
+      <Check id={`${id}-check`} problem={problem?.text}>
+        {total > 0
+          ? `All ${formatAmount(total, currency)} ${done}${
+              takers.length > 0 && takers.length < people.length
+                ? `. ${who} ${verb} the rest`
+                : ''
+            }`
+          : undefined}
+      </Check>
+    </>
+  )
+}
+
+type ListProps = {
+  legend: string
+  people: readonly Person[]
+  isSearchable: boolean
+  /** Buttons beside the search. */
+  actions?: ReactNode
+  children: (person: Person) => ReactNode
+}
+
+/** A row for each person. Many of them scroll, with a search above. */
+function Rows({ legend, people, isSearchable, actions, children }: ListProps) {
+  const [search, setSearch] = useState('')
+  const wanted = search.trim().toLowerCase()
+  const shown = isSearchable
+    ? people.filter(({ name }) => name.toLowerCase().includes(wanted))
+    : people
+  return (
+    <fieldset className="mt-2.5 min-w-0">
+      <legend className="sr-only">{legend}</legend>
+      {isSearchable && (
+        <div className="mb-2.5 flex gap-2">
+          <div className="relative min-w-0 flex-1">
+            <SearchIcon
+              aria-hidden="true"
+              className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
+            />
             <Input
-              id={`${id}-${userId}`}
-              value={texts[userId] ?? ''}
-              onChange={(event) =>
-                onChange({ ...texts, [userId]: event.target.value })
-              }
-              aria-invalid={problem?.userId === userId || undefined}
-              aria-describedby={
-                problem?.userId === userId ? `${id}-check` : undefined
-              }
-              inputMode="decimal"
+              type="search"
+              aria-label="Search members"
+              placeholder="Search members"
               autoComplete="off"
-              placeholder={toAmountText(0, currency)}
-              className="w-33 shrink-0 text-right"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              // Enter would save the whole form.
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.preventDefault()
+              }}
+              className="h-12 pl-12"
             />
           </div>
-        )
-      })}
-      <Check id={`${id}-check`} problem={problem?.short}>
-        {total > 0 && !problem
-          ? `Adds up to ${formatMoney(total, currency)}.`
-          : ''}
-      </Check>
+          {actions}
+        </div>
+      )}
+      <ul
+        className={
+          people.length > FEW
+            ? '-mx-1.5 max-h-90 overflow-y-auto border-y px-1.5'
+            : undefined
+        }
+      >
+        {shown.map((person) => (
+          <li key={person.userId} className="not-first:border-t">
+            {children(person)}
+          </li>
+        ))}
+      </ul>
+      {shown.length === 0 && (
+        <p role="status" className="py-4 text-muted-foreground">
+          Nobody by that name
+        </p>
+      )}
     </fieldset>
   )
 }
 
-type PersonLabelProps = { person: Person; shapes: Shapes }
+type PersonLabelProps = {
+  person: Person
+  shapes: ReadonlyMap<string, Shape>
+  /** The whole name, where there are many people. */
+  isFull: boolean
+}
 
-function PersonLabel({ person, shapes }: PersonLabelProps) {
-  const { userId, name, isYou, left } = person
+function PersonLabel({
+  person: { userId, name, short, isYou, left },
+  shapes,
+  isFull,
+}: PersonLabelProps) {
+  const shown = isFull ? name : short
   return (
     <>
       <Avatar
         shape={shapes.get(userId)}
         tone={isYou ? 'you' : 'other'}
-        className="size-9 shrink-0"
+        className="size-9"
       />
-      <span className="min-w-0 font-medium wrap-anywhere">
-        {left ? `${name} (left)` : name}
+      <span className="min-w-0 wrap-anywhere">
+        {left ? `${shown} (left)` : shown}
       </span>
     </>
   )
@@ -169,7 +312,7 @@ function PersonLabel({ person, shapes }: PersonLabelProps) {
 type CheckProps = {
   id?: string
   problem: string | undefined
-  children: string
+  children?: string | undefined
 }
 
 /** Always here, so that a screen reader says what changes in it. */
@@ -178,7 +321,7 @@ function Check({ id, problem, children }: CheckProps) {
     <p
       id={id}
       role="status"
-      className={`flex min-h-12 items-center ${problem ? 'block-problem py-2 pr-5 pl-5 font-medium' : 'border-t'}`}
+      className={`mt-3 empty:hidden ${problem ? 'font-medium text-problem-text' : 'text-muted-foreground'}`}
     >
       {problem ?? children}
     </p>

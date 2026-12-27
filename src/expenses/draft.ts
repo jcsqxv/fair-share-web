@@ -1,6 +1,13 @@
 import type { components } from '@/api/schema'
-import { formatMoney, parseAmount, toAmountText } from '@/money/money'
-import { equalSplit } from './equalSplit'
+import {
+  formatAmount,
+  formatMoney,
+  isTooLarge,
+  MAX_AMOUNT,
+  parseAmount,
+  toAmountText,
+} from '@/money/money'
+import { equalSplit, shareOut } from './equalSplit'
 
 type Schemas = components['schemas']
 type Named = { userId: string; displayName: string }
@@ -23,7 +30,7 @@ export type Draft = {
   date: string
   category: string
   notes: string
-  paidBy: 'one' | 'several' | 'own'
+  paidBy: 'one' | 'several'
   /** Who paid, when one person did. */
   payer: string
   payments: Readonly<Record<string, string>>
@@ -34,25 +41,31 @@ export type Draft = {
   /** The order to send people in. The first get what doesn't divide. */
   order: readonly string[]
   payerOrder: readonly string[]
+  /**
+   * Whether payments that match the shares are sent as "each paid their own".
+   * Not for one saved otherwise, as converting it could move a unit.
+   */
+  canBeOwn: boolean
 }
 
 type Problem = {
-  /** Where to fix it. Without one, it's the amount itself. */
-  part?: 'payments' | 'shares'
   text: string
-  /** For right below the part. */
-  short?: string
-  /** What is still to assign. Below 0 when it's too much. */
-  gap: number
   /** Whose amount can't be read. */
   userId?: string
+  /** Whether it's over the most the API takes. */
+  isTooLarge?: boolean
 }
 
 export type Sums = {
   total: number
+  /** Where the total comes from while no amount is typed. */
+  addedUpFrom: 'payments' | 'shares' | undefined
+  /** With what filled itself in, and without anyone who has nothing. */
   paid: ReadonlyMap<string, number>
   shares: ReadonlyMap<string, number>
-  problem?: Problem
+  /** Who takes what is left, as they have nothing typed. */
+  rest: { payments: readonly string[]; shares: readonly string[] }
+  problems: { amount?: Problem; payments?: Problem; shares?: Problem }
 }
 
 /** Who can be on an expense: the members, and whoever is `on` it already. */
@@ -95,7 +108,7 @@ export function newDraft(
     amount: '',
     currency,
     date,
-    category: '',
+    category: 'Other',
     notes: '',
     paidBy: 'one',
     payer: you,
@@ -105,32 +118,36 @@ export function newDraft(
     shares: {},
     order: everyone,
     payerOrder: everyone,
+    canBeOwn: true,
   }
 }
 
 /** A saved expense, back in the form. */
-export function draftOf(expense: Schemas['ExpenseDetailDTO']): Draft {
+export function draftOf(
+  expense: Schemas['ExpenseDetailDTO'],
+  people: readonly Person[],
+): Draft {
   const { payers, splits, originalCurrency: currency } = expense
+  // A zero for everyone else, or they would take what a new amount leaves.
   const texts = (
     parts: readonly { userId: string; originalAmount: number }[],
   ) =>
-    Object.fromEntries(
-      parts.map(({ userId, originalAmount }) => [
+    Object.fromEntries([
+      ...people.map(({ userId }) => [userId, '0']),
+      ...parts.map(({ userId, originalAmount }) => [
         userId,
         toAmountText(originalAmount, currency),
       ]),
-    )
+    ])
   // The API doesn't say so, but then each payment is that person's share.
-  const own =
-    payers.length === splits.length &&
-    splits.every((share) =>
-      payers.some(
-        ({ userId, originalAmount, groupAmount }) =>
-          userId === share.userId &&
-          originalAmount === share.originalAmount &&
-          groupAmount === share.groupAmount,
-      ),
-    )
+  const isOwn = splits.every((share) =>
+    payers.some(
+      ({ userId, originalAmount, groupAmount }) =>
+        userId === share.userId &&
+        originalAmount === share.originalAmount &&
+        groupAmount === share.groupAmount,
+    ),
+  )
   // Whoever got a unit more has to come first again, or it moves to another:
   // first from an equal split, then from rounding in the group's currency.
   const rate = expense.groupAmount / expense.originalAmount
@@ -162,107 +179,150 @@ export function draftOf(expense: Schemas['ExpenseDetailDTO']): Draft {
     date: expense.expenseDate,
     category: expense.category ?? '',
     notes: expense.notes ?? '',
-    paidBy: payers.length === 1 ? 'one' : own ? 'own' : 'several',
+    paidBy: payers.length === 1 ? 'one' : 'several',
     payer: payers[0]?.userId ?? '',
-    payments: texts(payers),
+    payments: payers.length === 1 ? {} : texts(payers),
     split: isEqual ? 'equal' : 'exact',
     included: order,
     shares: isEqual ? {} : texts(splits),
     order,
     payerOrder: inOrder(payers, false),
+    canBeOwn: isOwn,
   }
 }
 
-/** Everyone's payment and share so far, and the first thing that is wrong. */
+/** Everyone's payment and share so far, and what is wrong. */
 export function workOut(draft: Draft, people: readonly Person[]): Sums {
   const { currency } = draft
-  const total = parseAmount(draft.amount, currency).minorUnits ?? 0
-
-  const typedShares = readParts(draft.shares, people, currency)
-  const included = everyone(draft.order, people).filter((userId) =>
-    draft.included.includes(userId),
-  )
-  const parts = equalSplit(total, included.length)
-  const shares =
+  const payments =
+    draft.paidBy === 'several'
+      ? readParts(draft.payments, draft.payerOrder, people, currency)
+      : undefined
+  const exact =
     draft.split === 'exact'
-      ? typedShares.amounts
-      : new Map(included.map((userId, index) => [userId, parts?.[index] ?? 0]))
+      ? readParts(draft.shares, draft.order, people, currency)
+      : undefined
 
-  const typedPayments = readParts(draft.payments, people, currency)
-  const paid =
-    draft.paidBy === 'own'
-      ? shares
-      : draft.paidBy === 'several'
-        ? typedPayments.amounts
-        : new Map([[draft.payer, total]])
-
-  return { total, paid, shares, ...findProblem() }
-
-  function findProblem(): { problem?: Problem } {
-    if (!total) return { problem: { text: 'Enter an amount first.', gap: 0 } }
-    if (draft.paidBy === 'several') {
-      const problem = check('payments', typedPayments, 'payments')
-      if (problem) return { problem }
+  const problems: Sums['problems'] = {}
+  let total = 0
+  let addedUpFrom: Sums['addedUpFrom']
+  if (draft.amount.trim()) {
+    const { minorUnits, error } = readAmount(draft.amount, currency)
+    if (error === undefined) total = minorUnits
+    else {
+      problems.amount = {
+        text: error,
+        isTooLarge: isTooLarge(draft.amount, currency),
+      }
     }
-    if (draft.split === 'exact') {
-      const problem = check('shares', typedShares, 'split')
-      return problem ? { problem } : {}
-    }
-    if (parts) return {}
-    const text =
-      included.length === 0
-        ? 'Pick at least one person to split it with.'
-        : `${formatMoney(total, currency)} is too little to split between ${included.length} people.`
-    return { problem: { part: 'shares', text, short: text, gap: total } }
+  } else {
+    const [paid, shared] = [payments?.sum ?? 0, exact?.sum ?? 0]
+    total = Math.max(paid, shared)
+    if (total > MAX_AMOUNT) {
+      problems.amount = {
+        text: `Enter at most ${formatMoney(MAX_AMOUNT, currency)}`,
+        isTooLarge: true,
+      }
+      total = 0
+    } else if (total > 0) {
+      addedUpFrom = shared >= paid ? 'shares' : 'payments'
+    } else problems.amount = { text: 'Enter an amount' }
   }
 
-  function check(
-    part: 'payments' | 'shares',
-    { amounts, unread }: ReturnType<typeof readParts>,
-    what: string,
-  ): Problem | undefined {
-    const gap = total - sum(amounts)
-    if (unread) {
-      const text = `${unread.name}: ${unread.error}.`
-      return { part, text, short: text, gap, userId: unread.userId }
+  const paid = payments && fillIn(payments, total, currency)
+  const shares = exact ? fillIn(exact, total, currency) : splitEqually()
+  if (total > 0) {
+    if (paid?.problem) problems.payments = paid.problem
+    if (shares.problem) problems.shares = shares.problem
+  }
+  return {
+    total,
+    addedUpFrom,
+    paid: paid?.amounts ?? new Map(total > 0 ? [[draft.payer, total]] : []),
+    shares: shares.amounts,
+    rest: { payments: paid?.rest ?? [], shares: shares.rest },
+    problems,
+  }
+
+  function splitEqually(): ReturnType<typeof fillIn> {
+    const included = everyone(draft.order, people).filter((userId) =>
+      draft.included.includes(userId),
+    )
+    const parts = equalSplit(total, included.length)
+    return {
+      amounts: new Map(
+        parts?.map((amount, index) => [included[index] ?? '', amount]),
+      ),
+      rest: [],
+      problem: parts
+        ? undefined
+        : {
+            text:
+              included.length === 0
+                ? 'Choose at least one person'
+                : `${formatMoney(total, currency)} is too little to split between ${included.length} people`,
+          },
     }
-    if (gap === 0) return undefined
-    const money = formatMoney(Math.abs(gap), currency)
-    return gap > 0
-      ? {
-          part,
-          text: `${money} of the ${what} is still missing.`,
-          short: `${money} left to assign`,
-          gap,
-        }
-      : {
-          part,
-          text: `${money} too much in the ${what}.`,
-          short: `${money} too much`,
-          gap,
-        }
   }
 }
 
-const sum = (amounts: ReadonlyMap<string, number>) =>
-  [...amounts.values()].reduce((total, amount) => total + amount, 0)
+/** Reads an amount that may still be typed, so "12." is 12. */
+const readAmount = (text: string, currency: string) =>
+  parseAmount(text.trim().replace(/\.$/, ''), currency)
 
-/** Reads the amounts that aren't empty or 0, which both mean "not them". */
+/** Reads the amounts that are typed. A 0 means "not them". */
 function readParts(
   texts: Readonly<Record<string, string>>,
+  order: readonly string[],
   people: readonly Person[],
   currency: string,
 ) {
   const amounts = new Map<string, number>()
-  let unread: { userId: string; name: string; error: string } | undefined
-  for (const { userId, name } of people) {
+  const free: string[] = []
+  let unread: Problem | undefined
+  for (const userId of everyone(order, people)) {
     const text = texts[userId]?.trim() ?? ''
-    if (/^0*(\.0*)?$/.test(text)) continue
-    const { minorUnits, error } = parseAmount(text, currency)
-    if (error === undefined) amounts.set(userId, minorUnits)
-    else unread ??= { userId, name, error }
+    if (!text) free.push(userId)
+    else if (!/^0*(\.0*)?$/.test(text)) {
+      const { minorUnits, error } = readAmount(text, currency)
+      if (error === undefined) amounts.set(userId, minorUnits)
+      else {
+        const name = people.find((one) => one.userId === userId)?.short
+        unread ??= { userId, text: `${name}: ${error}` }
+      }
+    }
   }
-  return { amounts, unread }
+  const sum = [...amounts.values()].reduce((all, amount) => all + amount, 0)
+  return { amounts, free, unread, sum }
+}
+
+/** Shares what is left between whoever has nothing typed. */
+function fillIn(
+  { amounts, free, unread, sum }: ReturnType<typeof readParts>,
+  total: number,
+  currency: string,
+): {
+  amounts: ReadonlyMap<string, number>
+  rest: readonly string[]
+  problem: Problem | undefined
+} {
+  const gap = total - sum
+  const parts = shareOut(Math.max(gap, 0), free.length)
+  const filled = free.flatMap((userId, index): [string, number][] =>
+    parts[index] ? [[userId, parts[index]]] : [],
+  )
+  const amount = formatAmount(Math.abs(gap), currency)
+  return {
+    amounts: new Map([...amounts, ...filled]),
+    rest: filled.map(([userId]) => userId),
+    problem:
+      unread ??
+      (gap < 0
+        ? { text: `${amount} too much` }
+        : gap > 0 && free.length === 0
+          ? { text: `${amount} left` }
+          : undefined),
+  }
 }
 
 /** Everyone, with those the order doesn't name at the end. */
@@ -286,6 +346,12 @@ export function toRequest(
       if (!amount) return []
       return withAmounts ? { userId, amount } : { userId }
     })
+  // The API then converts each payment exactly as the share it is.
+  const isOwn =
+    draft.canBeOwn &&
+    paid.size > 1 &&
+    paid.size === shares.size &&
+    [...paid].every(([userId, amount]) => shares.get(userId) === amount)
   return {
     title: draft.title.trim(),
     amount: total,
@@ -293,7 +359,7 @@ export function toRequest(
     expenseDate: draft.date,
     category: draft.category.trim() || null,
     notes: draft.notes.trim() || null,
-    ...(draft.paidBy === 'own'
+    ...(isOwn
       ? { eachPaidOwnShare: true }
       : { payers: list(paid, draft.payerOrder, draft.paidBy === 'several') }),
     splitType: draft.split === 'exact' ? 'EXACT' : 'EQUAL',

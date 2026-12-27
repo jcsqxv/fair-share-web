@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useId,
   useRef,
   useState,
   type ReactNode,
@@ -9,21 +8,23 @@ import {
 
 import type { Shape } from '@/account/shapes'
 import type { components } from '@/api/schema'
+import { nameDate, today } from '@/app/dates'
+import { FormRow } from '@/components/FormRow'
 import { PhotosField } from '@/components/PhotosField'
+import { Avatar } from '@/components/ui/avatar'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { Segmented } from '@/components/ui/segmented'
-import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { AmountField } from '@/money/AmountField'
+import { AmountBlock } from '@/money/AmountBlock'
 import { CurrencySelect } from '@/money/CurrencySelect'
-import { toAmountText } from '@/money/money'
-import { toRequest, workOut, type Draft, type Person, type Sums } from './draft'
-import { EqualRows, ExactRows } from './PeopleRows'
+import { formatAmount, formatMoney, MAX_AMOUNT } from '@/money/money'
+import { refuseTooLarge } from '@/money/refuseTooLarge'
+import { toRequest, workOut, type Draft, type Person } from './draft'
+import { EqualRows, ExactRows, PayerRows } from './PeopleRows'
 import { describeSaveError, type FieldErrors } from './saveError'
 import { SavePanel } from './SavePanel'
-import { SharesPreview } from './SharesPreview'
 import { useCategories } from './useExpenses'
 
 type ExpenseFormProps = {
@@ -46,6 +47,14 @@ type ExpenseFormProps = {
   ) => void
 }
 
+/** The ones always offered, besides what the group has used. */
+const CATEGORIES = ['Food', 'Home', 'Transport', 'Fun', 'Other']
+/** With more people than this, who paid is a list instead of buttons. */
+const MOST_BUTTONS = 5
+const MOST_AVATARS = 5
+const SEVERAL = 'several'
+const names = new Intl.ListFormat('en-GB', { type: 'conjunction' })
+
 export function ExpenseForm({
   groupId,
   groupCurrency,
@@ -53,7 +62,7 @@ export function ExpenseForm({
   people,
   shapes,
   isNew,
-  savedPhotos,
+  savedPhotos = 0,
   isSaving,
   error,
   notice,
@@ -61,52 +70,74 @@ export function ExpenseForm({
 }: ExpenseFormProps) {
   const [draft, setDraft] = useState(start)
   const [photos, setPhotos] = useState<readonly File[]>([])
-  const [found, setFound] = useState<FieldErrors>({})
-  const change = (changes: Partial<Draft>) =>
+  /** Which try the mistakes belong to. Before the first most aren't shown. */
+  const [tries, setTries] = useState(0)
+  /** Changing a field takes away what the API said about it. */
+  const [changed, setChanged] = useState<ReadonlySet<string>>(new Set())
+  const [hasLeftAmount, setHasLeftAmount] = useState(false)
+  const [wasRefused, setWasRefused] = useState(false)
+  const change = (changes: Partial<Draft>) => {
     setDraft((before) => ({ ...before, ...changes }))
+    setChanged((before) => new Set([...before, ...Object.keys(changes)]))
+  }
 
   const { currency, paidBy, split } = draft
   const sums = workOut(draft, people)
-  const { problem } = sums
+  const { problems } = sums
 
   const failure = describeSaveError(error, groupCurrency, isNew)
-  const wrong: FieldErrors = { ...failure.fields, ...found }
+  const missing = findMissing(draft)
+  const wrongIn = (field: keyof FieldErrors, key: keyof Draft) =>
+    (tries > 0 ? missing[field] : undefined) ??
+    (changed.has(key) ? undefined : failure.fields[field])
+  const showsAmount =
+    tries > 0 ||
+    problems.amount?.isTooLarge ||
+    // Nobody wants to be corrected while still typing.
+    (hasLeftAmount && draft.amount.trim())
+  const wrongAmount =
+    (showsAmount ? problems.amount?.text : undefined) ??
+    wrongIn('amount', 'amount') ??
+    wrongIn('currency', 'currency')
+  const wrongDate = wrongIn('expenseDate', 'date')
+  const wrongCategory = wrongIn('category', 'category')
+  const wrongNote = wrongIn('notes', 'notes')
 
-  const categories = useCategories(groupId).data ?? []
-  const categoryList = useId()
+  const used = useCategories(groupId).data ?? []
+  const categories = [
+    ...new Set([
+      ...CATEGORIES,
+      ...used,
+      ...(start.category ? [start.category] : []),
+    ]),
+  ]
 
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => {
     // The message, when no field is to blame.
     form.current
-      ?.querySelector<HTMLElement>('[aria-invalid], [role=alert]')
+      ?.querySelector<HTMLElement>(
+        '[aria-invalid], [data-problem] input, [role=alert][tabindex]',
+      )
       ?.focus()
-  }, [found, error])
+  }, [tries, error])
 
   function submit(event: SubmitEvent) {
     event.preventDefault()
-    if (problem || isSaving) return
-    const missing = findMissing(draft)
-    setFound(missing)
-    if (Object.keys(missing).length > 0) return
+    if (isSaving) return
+    setTries(tries + 1)
+    if (Object.keys({ ...problems, ...missing }).length > 0) return
+    setChanged(new Set())
     onSave(toRequest(draft, people, sums), photos)
   }
 
-  const pickPayers = (next: Draft['paidBy']) =>
-    change({
-      paidBy: next,
-      // Several people often start from the one who was chosen.
-      ...(next === 'several' &&
-        isEmpty(draft.payments) && {
-          payments: { [draft.payer]: toText(sums.total, currency) },
-        }),
-    })
-  const pickSplit = (next: Draft['split']) =>
-    change({
-      split: next,
-      ...(next === 'exact' &&
-        isEmpty(draft.shares) && { shares: toTexts(sums.shares, currency) }),
-    })
+  const on = (ids: { has: (userId: string) => boolean }) =>
+    people.filter(({ userId }) => ids.has(userId))
+  const label = ({ short, left }: Person) => (left ? `${short} (left)` : short)
+  const payers = paidBy === 'one' ? on(new Set([draft.payer])) : on(sums.paid)
+  const included = on(new Set(draft.included))
+  const most = formatMoney(MAX_AMOUNT, currency)
+  const photoCount = savedPhotos + photos.length
 
   return (
     <form
@@ -115,14 +146,46 @@ export function ExpenseForm({
       noValidate
       onSubmit={submit}
     >
-      <SharesPreview
-        draft={draft}
-        people={people}
-        sums={sums}
-        shapes={shapes}
+      <AmountBlock
+        label="How much?"
+        tone="you"
+        value={draft.amount}
+        onValueChange={(amount, event) => {
+          const isRefused = refuseTooLarge(event, draft.amount, currency)
+          setWasRefused(isRefused)
+          setHasLeftAmount(false)
+          if (!isRefused) change({ amount })
+        }}
+        onBlur={() => setHasLeftAmount(true)}
+        placeholder={formatAmount(sums.total, currency)}
+        isFilledIn={sums.addedUpFrom !== undefined}
+        currency={
+          <CurrencySelect
+            compact
+            value={currency}
+            onValueChange={(value) => change({ currency: value })}
+          />
+        }
+        error={wrongAmount}
+        help={
+          <>
+            {currency !== groupCurrency && (
+              <span className="block">
+                Converted into {groupCurrency} at that day’s rate when you save
+              </span>
+            )}
+            <span role="status">
+              {sums.addedUpFrom
+                ? `Added up from ${sums.addedUpFrom === 'shares' ? 'the split' : 'what people paid'}`
+                : wasRefused
+                  ? `You can’t enter more than ${most}`
+                  : `Up to ${most}`}
+            </span>
+          </>
+        }
       />
-      <div className="flex flex-col gap-9 px-5 pt-7 md:flex-row md:items-start md:gap-10 md:px-10 md:pt-10 md:pb-16 lg:gap-16">
-        <div className="flex min-w-0 flex-col gap-7 md:flex-[1.6]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-9 px-5 pt-7.5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start md:px-10 md:pb-12">
+        <div className="flex min-w-0 flex-col gap-6.5">
           {error && (notice || failure.general) && (
             <Notice
               role="alert"
@@ -133,7 +196,7 @@ export function ExpenseForm({
               {notice || failure.general}
             </Notice>
           )}
-          <Field label="What was it for?" error={wrong.title}>
+          <Field label="What for?" error={wrongIn('title', 'title')}>
             {(control) => (
               <Input
                 {...control}
@@ -143,173 +206,205 @@ export function ExpenseForm({
               />
             )}
           </Field>
-          <div className="flex flex-col gap-2">
-            <div className="flex items-start gap-4">
-              <CurrencySelect
-                compact
-                value={currency}
-                onValueChange={(value) => change({ currency: value })}
-                error={wrong.currency}
-                className="w-28 shrink-0"
-              />
-              <AmountField
-                value={draft.amount}
-                onValueChange={(value) => change({ amount: value })}
-                currency={currency}
-                error={wrong.amount}
-                className="flex-1"
-              />
-            </div>
-            {currency !== groupCurrency && (
-              <p className="text-[0.9375rem] text-muted-foreground">
-                Converted into {groupCurrency} at that day’s rate when you save.
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-4">
-            <Field
-              label="Date"
-              error={wrong.expenseDate}
-              className="flex-[1_1_10rem]"
+          <div>
+            <FormRow
+              label="Paid by"
+              value={
+                payers.length > 0
+                  ? names.format(payers.map(label))
+                  : 'Several people'
+              }
+              art={<Shapes people={payers} shapes={shapes} />}
+              hasProblem={Boolean(problems.payments)}
+              isRed={Boolean(problems.payments)}
             >
-              {(control) => (
-                <Input
-                  {...control}
-                  type="date"
-                  value={draft.date}
-                  onChange={(event) => change({ date: event.target.value })}
+              <Segmented
+                legend="Paid by"
+                isLegendHidden
+                options={[
+                  ...(people.length > MOST_BUTTONS
+                    ? [{ value: draft.payer, label: 'One person' }]
+                    : people.map((person) => ({
+                        value: person.userId,
+                        label: label(person),
+                      }))),
+                  { value: SEVERAL, label: 'Several people' },
+                ]}
+                value={paidBy === 'one' ? draft.payer : SEVERAL}
+                onValueChange={(value) =>
+                  change(
+                    value === SEVERAL
+                      ? { paidBy: 'several' }
+                      : { paidBy: 'one', payer: value },
+                  )
+                }
+              />
+              {paidBy === 'several' ? (
+                <ExactRows
+                  legend="What each person paid"
+                  done="paid"
+                  people={people}
+                  shapes={shapes}
+                  currency={currency}
+                  texts={draft.payments}
+                  onChange={(payments) => change({ payments })}
+                  amounts={sums.paid}
+                  rest={sums.rest.payments}
+                  total={sums.total}
+                  problem={problems.payments}
+                />
+              ) : (
+                people.length > MOST_BUTTONS && (
+                  <PayerRows
+                    people={people}
+                    shapes={shapes}
+                    payer={draft.payer}
+                    onChange={(payer) => change({ payer })}
+                  />
+                )
+              )}
+            </FormRow>
+            <FormRow
+              label="Split"
+              value={
+                split === 'exact'
+                  ? 'Exact amounts'
+                  : `Equally, ${included.length === people.length ? `all ${people.length}` : `${included.length} of ${people.length}`}`
+              }
+              art={
+                <Shapes
+                  people={split === 'exact' ? on(sums.shares) : included}
+                  shapes={shapes}
+                />
+              }
+              hasProblem={Boolean(problems.shares)}
+              isRed={Boolean(problems.shares)}
+            >
+              <Segmented
+                legend="Split"
+                isLegendHidden
+                options={[
+                  { value: 'equal', label: 'Equally' },
+                  { value: 'exact', label: 'Exact amounts' },
+                ]}
+                value={split}
+                onValueChange={(value) =>
+                  change({
+                    split: value,
+                    // Whoever was left out stays out.
+                    ...(value === 'exact' &&
+                      isEmpty(draft.shares) && {
+                        shares: Object.fromEntries(
+                          people
+                            .filter((person) => !included.includes(person))
+                            .map(({ userId }) => [userId, '0']),
+                        ),
+                      }),
+                  })
+                }
+              />
+              {split === 'equal' ? (
+                <EqualRows
+                  people={people}
+                  shapes={shapes}
+                  currency={currency}
+                  included={draft.included}
+                  onChange={(ids) => change({ included: ids })}
+                  shares={sums.shares}
+                  problem={problems.shares?.text}
+                />
+              ) : (
+                <ExactRows
+                  legend="Each person’s share"
+                  done="shared"
+                  people={people}
+                  shapes={shapes}
+                  currency={currency}
+                  texts={draft.shares}
+                  onChange={(shares) => change({ shares })}
+                  amounts={sums.shares}
+                  rest={sums.rest.shares}
+                  total={sums.total}
+                  problem={problems.shares}
                 />
               )}
-            </Field>
-            <Field
-              label="Category"
-              optional
-              error={wrong.category}
-              className="flex-[1_1_10rem]"
+            </FormRow>
+            <FormRow
+              label="Date"
+              value={draft.date ? nameDate(draft.date) : 'None'}
+              hasProblem={Boolean(wrongDate)}
             >
-              {(control) => (
-                <>
+              <Field label="Date" isLabelHidden error={wrongDate}>
+                {(control) => (
                   <Input
                     {...control}
-                    list={categoryList}
-                    value={draft.category}
-                    onChange={(event) =>
-                      change({ category: event.target.value })
-                    }
-                    autoComplete="off"
+                    type="date"
+                    max={today()}
+                    value={draft.date}
+                    onChange={(event) => change({ date: event.target.value })}
                   />
-                  <datalist id={categoryList}>
-                    {categories.map((name) => (
-                      <option key={name} value={name} />
-                    ))}
-                  </datalist>
-                </>
-              )}
-            </Field>
-          </div>
-          <Segmented
-            legend="Who paid?"
-            options={[
-              { value: 'one', label: 'One person' },
-              { value: 'several', label: 'Several people' },
-              { value: 'own', label: 'Each paid their own share' },
-            ]}
-            value={paidBy}
-            onValueChange={pickPayers}
-          />
-          {paidBy === 'one' && (
-            <Field label="Paid by">
-              {(control) => (
-                <Select
-                  {...control}
-                  value={draft.payer}
-                  onChange={(event) => change({ payer: event.target.value })}
-                >
-                  {people.map(({ userId, name, left }) => (
-                    <option key={userId} value={userId}>
-                      {left ? `${name} (left)` : name}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-          )}
-          {paidBy === 'several' && (
-            <ExactRows
-              legend="How much did each person pay? Leave it empty for anyone who didn’t."
-              people={people}
-              shapes={shapes}
-              currency={currency}
-              texts={draft.payments}
-              onChange={(payments) => change({ payments })}
-              total={sums.total}
-              problem={problemIn('payments', sums)}
-            />
-          )}
-          {paidBy === 'own' && (
-            <p className="bg-settled px-5 py-4 text-[1.0625rem] leading-snug">
-              <b className="block font-bold">Nobody owes anybody</b>
-              Everyone paid their own part, so there’s no payer to pick. Just
-              say what each share was.
-            </p>
-          )}
-          <Segmented
-            legend={
-              paidBy === 'own'
-                ? 'What was each person’s share?'
-                : 'How is it split?'
-            }
-            options={[
-              { value: 'equal', label: 'Equally' },
-              { value: 'exact', label: 'Exact amounts' },
-            ]}
-            value={split}
-            onValueChange={pickSplit}
-          />
-          {split === 'equal' ? (
-            <EqualRows
-              people={people}
-              shapes={shapes}
-              currency={currency}
-              included={draft.included}
-              onChange={(included) => change({ included })}
-              shares={sums.shares}
-              problem={problemIn('shares', sums)}
-            />
-          ) : (
-            <ExactRows
-              legend="How much of it is each person’s? Leave it empty for anyone it wasn’t for."
-              people={people}
-              shapes={shapes}
-              currency={currency}
-              texts={draft.shares}
-              onChange={(shares) => change({ shares })}
-              total={sums.total}
-              problem={problemIn('shares', sums)}
-            />
-          )}
-          <PhotosField
-            photos={photos}
-            onPhotosChange={setPhotos}
-            saved={savedPhotos}
-          />
-          <Field label="Notes" optional error={wrong.notes}>
-            {(control) => (
-              <Textarea
-                {...control}
-                rows={2}
-                value={draft.notes}
-                onChange={(event) => change({ notes: event.target.value })}
-                placeholder="Anything the others should know"
+                )}
+              </Field>
+            </FormRow>
+            <FormRow
+              label="Photos"
+              value={
+                photoCount === 0
+                  ? 'None'
+                  : photoCount === 1
+                    ? '1 photo'
+                    : `${photoCount} photos`
+              }
+            >
+              <PhotosField
+                photos={photos}
+                onPhotosChange={setPhotos}
+                saved={savedPhotos}
               />
-            )}
-          </Field>
+            </FormRow>
+            <FormRow
+              label="Category"
+              value={draft.category || 'None'}
+              hasProblem={Boolean(wrongCategory)}
+            >
+              <Segmented
+                legend="Category"
+                isLegendHidden
+                options={categories.map((name) => ({
+                  value: name,
+                  label: name,
+                }))}
+                value={draft.category}
+                onValueChange={(category) => change({ category })}
+              />
+              {wrongCategory && (
+                <p role="alert" className="mt-3 font-medium text-problem-text">
+                  {wrongCategory}
+                </p>
+              )}
+            </FormRow>
+            <FormRow
+              label="Note"
+              value={draft.notes.trim() || 'None'}
+              hasProblem={Boolean(wrongNote)}
+            >
+              <Field label="Note" isLabelHidden error={wrongNote}>
+                {(control) => (
+                  <Textarea
+                    {...control}
+                    rows={2}
+                    value={draft.notes}
+                    onChange={(event) => change({ notes: event.target.value })}
+                  />
+                )}
+              </Field>
+            </FormRow>
+          </div>
         </div>
         <SavePanel
           draft={draft}
           people={people}
           sums={sums}
-          shape={shapes.get(people.find(({ isYou }) => isYou)?.userId ?? '')}
           saveLabel={isNew ? 'Save expense' : 'Save changes'}
           isSaving={isSaving}
         />
@@ -318,19 +413,29 @@ export function ExpenseForm({
   )
 }
 
-const problemIn = (part: 'payments' | 'shares', { problem }: Sums) =>
-  problem?.part === part ? problem : undefined
+type ShapesProps = {
+  people: readonly Person[]
+  shapes: ReadonlyMap<string, Shape>
+}
+
+/** The first few people, small, after their names or number. */
+function Shapes({ people, shapes }: ShapesProps) {
+  return (
+    <span className="flex gap-0.5">
+      {people.slice(0, MOST_AVATARS).map(({ userId, isYou }) => (
+        <Avatar
+          key={userId}
+          shape={shapes.get(userId)}
+          tone={isYou ? 'you' : 'other'}
+          className="size-6.5"
+        />
+      ))}
+    </span>
+  )
+}
 
 const isEmpty = (texts: Readonly<Record<string, string>>) =>
   Object.values(texts).every((text) => !text.trim())
-
-const toText = (amount: number, currency: string) =>
-  amount ? toAmountText(amount, currency) : ''
-
-const toTexts = (amounts: ReadonlyMap<string, number>, currency: string) =>
-  Object.fromEntries(
-    [...amounts].map(([userId, amount]) => [userId, toText(amount, currency)]),
-  )
 
 /** What the sums don't cover. The API has the same limits. */
 function findMissing({ title, date, category, notes }: Draft): FieldErrors {

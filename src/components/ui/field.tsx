@@ -9,6 +9,8 @@ type ControlProps = {
 
 type FieldProps = {
   label: string
+  /** For when what is around it says the same. */
+  isLabelHidden?: boolean
   /** Marks the field as one that can be left empty. */
   optional?: boolean
   help?: ReactNode
@@ -21,6 +23,7 @@ type FieldProps = {
 /** Ties a label, help and error to a control, so they are read out with it. */
 export function Field({
   label,
+  isLabelHidden = false,
   optional,
   help,
   error,
@@ -39,7 +42,10 @@ export function Field({
       data-slot="field"
       className={cn('flex min-w-0 flex-col gap-1.5', className)}
     >
-      <label htmlFor={id} className="text-[0.9375rem]">
+      <label
+        htmlFor={id}
+        className={isLabelHidden ? 'sr-only' : 'text-[0.9375rem]'}
+      >
         {label}
         {optional && <> (optional)</>}
       </label>

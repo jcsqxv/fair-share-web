@@ -21,20 +21,20 @@ const draft = (changes: Partial<Draft> = {}): Draft => ({
 })
 
 const result = (changes: Partial<Draft>) => {
-  const { paid, shares, problem } = workOut(draft(changes), people)
-  return {
-    paid: people.map(({ userId }) => paid.get(userId) ?? 0),
-    shares: people.map(({ userId }) => shares.get(userId) ?? 0),
-    problem,
-  }
+  const sums = workOut(draft(changes), people)
+  const list = (amounts: ReadonlyMap<string, number>) =>
+    people.map(({ userId }) => amounts.get(userId) ?? 0)
+  return { ...sums, paid: list(sums.paid), shares: list(sums.shares) }
 }
+const plain = (text: string | undefined) => text?.replaceAll('\u00A0', ' ')
 
 describe('who paid, and whose it is', () => {
   it('starts with the person paying and everyone sharing', () => {
-    expect(result({})).toEqual({
+    expect(result({})).toMatchObject({
+      total: 30000,
       paid: [30000, 0, 0],
       shares: [10000, 10000, 10000],
-      problem: undefined,
+      problems: {},
     })
   })
 
@@ -43,28 +43,16 @@ describe('who paid, and whose it is', () => {
       result({
         amount: '120',
         paidBy: 'several',
-        payments: { [k]: '80', [e]: '40.00' },
+        payments: { [a]: '0', [k]: '80', [e]: '40.00' },
         split: 'exact',
         shares: { [a]: '60', [k]: '40', [e]: '20' },
       }),
-    ).toEqual({
+    ).toMatchObject({
       paid: [0, 8000, 4000],
       shares: [6000, 4000, 2000],
-      problem: undefined,
+      problems: {},
     })
   })
-
-  it.each(['equal', 'exact'] as const)(
-    'has everyone pay their own %s share',
-    (split) => {
-      const { paid, shares } = result({
-        paidBy: 'own',
-        split,
-        shares: { [a]: '100', [e]: '200' },
-      })
-      expect(paid).toEqual(shares)
-    },
-  )
 
   it('gives what does not divide to the first people', () => {
     expect(result({ amount: '100' }).shares).toEqual([3334, 3333, 3333])
@@ -82,79 +70,157 @@ describe('who paid, and whose it is', () => {
   })
 })
 
+describe('amounts that fill in', () => {
+  it('shares what is left between whoever has nothing typed', () => {
+    expect(
+      result({ amount: '100.00', split: 'exact', shares: { [a]: '50.00' } }),
+    ).toMatchObject({
+      shares: [5000, 2500, 2500],
+      rest: { shares: [k, e] },
+      problems: {},
+    })
+  })
+
+  it('does the same for payments, in the smallest unit', () => {
+    expect(
+      result({
+        amount: '100',
+        paidBy: 'several',
+        payments: { [k]: '0.01', [a]: ' ' },
+      }),
+    ).toMatchObject({ paid: [5000, 1, 4999], problems: {} })
+  })
+
+  it('leaves nothing for them once it is all given out', () => {
+    expect(
+      result({ split: 'exact', shares: { [a]: '100', [k]: '200' } }),
+    ).toMatchObject({
+      shares: [10000, 20000, 0],
+      rest: { shares: [] },
+      problems: {},
+    })
+  })
+
+  it('adds up an empty amount from the split', () => {
+    expect(
+      result({
+        amount: '',
+        split: 'exact',
+        shares: { [a]: '20', [k]: '35.50' },
+      }),
+    ).toMatchObject({
+      total: 5550,
+      addedUpFrom: 'shares',
+      paid: [5550, 0, 0],
+      problems: {},
+    })
+  })
+
+  it('adds it up from the payments, which a smaller split then shares', () => {
+    expect(
+      result({
+        amount: '',
+        paidBy: 'several',
+        payments: { [a]: '20', [k]: '10' },
+        split: 'exact',
+        shares: { [a]: '5' },
+      }),
+    ).toMatchObject({
+      total: 3000,
+      addedUpFrom: 'payments',
+      shares: [500, 1250, 1250],
+      problems: {},
+    })
+  })
+
+  it('stops adding up once an amount is typed', () => {
+    expect(
+      result({
+        amount: '50',
+        split: 'exact',
+        shares: { [a]: '20', [k]: '20', [e]: '0' },
+      }),
+    ).toMatchObject({ total: 5000, addedUpFrom: undefined })
+  })
+})
+
 describe('what does not add up', () => {
+  const typed = { [a]: '150', [k]: '90', [e]: '40' }
+
   it.each<[string, Partial<Draft>, object]>([
-    ['no amount', { amount: '' }, { text: 'Enter an amount first.', gap: 0 }],
+    ['no amount', { amount: '' }, { amount: 'Enter an amount' }],
     [
       'an amount that is no number',
       { amount: 'ten' },
-      { text: 'Enter an amount first.', gap: 0 },
+      { amount: 'Enter a number, such as 12.00' },
+    ],
+    [
+      'an amount that is too large',
+      { currency: 'KWD', amount: '1000000000.001' },
+      { amount: 'Enter at most KWD 1,000,000,000.000' },
+    ],
+    [
+      'an amount that adds up to too much',
+      {
+        amount: '',
+        split: 'exact',
+        shares: { [a]: '10000000000', [k]: '1' },
+      },
+      { amount: 'Enter at most GHS 10,000,000,000.00' },
     ],
     [
       'payments short',
-      { paidBy: 'several', payments: { [k]: '80' } },
-      {
-        part: 'payments',
-        text: 'GHS 220.00 of the payments is still missing.',
-        short: 'GHS 220.00 left to assign',
-        gap: 22000,
-      },
+      { paidBy: 'several', payments: typed },
+      { payments: '20.00 left' },
     ],
     [
-      'shares over',
+      'shares over, though someone has nothing typed',
       { split: 'exact', shares: { [a]: '200', [k]: '100.50' } },
-      {
-        part: 'shares',
-        text: 'GHS 0.50 too much in the split.',
-        short: 'GHS 0.50 too much',
-        gap: -50,
-      },
+      { shares: '0.50 too much' },
+    ],
+    [
+      'both at once',
+      { paidBy: 'several', payments: typed, split: 'exact', shares: typed },
+      { payments: '20.00 left', shares: '20.00 left' },
     ],
     [
       'nobody to split with',
       { included: [] },
-      {
-        part: 'shares',
-        text: 'Pick at least one person to split it with.',
-        short: 'Pick at least one person to split it with.',
-        gap: 30000,
-      },
+      { shares: 'Choose at least one person' },
     ],
     [
       'too little for everyone',
       { amount: '0.02' },
-      {
-        part: 'shares',
-        text: 'GHS 0.02 is too little to split between 3 people.',
-        short: 'GHS 0.02 is too little to split between 3 people.',
-        gap: 2,
-      },
+      { shares: 'GHS 0.02 is too little to split between 3 people' },
     ],
     [
       'a share that is no number',
       { split: 'exact', shares: { [a]: '200', [k]: '1x' } },
-      {
-        part: 'shares',
-        text: 'Kofi Mensah: Enter a number, such as 12.00.',
-        short: 'Kofi Mensah: Enter a number, such as 12.00.',
-        gap: 10000,
-        userId: k,
-      },
+      { shares: 'Kofi: Enter a number, such as 12.00' },
     ],
-  ])('explains %s', (_, changes, problem) => {
-    const found = result(changes).problem
+  ])('explains %s', (_, changes, expected) => {
+    const { amount, payments, shares } = result(changes).problems
     expect({
-      ...found,
-      text: found?.text.replaceAll('\u00A0', ' '),
-      ...(found?.short && { short: found.short.replaceAll('\u00A0', ' ') }),
-    }).toEqual(problem)
+      ...(amount && { amount: plain(amount.text) }),
+      ...(payments && { payments: plain(payments.text) }),
+      ...(shares && { shares: plain(shares.text) }),
+    }).toEqual(expected)
   })
 
-  it('reads a zero as nothing', () => {
+  it('says whose amount can’t be read', () => {
     expect(
-      result({ split: 'exact', shares: { [a]: '300', [k]: '0', [e]: '0.00' } })
-        .problem,
-    ).toBeUndefined()
+      result({ split: 'exact', shares: { [k]: '1x' } }).problems.shares?.userId,
+    ).toBe(k)
+  })
+
+  it('reads a zero as nothing, and an unfinished amount as it is', () => {
+    expect(
+      result({
+        amount: '300.',
+        split: 'exact',
+        shares: { [a]: '300', [k]: '0', [e]: '0.00' },
+      }).problems,
+    ).toEqual({})
   })
 })
 
@@ -193,10 +259,11 @@ describe('what is sent', () => {
     })
   })
 
-  it('has no payers when each paid their own share', () => {
-    const sent = body({ paidBy: 'own' })
-    expect(sent).toMatchObject({ eachPaidOwnShare: true })
+  it('says so when each paid their own share, however it was typed', () => {
+    const sent = body({ paidBy: 'several' })
+    expect(sent).toMatchObject({ eachPaidOwnShare: true, splitType: 'EQUAL' })
     expect(sent).not.toHaveProperty('payers')
+    expect(body({ included: [a] })).toMatchObject({ payers: [{ userId: a }] })
   })
 })
 
@@ -204,7 +271,7 @@ describe('editing', () => {
   const edit = (saved: ReturnType<typeof expenseDetail>) => {
     const on = [...saved.payers, ...saved.splits]
     const everyone = peopleFor([ama, kofi, esi], a, on)
-    const typed = draftOf(saved)
+    const typed = draftOf(saved, everyone)
     const sums = workOut(typed, everyone)
     return { typed, everyone, sums, body: toRequest(typed, everyone, sums) }
   }
@@ -280,7 +347,7 @@ describe('editing', () => {
         [kofi, 100],
         [esi, 100],
       ],
-      'own',
+      'several',
     ],
   ] as const)('works out that %s paid', (_, paid, paidBy) => {
     const saved = expenseDetail('Taxi', {
@@ -293,6 +360,22 @@ describe('editing', () => {
       ],
     })
     expect(edit(saved).typed.paidBy).toBe(paidBy)
+  })
+
+  it('gives nobody a new share when only the amount changes', () => {
+    const saved = expenseDetail('Taxi', {
+      amount: 300,
+      splitType: 'EXACT',
+      paid: [[ama, 300]],
+      shares: [
+        [ama, 100],
+        [kofi, 200],
+      ],
+    })
+    const { typed, everyone } = edit(saved)
+    const sums = workOut({ ...typed, amount: '4' }, everyone)
+    expect(sums.problems.shares?.text).toBe('1.00 left')
+    expect(sums.shares.get(e)).toBeUndefined()
   })
 
   it('keeps someone who left, and says so', () => {

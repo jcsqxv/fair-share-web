@@ -44,8 +44,15 @@ export function EditExpensePage() {
   // Saving replaces the whole expense, so a copy from a while ago would undo
   // what others changed since. Later on, a reload mustn't undo what was typed.
   const [start, setStart] = useState<Draft>()
-  if (!start && expense.data && !expense.isFetching) {
-    setStart(draftOf(expense.data))
+  const people =
+    expense.data && group.data && you
+      ? peopleFor(group.data.activeMembers, you, [
+          ...expense.data.payers,
+          ...expense.data.splits,
+        ])
+      : []
+  if (!start && expense.data && people.length > 0 && !expense.isFetching) {
+    setStart(draftOf(expense.data, people))
   }
 
   if (expense.isLoadingError) {
@@ -79,21 +86,17 @@ export function EditExpensePage() {
     )
   }
 
-  const { payers, splits, photos: saved } = expense.data
   return (
     <>
-      <PageTitle>Edit expense</PageTitle>
+      <h1 className="sr-only">Edit expense</h1>
       <ExpenseForm
         groupId={id}
         groupCurrency={group.data.currency}
         start={start}
-        people={peopleFor(group.data.activeMembers, you, [
-          ...payers,
-          ...splits,
-        ])}
+        people={people}
         shapes={shapes}
         isNew={false}
-        savedPhotos={saved.length}
+        savedPhotos={expense.data.photos.length}
         isSaving={edit.isPending || edit.isSuccess}
         error={edit.error}
         onSave={(body, chosen) => {
