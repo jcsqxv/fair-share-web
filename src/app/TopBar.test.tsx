@@ -31,7 +31,7 @@ it('has nothing above the home page', async () => {
 it.each([
   [home, 'Your groups/Flat 4B', '/'],
   [`${home}/balances`, 'Your groups/Flat 4B', '/'],
-  [`${home}/expenses/1`, 'Your groups/Flat 4B/Expense', home],
+  [`${home}/expenses/1`, 'Your groups/Flat 4B/Groceries', home],
   [
     `${home}/settlements/1`,
     'Your groups/Flat 4B/Settlement',
@@ -103,7 +103,7 @@ it.each([
   ['/groups/new', 'Your groups/New group', '/'],
   ['/join/abc', 'Your groups/Join a group', '/'],
   [`${home}/expenses/new`, 'Flat 4B/Add an expense', home],
-  [`${home}/expenses/1/edit`, 'Flat 4B/Edit expense', `${home}/expenses/1`],
+  [`${home}/expenses/1/edit`, 'Groceries/Edit expense', `${home}/expenses/1`],
   [`${home}/settle`, 'Flat 4B/Settle up', `${home}/balances`],
   [
     `${home}/recurring-expenses/new`,

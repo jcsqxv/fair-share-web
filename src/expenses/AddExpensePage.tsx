@@ -13,7 +13,8 @@ import { useGroup } from '@/groups/useGroup'
 import { useMembers } from '@/groups/useMembers'
 import { newDraft, peopleFor } from './draft'
 import { ExpenseForm } from './ExpenseForm'
-import { useAddExpense, useSendReceipt } from './useExpense'
+import { useAddExpense } from './useExpense'
+import { useSendPhoto } from './usePhotos'
 
 export function AddExpensePage() {
   usePageTitle('Add an expense')
@@ -30,13 +31,14 @@ export function AddExpensePage() {
   const key = useRef('')
   // Goes with the expense once that is saved.
   const receipt = useRef<File>(undefined)
-  const sendReceipt = useSendReceipt()
+  const sendReceipt = useSendPhoto()
   const add = useAddExpense(id, (expense) => {
     if (receipt.current) {
       sendReceipt.mutate({
         groupId: id,
         expenseId: expense.id,
         photo: receipt.current,
+        withExpense: true,
       })
     }
     void navigate(`/groups/${id}/expenses/${expense.id}`, { replace: true })

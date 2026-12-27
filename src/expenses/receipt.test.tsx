@@ -121,7 +121,12 @@ it('offers another photo when the API refused this one', async () => {
   await save()
   const alert = await screen.findByRole('alert')
   expect(alert).toHaveTextContent('The file is not an image.')
-  expect(
-    within(alert).getByRole('link', { name: 'Choose another' }),
-  ).toHaveAttribute('href', `/groups/${group.id}/expenses/groceries/edit`)
+  // Another that is wrong as well, and then a good one.
+  const another = within(alert).getByLabelText('Choose another')
+  await user.upload(another, photo('receipt.pdf', 'application/pdf'))
+  expect(alert).toHaveTextContent('Can’t use receipt.pdf')
+  const sent = mockPost(receiptUrl, groceries)
+  await user.upload(another, photo('better.png', 'image/png'))
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  expect(sent[0]?.body).toMatchObject({ file: 'image/png' })
 })

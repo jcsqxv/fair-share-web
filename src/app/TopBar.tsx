@@ -8,6 +8,7 @@ import { useAccount } from '@/account/useAccount'
 import { Logo } from '@/components/Logo'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import { useExpense } from '@/expenses/useExpense'
 import { GroupTabs } from '@/groups/GroupTabs'
 import { tabLabel } from '@/groups/tabs'
 import { useGroup } from '@/groups/useGroup'
@@ -31,11 +32,16 @@ export function TopBar() {
   )
 }
 
-function GroupTopBar({ place, id }: { id: string } & BarProps) {
+function GroupTopBar({ place: here, id }: { id: string } & BarProps) {
   const { group, isUnavailable } = useGroup(id)
   const name = (!isUnavailable && group.data?.name) || 'A group'
   const crumb = { label: name, to: `/groups/${id}` }
-  if (place.task) return <TaskBar place={place} group={crumb} />
+  const expense = useExpense(id, here.expenseId).data?.title
+  if (here.task) {
+    const above = expense && here.up ? { label: expense, to: here.up } : crumb
+    return <TaskBar place={here} group={above} />
+  }
+  const place = expense ? { ...here, title: expense } : here
   return (
     <header className="sticky top-0 z-10 border-b bg-background">
       <MainBar place={place} group={crumb} />
