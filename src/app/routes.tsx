@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { RouteObject } from 'react-router'
 
 import { Callback } from '@/auth/Callback'
@@ -12,11 +13,12 @@ import { GroupLayout } from '@/groups/GroupLayout'
 import { GroupsPage } from '@/groups/GroupsPage'
 import { NewGroupPage } from '@/groups/NewGroupPage'
 import { PeoplePage } from '@/groups/PeoplePage'
+import { SettingsPage } from '@/groups/SettingsPage'
 import { InvitePage } from '@/invites/InvitePage'
 import { JoinPage } from '@/invites/JoinPage'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
 import { NotFound } from '@/pages/NotFound'
-import { Placeholder, TabPlaceholder } from '@/pages/Placeholder'
+import { Placeholder } from '@/pages/Placeholder'
 import { EditRecurringPage } from '@/recurring/EditRecurringPage'
 import { RecurringPage } from '@/recurring/RecurringPage'
 import { PaymentPage } from '@/settlements/PaymentPage'
@@ -38,11 +40,7 @@ const page = (
 
 const group = '/groups/:id'
 
-const tab = (
-  path: string,
-  title: string,
-  element = <TabPlaceholder title={title} />,
-): RouteObject => ({
+const tab = (path: string, title: string, element: ReactNode): RouteObject => ({
   path,
   element,
   handle: { title, up: '/', isTab: true } satisfies Place,
@@ -126,7 +124,7 @@ export const routes: RouteObject[] = [
                 } satisfies Place,
               },
               tab(`${group}/people`, 'People', <PeoplePage />),
-              tab(`${group}/settings`, 'Settings'),
+              tab(`${group}/settings`, 'Settings', <SettingsPage />),
               page(`${group}/activity`, 'Activity', {
                 up: `${group}/settings`,
               }),
