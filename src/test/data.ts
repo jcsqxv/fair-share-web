@@ -152,6 +152,70 @@ export function expense(
   }
 }
 
+/** A person with an amount, and its value in cedis if that is another. */
+type Part = readonly [person: Person, amount: number, inGroup?: number]
+
+/** One expense with all its parts. People come by name, as the API lists them. */
+export function expenseDetail(
+  title: string,
+  {
+    amount,
+    currency = 'GHS',
+    paid: payments,
+    shares,
+    ...changes
+  }: {
+    amount: number
+    currency?: string
+    paid: readonly Part[]
+    shares: readonly Part[]
+  } & Partial<Schemas['ExpenseDetailDTO']>,
+): Schemas['ExpenseDetailDTO'] {
+  const byName = (parts: readonly Part[]) =>
+    parts.toSorted(([a], [b]) => a.displayName.localeCompare(b.displayName))
+  const sum = (parts: readonly Part[]) =>
+    parts.reduce((total, [, own, inGroup = own]) => total + inGroup, 0)
+  return {
+    id: title.toLowerCase().replaceAll(' ', '-'),
+    groupId: group.id,
+    title,
+    notes: null,
+    category: null,
+    expenseDate: '2026-12-26',
+    originalAmount: amount,
+    originalCurrency: currency,
+    groupAmount: sum(shares),
+    groupCurrency: 'GHS',
+    exchangeRate: 1,
+    rateDate: '2026-12-26',
+    splitType: 'EQUAL',
+    payers: byName(payments).map(([person, own, inGroup = own]) => ({
+      userId: person.userId,
+      displayName: person.displayName,
+      originalAmount: own,
+      groupAmount: inGroup,
+      proofUrl: null,
+    })),
+    splits: byName(shares).map(([person, own, inGroup = own]) => ({
+      id: `share-of-${person.userId}`,
+      userId: person.userId,
+      displayName: person.displayName,
+      originalAmount: own,
+      groupAmount: inGroup,
+      targetAmount: own,
+      targetCurrency: currency,
+      exchangeRate: 1,
+    })),
+    recurringExpenseId: null,
+    receiptUrl: null,
+    deleted: false,
+    createdBy: { id: account.id, displayName: account.displayName },
+    createdAt: '2026-12-26T09:00:00Z',
+    updatedAt: '2026-12-26T09:00:00Z',
+    ...changes,
+  }
+}
+
 /** With none, two and three decimals, and two the browser gets wrong. */
 export const currencies: Schemas['Currency'][] = [
   { code: 'GHS', name: 'Ghanaian Cedi', endDate: '2026-12-25' },
