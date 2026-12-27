@@ -11,7 +11,7 @@ import { Notice } from '@/components/ui/notice'
 import { useMembers } from '@/groups/useMembers'
 import { BlockAmount } from '@/money/BlockAmount'
 import { formatMoney } from '@/money/money'
-import { personalBalances, type PersonalBalance } from './standing'
+import { plannedWith, type PersonalBalance } from './standing'
 import { useBalances, useClaims } from './useBalances'
 
 type Settlement = components['schemas']['SettlementDTO']
@@ -53,14 +53,14 @@ export function GroupStanding({ groupId }: { groupId: string }) {
     )
   }
 
-  const { currency, totalOwed, totalOwing, raw } = balances.data
+  const { currency, totalOwed, totalOwing, simplified } = balances.data
   const waiting = claims.data ?? []
   // Only for someone who owes: the block of someone owed has to say so.
   const paidBy = ({ userId, amount }: PersonalBalance) =>
     amount > 0 ? waiting.filter(({ payer }) => payer.id === userId) : []
 
   // Whoever says they paid comes first, or they could be left out.
-  const everyone = personalBalances(raw, you).toSorted(
+  const everyone = plannedWith(simplified, you).toSorted(
     (a, b) => Number(paidBy(b).length > 0) - Number(paidBy(a).length > 0),
   )
   const people = everyone.slice(0, MOST_PEOPLE)
@@ -181,13 +181,12 @@ function OwnBlock({ total, currency, beside, people, shape }: OwnBlockProps) {
     return (
       <div className="flex grow basis-full items-center gap-4 bg-settled px-5 py-7 text-[1.75rem] font-extrabold tracking-tight md:basis-0 md:px-10 md:py-10 md:text-4xl">
         <LogoMark className="size-11" />
-        {people.length === 0 ? 'You’re square' : 'You’re square overall'}
+        You’re square
       </div>
     )
   }
 
   const owed = total > 0
-  const oneWay = people.every(({ amount }) => amount > 0 === owed)
   const who = people.length === 1 ? people[0]!.name : `${people.length} people`
   return (
     <div className="relative flex min-h-59 min-w-0 grow basis-full flex-col justify-between gap-6 overflow-hidden block-you px-5 pt-4.5 pb-5 md:min-h-125 md:basis-0 md:px-10 md:pt-8 md:pb-8.5">
@@ -208,7 +207,7 @@ function OwnBlock({ total, currency, beside, people, shape }: OwnBlockProps) {
           size="large"
         />
         <span className="mt-3.5 block text-[1.0625rem] font-semibold wrap-anywhere md:mt-5.5 md:text-[1.3125rem]">
-          {oneWay ? `${owed ? 'From' : 'To'} ${who}` : 'Altogether'}
+          {owed ? 'From' : 'To'} {who}
         </span>
       </span>
     </div>
@@ -289,24 +288,19 @@ function RestOfPeople({ groupId, rest, currency }: RestOfPeopleProps) {
   const count = rest.length
   const sum = rest.reduce((total, { amount }) => total + amount, 0)
   const allOweYou = rest.every(({ amount }) => amount > 0)
-  const oneWay = allOweYou || rest.every(({ amount }) => amount < 0)
   return (
     <Link
       to={`/groups/${groupId}/balances`}
       className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 bg-settled px-4 py-2 -outline-offset-6 hover:underline md:min-h-18 md:px-6 md:text-[1.1875rem]"
     >
       <span className="font-bold">
-        {!oneWay
-          ? `${count} more people`
-          : allOweYou
-            ? `${count} more ${count === 1 ? 'owes' : 'owe'} you`
-            : `You owe ${count} more`}
+        {allOweYou
+          ? `${count} more ${count === 1 ? 'owes' : 'owe'} you`
+          : `You owe ${count} more`}
       </span>{' '}
-      {oneWay && (
-        <span className="font-medium">
-          {formatMoney(Math.abs(sum), currency)} altogether
-        </span>
-      )}
+      <span className="font-medium">
+        {formatMoney(Math.abs(sum), currency)} altogether
+      </span>
     </Link>
   )
 }

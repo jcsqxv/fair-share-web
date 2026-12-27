@@ -1,6 +1,6 @@
 import type { components } from '@/api/schema'
 
-type RawBalance = components['schemas']['RawBalanceDTO']
+type Payment = components['schemas']['SimplifiedPaymentDTO']
 type Settlement = components['schemas']['SettlementDTO']
 
 export type PersonalBalance = {
@@ -10,25 +10,28 @@ export type PersonalBalance = {
   amount: number
 }
 
-/** The debts between one person and each of the others, largest first. */
-export function personalBalances(
-  raw: readonly RawBalance[],
+/**
+ * Who pays a person in the plan, and whom they pay, largest first. Unlike the
+ * debts from before the plan, it's what the API lets each of them settle.
+ */
+export function plannedWith(
+  plan: readonly Payment[],
   userId: string,
 ): PersonalBalance[] {
-  return raw
-    .flatMap((debt) => {
-      if (debt.toUserId === userId) {
+  return plan
+    .flatMap((payment) => {
+      if (payment.recipientUserId === userId) {
         return {
-          userId: debt.fromUserId,
-          name: debt.fromDisplayName,
-          amount: debt.amount,
+          userId: payment.payerUserId,
+          name: payment.payerDisplayName,
+          amount: payment.amount,
         }
       }
-      if (debt.fromUserId === userId) {
+      if (payment.payerUserId === userId) {
         return {
-          userId: debt.toUserId,
-          name: debt.toDisplayName,
-          amount: -debt.amount,
+          userId: payment.recipientUserId,
+          name: payment.recipientDisplayName,
+          amount: -payment.amount,
         }
       }
       return []
