@@ -96,6 +96,30 @@ export function needsAnswer(
   })
 }
 
+/**
+ * The most the API lets one person pay another now: no more than the one owes
+ * in all, or the other is owed in all, less what is waiting for an answer.
+ */
+export function mostToPay(
+  payments: readonly Settlement[],
+  raw: readonly RawBalance[],
+  payerId: string,
+  recipientId: string,
+): number {
+  const net = netBalances(raw)
+  const waiting = (side: 'payer' | 'recipient', userId: string) =>
+    payments
+      .filter((one) => one[side].id === userId && one.status === 'PENDING')
+      .reduce((sum, { amount }) => sum + amount, 0)
+  return Math.max(
+    0,
+    Math.min(
+      -(net.get(payerId) ?? 0) - waiting('payer', payerId),
+      (net.get(recipientId) ?? 0) - waiting('recipient', recipientId),
+    ),
+  )
+}
+
 /** A payment of the plan with the one still open for it, if any. */
 export type PlannedPayment = {
   payerId: string

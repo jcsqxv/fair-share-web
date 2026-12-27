@@ -13,6 +13,8 @@ import { NewGroupPage } from '@/groups/NewGroupPage'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
 import { NotFound } from '@/pages/NotFound'
 import { Placeholder, TabPlaceholder } from '@/pages/Placeholder'
+import { PayPage } from '@/settlements/PayPage'
+import { PayTitle } from '@/settlements/PayTitle'
 import { Layout } from './Layout'
 import { Moved } from './Moved'
 import type { Place } from './place'
@@ -135,10 +137,16 @@ export const routes: RouteObject[] = [
                   barTitle: (_, name) => `Edit ${name}`,
                 } satisfies Place,
               },
-              page(`${group}/settle`, 'Settle up', {
-                up: `${group}/balances`,
-                task: true,
-              }),
+              {
+                path: `${group}/settle`,
+                element: <PayPage />,
+                handle: {
+                  title: 'Settle up',
+                  up: `${group}/balances`,
+                  task: true,
+                  barTitle: () => <PayTitle />,
+                } satisfies Place,
+              },
               page(`${group}/recurring-expenses/new`, 'New recurring expense', {
                 up: group,
                 task: true,

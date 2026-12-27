@@ -85,6 +85,13 @@ export const errors = {
       "A settlement can't be more than the payer owes or the recipient is owed. The most you can settle now is 5000.",
     details: [{ field: 'maximum', message: '5000' }],
   },
+  pendingSettlement: {
+    status: 409,
+    code: 'PENDING_SETTLEMENT',
+    message:
+      'You already have a pending settlement with Kofi Mensah in this group. Wait for it to be confirmed or cancel it.',
+    details: [],
+  },
   alreadyDecided: {
     status: 400,
     code: 'INVALID_STATE_TRANSITION',

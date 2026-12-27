@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 
 import { decimalsOf } from './decimals'
 import { formatBalance, formatMoney } from './money'
+import { widthOf } from './widthOf'
 
 type BlockAmountProps = {
   /** Never below 0: the words beside it say which way it goes. */
@@ -29,11 +30,6 @@ const sizes = {
   /** The person's own, above or beside those of others. */
   own: 'text-[min(clamp(4.75rem,10vw,7.75rem),calc(100cqi/var(--width)))]',
   person: 'text-[min(clamp(2.5rem,5.4vw,4.25rem),calc(100cqi/var(--width)))]',
-}
-
-function widthOf(amount: string): number {
-  const digits = amount.replace(/\D/g, '').length
-  return 0.66 * digits + 0.36 * (amount.length - digits)
 }
 
 /** A balance as large as its block of colour allows, on one line. */

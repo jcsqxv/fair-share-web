@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { generatePath, useMatches } from 'react-router'
 
 /** Where a page sits, for the bar at the top. Set as its route's `handle`. */
@@ -10,7 +11,7 @@ export type Place = {
   /** Something to finish or cancel, which gets a bar with only Cancel. */
   task?: boolean
   /** What that bar says, when it's more than the title. */
-  barTitle?: (group: string, expense: string) => string
+  barTitle?: (group: string, expense: string) => ReactNode
   /** One of a group's tabs, rather than a page inside. */
   isTab?: boolean
 }
