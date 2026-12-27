@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { ChevronDownIcon, ClockIcon } from 'lucide-react'
+import { useLocation } from 'react-router'
 
 import { formErrors } from '@/api/formErrors'
 import type { components } from '@/api/schema'
@@ -15,6 +16,7 @@ type PendingJoinRequestsProps = { onWithdrawn: () => void }
 export function PendingJoinRequests({ onWithdrawn }: PendingJoinRequestsProps) {
   const requests = useJoinRequests()
   const withdraw = useWithdrawJoinRequest()
+  const justAsked = openRequest(useLocation().state)
   const pending = requests.data?.filter(({ status }) => status === 'PENDING')
 
   return (
@@ -46,6 +48,7 @@ export function PendingJoinRequests({ onWithdrawn }: PendingJoinRequestsProps) {
         <RequestRow
           key={request.id}
           request={request}
+          isOpenAtFirst={request.id === justAsked}
           isWithdrawing={withdraw.isPending}
           onWithdraw={() =>
             withdraw.mutate(request.id, { onSuccess: onWithdrawn })
@@ -56,7 +59,14 @@ export function PendingJoinRequests({ onWithdrawn }: PendingJoinRequestsProps) {
   )
 }
 
+/** Where joining sends someone who has to wait. */
+const openRequest = (state: unknown): unknown =>
+  typeof state === 'object' && state !== null && 'openRequest' in state
+    ? state.openRequest
+    : undefined
+
 type RequestRowProps = {
+  isOpenAtFirst: boolean
   request: components['schemas']['JoinRequestDTO']
   isWithdrawing: boolean
   onWithdraw: () => void
@@ -64,11 +74,12 @@ type RequestRowProps = {
 
 function RequestRow({
   request: { groupName, createdAt },
+  isOpenAtFirst,
   isWithdrawing,
   onWithdraw,
 }: RequestRowProps) {
   const id = useId()
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(isOpenAtFirst)
   return (
     <li className="border-t">
       <button

@@ -6,7 +6,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { userManager } from '@/auth/session'
-import { account } from '@/test/data'
+import { account, invite } from '@/test/data'
 import { mockGet } from '@/test/mockApi'
 import { mockGroup } from '@/test/mockGroup'
 import { testUser } from '@/test/user'
@@ -32,7 +32,7 @@ afterEach(() => {
 
 describe('routes', () => {
   it.each([
-    ['/join/abc', 'Join a group'],
+    ['/join/abc', 'Sunday football'],
     ['/groups/1', 'Flat 4B'],
     ['/groups/1/balances', 'Balances'],
     ['/groups/1/expenses/2', 'Groceries'],
@@ -43,6 +43,7 @@ describe('routes', () => {
     await userManager.storeUser(testUser('token'))
     mockGet('/api/v1/account', account)
     mockGroup()
+    mockGet('/api/v1/invites/{code}', invite)
     open(path)
     expect(
       await screen.findByRole('heading', { name: title }),

@@ -423,3 +423,10 @@ export const toDo: Schemas['ToDoDTO'][] = [
     happenedAt: '2026-12-22T09:00:00Z',
   },
 ]
+
+export const invite: Schemas['InvitePreviewDTO'] = {
+  groupName: 'Sunday football',
+  memberCount: 14,
+  approvalRequired: true,
+  groupId: null,
+}

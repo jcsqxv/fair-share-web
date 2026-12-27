@@ -10,6 +10,7 @@ import {
   esi,
   group,
   kofi,
+  invite,
 } from '@/test/data'
 import { errors } from '@/test/errors'
 import { mockGet, mockGetError } from '@/test/mockApi'
@@ -142,6 +143,7 @@ it.each(['/account', '/notifications', '/join/abc'])(
   'lets %s open without the list',
   async (path) => {
     mockGetError(url, errors.rateLimited)
+    mockGet('/api/v1/invites/{code}', invite)
     await openApp(path)
     expect(await screen.findByRole('heading', { level: 1 })).toBeVisible()
     expect(screen.queryByRole('alert')).toBeNull()

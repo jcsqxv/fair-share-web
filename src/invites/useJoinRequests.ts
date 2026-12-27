@@ -2,10 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
 
+export const joinRequestsKey = ['account', 'join-requests']
+
 /** The person's own requests to join a group, whatever their status. */
 export function useJoinRequests() {
   return useQuery({
-    queryKey: ['account', 'join-requests'],
+    queryKey: joinRequestsKey,
     queryFn: () => unwrap(api.GET('/api/v1/account/join-requests')),
   })
 }
@@ -23,7 +25,7 @@ export function useWithdrawJoinRequest() {
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ['account', 'join-requests'],
+          queryKey: joinRequestsKey,
         }),
         queryClient.invalidateQueries({ queryKey: ['groups', 'list'] }),
       ]),
