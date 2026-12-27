@@ -1,0 +1,110 @@
+import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
+
+import { sections } from '../../src/account/sections'
+import {
+  ama,
+  balancesOf,
+  debt,
+  groceries,
+  group,
+  kofi,
+  recurring,
+  settlement,
+} from '../../src/test/data'
+import { expect, signIn, test } from './fixtures'
+import { fillUp } from './longLists'
+
+const g = `/groups/${group.id}`
+
+/** Every page, by its address. */
+const pages = {
+  Home: '/',
+  'New group': '/groups/new',
+  'Join a group': '/join',
+  'An invite': '/join/aB3_x-9',
+  Notifications: '/notifications',
+  Account: '/account',
+  ...Object.fromEntries(
+    sections.map(({ id, title }) => [`Account, ${title}`, `/account/${id}`]),
+  ),
+  'A group': g,
+  Balances: `${g}/balances`,
+  'How it was worked out': `${g}/balances/worked-out`,
+  People: `${g}/people`,
+  Settings: `${g}/settings`,
+  Activity: `${g}/activity`,
+  'An expense': `${g}/expenses/${groceries.id}`,
+  'Add an expense': `${g}/expenses/new`,
+  'Edit an expense': `${g}/expenses/${groceries.id}/edit`,
+  'A payment': `${g}/settlements/${settlement.id}`,
+  'Settle up': `${g}/settle`,
+  'Paying someone': `${g}/settle?to=${kofi.userId}`,
+  'A recurring expense': `${g}/recurring-expenses/${recurring.id}`,
+  'Edit a recurring expense': `${g}/recurring-expenses/${recurring.id}/edit`,
+  Unsubscribed: '/unsubscribe?token=token',
+  'Not found': '/nowhere',
+}
+
+async function open(page: Page, path: string) {
+  await page.goto(path)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+}
+
+async function expectAccessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze()
+  const list = (results: typeof violations) =>
+    results.flatMap(({ id, nodes }) =>
+      nodes.map(
+        ({ html, failureSummary }) => `${id}: ${html} ${failureSummary}`,
+      ),
+    )
+  expect(list(violations)).toEqual([])
+}
+
+/** Someone to pay, for the pages about paying. */
+test.beforeEach(({ api }) =>
+  api.set({
+    [`GET ${g}/balances`]: balancesOf([debt(ama, kofi, 6240)]),
+  }),
+)
+
+for (const [name, path] of Object.entries(pages)) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`${name} is accessible, ${colorScheme}`, async ({ page }) => {
+      await signIn(page)
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+      await open(page, path)
+      await expectAccessible(page)
+      await page.setViewportSize({ width: 390, height: 800 })
+      await expectAccessible(page)
+    })
+  }
+
+  // 640 is a computer at 200% zoom, and 320 at 400%.
+  test(`${name} fits any width when full`, async ({ page, api }) => {
+    fillUp(api)
+    await signIn(page)
+    await open(page, path)
+    for (const width of [1280, 640, 390, 320]) {
+      await page.setViewportSize({ width, height: 800 })
+      const over = await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      )
+      expect(over, `wider than ${width}`).toBeLessThanOrEqual(0)
+    }
+  })
+}
+
+test('the sign-in page is accessible', async ({ page }) => {
+  // It asks Keycloak once whether the person is signed in there.
+  await page.addInitScript(() =>
+    sessionStorage.setItem('sessionChecked', 'yes'),
+  )
+  await open(page, '/')
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+  await expectAccessible(page)
+})

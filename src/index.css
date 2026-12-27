@@ -356,6 +356,12 @@
 ::view-transition-new(*) {
   animation-duration: 200ms;
 }
+/* Without this, Safari doesn't draw the new picture until the movement ends. */
+::view-transition-new(*) {
+  object-fit: none;
+  object-position: 0 0;
+  overflow: clip;
+}
 /* Pages pass below what stays in reach. */
 ::view-transition-group(add) {
   z-index: 1;
@@ -422,6 +428,7 @@
 }
 ::view-transition-new(.tab-line) {
   height: 100%;
+  object-fit: cover;
   animation: none;
 }
 

@@ -15,6 +15,7 @@ export default defineConfig({
   server,
   preview: server,
   test: {
+    include: ['src/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     // Styles load as empty files otherwise, and a test reads the colours.
