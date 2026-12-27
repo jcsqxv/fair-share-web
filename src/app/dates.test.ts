@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { formatDate, formatDateTime, formatDay, today } from './dates'
+import { formatDate, formatDateTime, formatDay, nameDate, today } from './dates'
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -31,4 +31,23 @@ it.each([
   vi.stubEnv('TZ', 'UTC')
   vi.useFakeTimers({ now: new Date('2026-12-26T11:30:00Z') })
   expect(formatDay(instant)).toBe(text)
+})
+
+it.each([
+  ['2026-12-28', '28 December'],
+  ['2026-12-27', 'Today'],
+  ['2026-12-26', 'Yesterday'],
+  ['2026-12-25', '25 December'],
+  ['2025-12-27', '27 December 2025'],
+])('names the date %s as %j', (date, text) => {
+  // Already the 27th here, and still the 26th in UTC.
+  vi.stubEnv('TZ', 'Pacific/Kiritimati')
+  vi.useFakeTimers({ now: new Date('2026-12-26T11:30:00Z') })
+  expect(nameDate(date)).toBe(text)
+})
+
+it('names yesterday across a new year', () => {
+  vi.stubEnv('TZ', 'UTC')
+  vi.useFakeTimers({ now: new Date('2027-01-01T11:30:00Z') })
+  expect(nameDate('2026-12-31')).toBe('Yesterday')
 })

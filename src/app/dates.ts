@@ -38,9 +38,25 @@ export function formatDay(instant: string): string {
 
 /** Today where the person is, as the API and date fields write it. */
 export function today(): string {
-  const now = new Date()
-  // Not toISOString, which gives the date in UTC.
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+  return toDateText(new Date())
+}
+
+/** A calendar date as a heading: "Today", "Yesterday" or "1 December". */
+export function nameDate(date: string): string {
+  const yesterday = new Date()
+  yesterday.setDate(yesterday.getDate() - 1)
+  if (date === today()) return 'Today'
+  if (date === toDateText(yesterday)) return 'Yesterday'
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: date.slice(0, 4) === today().slice(0, 4) ? undefined : 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T00:00:00Z`))
+}
+
+// Not toISOString, which gives the date in UTC.
+const toDateText = (moment: Date) =>
+  [moment.getFullYear(), moment.getMonth() + 1, moment.getDate()]
     .map((part) => String(part).padStart(2, '0'))
     .join('-')
-}

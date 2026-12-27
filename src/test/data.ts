@@ -112,6 +112,46 @@ export const settlement: Schemas['SettlementDTO'] = {
   resolvedAt: null,
 }
 
+const paid = (person: Person, amount: number): Schemas['ExpensePayerDTO'] => ({
+  userId: person.userId,
+  displayName: person.displayName,
+  originalAmount: amount,
+  groupAmount: amount,
+})
+
+/** Something `payers` paid for in equal parts, with a third for `account`. */
+export function expense(
+  title: string,
+  payers: Person[],
+  changes: Partial<Schemas['ExpenseSummaryDTO']> = {},
+): Schemas['ExpenseSummaryDTO'] {
+  const { groupAmount = 30000 } = changes
+  return {
+    id: title.toLowerCase().replaceAll(' ', '-'),
+    groupId: group.id,
+    title,
+    notes: null,
+    category: null,
+    expenseDate: '2026-12-26',
+    originalAmount: groupAmount,
+    originalCurrency: 'GHS',
+    groupAmount,
+    groupCurrency: 'GHS',
+    splitType: 'EQUAL',
+    payers: payers.map((person) => paid(person, groupAmount / payers.length)),
+    yourShare: groupAmount / 3,
+    yourGroupShare: groupAmount / 3,
+    yourShareCurrency: 'GHS',
+    recurringExpenseId: null,
+    receiptUrl: null,
+    deleted: false,
+    createdBy: { id: account.id, displayName: account.displayName },
+    createdAt: '2026-12-26T09:00:00Z',
+    updatedAt: '2026-12-26T09:00:00Z',
+    ...changes,
+  }
+}
+
 /** With none, two and three decimals, and two the browser gets wrong. */
 export const currencies: Schemas['Currency'][] = [
   { code: 'GHS', name: 'Ghanaian Cedi', endDate: '2026-12-25' },

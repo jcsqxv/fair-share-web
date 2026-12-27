@@ -33,7 +33,10 @@ export function GroupLayout() {
     <div className={canChange ? 'max-md:pb-20' : undefined}>
       <GroupTitle id={id} />
       {group.data?.status === 'ARCHIVED' && (
-        <Notice>This group is archived, so it’s read only.</Notice>
+        <Notice>
+          This group is archived, so it’s read only. Nothing can be added or
+          changed until an admin reactivates it.
+        </Notice>
       )}
       <Outlet />
     </div>
