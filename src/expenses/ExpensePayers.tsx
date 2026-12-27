@@ -52,13 +52,13 @@ export function ExpensePayers({
                 tone={isYou ? 'you' : 'other'}
                 className="size-11"
               />
-              <span className="min-w-0 flex-[1_1_7rem] text-lg leading-tight font-bold wrap-anywhere">
+              <span className="min-w-0 flex-[1_1_7rem] text-lg leading-tight font-medium wrap-anywhere">
                 {left ? `${name} (left)` : name}
-                <span className="block text-[0.9375rem] font-medium text-muted-foreground">
+                <span className="block text-[0.9375rem] font-normal text-muted-foreground">
                   {proofUrl ? 'With proof' : 'No proof added'}
                 </span>
               </span>
-              <span className="text-[1.1875rem] font-bold md:text-[1.375rem]">
+              <span className="text-[1.1875rem] font-medium md:text-[1.375rem]">
                 {formatAmount(payer.groupAmount, groupCurrency)}
               </span>
               <PhotoControls

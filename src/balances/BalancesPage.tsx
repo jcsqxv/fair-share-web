@@ -110,10 +110,10 @@ function AllSquare({ groupName }: { groupName: string }) {
     <div className="flex min-h-100 flex-col justify-between gap-8 bg-settled px-5 py-7 md:min-h-110 md:px-10 md:py-10">
       <LogoMark className="size-40 md:size-47" />
       <div>
-        <h3 className="text-[4rem] leading-[0.9] font-black tracking-[-0.045em] md:text-[6.5rem]">
+        <h3 className="text-[4rem] leading-[0.9] font-bold tracking-[-0.045em] md:text-[6.5rem]">
           All square
         </h3>
-        <p className="mt-3.5 text-lg font-semibold wrap-anywhere">
+        <p className="mt-3.5 text-lg font-normal wrap-anywhere">
           Nobody in {groupName} owes anything.
         </p>
       </div>

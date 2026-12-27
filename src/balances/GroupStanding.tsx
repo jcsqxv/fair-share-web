@@ -138,7 +138,7 @@ type OwnBlockProps = {
 function OwnBlock({ total, currency, beside, people, shape }: OwnBlockProps) {
   if (total === 0) {
     return (
-      <div className="flex grow basis-full items-center gap-4 bg-settled px-5 py-7 text-[1.75rem] font-extrabold tracking-tight md:basis-0 md:px-10 md:py-10 md:text-4xl">
+      <div className="flex grow basis-full items-center gap-4 bg-settled px-5 py-7 text-[1.75rem] font-medium tracking-tight md:basis-0 md:px-10 md:py-10 md:text-4xl">
         <LogoMark className="size-11" />
         You’re square
       </div>
@@ -148,14 +148,16 @@ function OwnBlock({ total, currency, beside, people, shape }: OwnBlockProps) {
   const owed = total > 0
   const who = people.length === 1 ? people[0]!.name : `${people.length} people`
   return (
-    <div className="relative flex min-h-59 min-w-0 grow basis-full flex-col justify-between gap-6 overflow-hidden block-you px-5 pt-4.5 pb-5 md:min-h-125 md:basis-0 md:px-10 md:pt-8 md:pb-8.5">
+    <div
+      className={`relative flex min-h-59 min-w-0 grow basis-full flex-col justify-between gap-6 overflow-hidden px-5 pt-4.5 pb-5 md:min-h-125 md:basis-0 md:px-10 md:pt-8 md:pb-8.5 ${owed ? 'block-you' : 'block-other'}`}
+    >
       {shape && (
         <ShapeArt
           shape={shape}
-          className="absolute right-0 bottom-0 h-full fill-you-shape"
+          className={`absolute right-0 bottom-0 h-full ${owed ? 'fill-you-shape' : 'fill-other-shape'}`}
         />
       )}
-      <span className="relative text-xl font-bold md:text-[1.75rem]">
+      <span className="relative text-xl font-medium md:text-[1.75rem]">
         {owed ? 'You are owed' : 'You owe'}
       </span>
       <span className="relative">
@@ -165,7 +167,7 @@ function OwnBlock({ total, currency, beside, people, shape }: OwnBlockProps) {
           beside={beside}
           size="large"
         />
-        <span className="mt-3.5 block text-[1.0625rem] font-semibold wrap-anywhere md:mt-5.5 md:text-[1.3125rem]">
+        <span className="mt-3.5 block text-[1.0625rem] font-normal wrap-anywhere md:mt-5.5 md:text-[1.3125rem]">
           {owed ? 'From' : 'To'} {who}
         </span>
       </span>
@@ -204,9 +206,9 @@ function PersonBlock({
           className={`absolute right-0 bottom-0 h-full max-w-full ${waits ? 'fill-waiting-shape' : 'fill-other-shape'}`}
         />
       )}
-      <span className="relative leading-tight font-bold wrap-anywhere md:text-xl">
+      <span className="relative leading-tight font-medium wrap-anywhere md:text-xl">
         {name}
-        <span className="block text-[0.9375rem] font-medium md:text-base">
+        <span className="block text-[0.9375rem] font-normal md:text-base">
           {!waits
             ? amount > 0
               ? 'Owes you'
@@ -226,7 +228,7 @@ function PersonBlock({
           />
         </span>
         {review && (
-          <Button asChild variant="ink">
+          <Button asChild variant="outline">
             <Link to={review}>
               Review <span className="sr-only">{name}’s payment</span>
             </Link>
@@ -252,12 +254,12 @@ function RestOfPeople({ groupId, rest, currency }: RestOfPeopleProps) {
       to={`/groups/${groupId}/balances`}
       className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 bg-settled px-4 py-2 -outline-offset-6 hover:underline md:min-h-18 md:px-6 md:text-[1.1875rem]"
     >
-      <span className="font-bold">
+      <span className="font-medium">
         {allOweYou
           ? `${count} more ${count === 1 ? 'owes' : 'owe'} you`
           : `You owe ${count} more`}
       </span>{' '}
-      <span className="font-medium">
+      <span className="font-normal">
         {formatMoney(Math.abs(sum), currency)} altogether
       </span>
     </Link>
@@ -277,12 +279,12 @@ function Claims({ groupId, claims }: ClaimsProps) {
       : names
   const one = claims.length === 1 && first
   return (
-    <div className="mt-1 flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 block-waiting px-5 py-4 text-lg font-bold md:px-10 md:text-xl">
+    <div className="mt-1 flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 block-waiting px-5 py-4 text-lg font-medium md:px-10 md:text-xl">
       <span className="min-w-0 wrap-anywhere">
         {list.format(shown)} {names.length === 1 ? 'says' : 'say'} they’ve paid
         {one && ` ${formatMoney(one.amount, one.currency)}`}
       </span>
-      <Button asChild variant="ink">
+      <Button asChild variant="outline">
         {one ? (
           <Link to={`/groups/${groupId}/settlements/${one.id}`}>
             Review payment

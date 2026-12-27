@@ -65,7 +65,7 @@ export function EqualRows({
                 )
               }
             />
-            <span className={`text-lg ${isOn ? 'font-bold' : 'font-medium'}`}>
+            <span className={`text-lg ${isOn ? 'font-medium' : ''}`}>
               {isOn
                 ? formatAmount(shares.get(userId) ?? 0, currency)
                 : 'Not in it'}
@@ -107,9 +107,7 @@ export function ExactRows({
   const id = useId()
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2.5 text-[0.9375rem] leading-snug font-semibold">
-        {legend}
-      </legend>
+      <legend className="mb-2.5 text-[0.9375rem] leading-snug">{legend}</legend>
       {people.map((person) => {
         const { userId } = person
         return (
@@ -119,7 +117,7 @@ export function ExactRows({
           >
             <label
               htmlFor={`${id}-${userId}`}
-              className="flex min-w-0 flex-1 items-center gap-3.5 text-lg font-semibold"
+              className="flex min-w-0 flex-1 items-center gap-3.5 text-lg"
             >
               <PersonLabel person={person} shapes={shapes} />
             </label>
@@ -136,7 +134,7 @@ export function ExactRows({
               inputMode="decimal"
               autoComplete="off"
               placeholder={toAmountText(0, currency)}
-              className="w-33 shrink-0 text-right font-bold"
+              className="w-33 shrink-0 text-right"
             />
           </div>
         )
@@ -161,7 +159,7 @@ function PersonLabel({ person, shapes }: PersonLabelProps) {
         tone={isYou ? 'you' : 'other'}
         className="size-9 shrink-0"
       />
-      <span className="min-w-0 wrap-anywhere">
+      <span className="min-w-0 font-medium wrap-anywhere">
         {left ? `${name} (left)` : name}
       </span>
     </>
@@ -180,7 +178,7 @@ function Check({ id, problem, children }: CheckProps) {
     <p
       id={id}
       role="status"
-      className={`flex min-h-12 items-center font-semibold ${problem ? 'block-problem py-2 pr-5 pl-5 font-bold' : 'border-t'}`}
+      className={`flex min-h-12 items-center ${problem ? 'block-problem py-2 pr-5 pl-5 font-medium' : 'border-t'}`}
     >
       {problem ?? children}
     </p>

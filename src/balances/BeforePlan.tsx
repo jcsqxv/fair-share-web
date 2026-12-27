@@ -46,7 +46,7 @@ export function BeforePlan({ balances, people, shapes }: BeforePlanProps) {
                     {to?.isYou ? 'you' : to?.short}
                   </span>
                 </span>
-                <span className="text-right font-bold">
+                <span className="text-right font-medium">
                   {formatMoney(debt.amount, currency)}
                 </span>
               </li>

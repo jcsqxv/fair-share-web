@@ -85,22 +85,22 @@ function PaymentBar({ payment, currency, people, shapes }: OnePaymentProps) {
   const payer = people.get(payment.payerId)
   const recipient = people.get(payment.recipientId)
   const [payerBlock, payerFill] = payer?.isYou
-    ? ['block-you', 'bg-you-shape']
+    ? ['block-you', 'bg-you-icon']
     : payment.recorded
-      ? ['block-waiting', 'bg-waiting-shape']
-      : ['block-other', 'bg-other-shape']
+      ? ['block-waiting', 'bg-waiting-icon']
+      : ['block-other', 'bg-other-icon']
   const [recipientBlock, recipientFill] = recipient?.isYou
-    ? ['block-you', 'bg-you-shape']
-    : ['block-other', 'bg-other-shape']
+    ? ['block-you', 'bg-you-icon']
+    : ['block-other', 'bg-other-icon']
   return (
-    <div className="flex gap-1 text-[1.0625rem] leading-tight font-bold tracking-tight">
+    <div className="flex gap-1 text-[1.0625rem] leading-tight font-medium tracking-tight">
       <span className={`flex min-w-0 flex-2 ${payerBlock}`}>
         <Mark shape={shapes.get(payment.payerId)} className={payerFill} />
         <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 px-2.5 py-1.5">
           <span className="min-w-0 wrap-anywhere">
             {nameOf(payer)} {payer?.isYou ? 'pay' : 'pays'}
           </span>
-          <span className="font-extrabold">
+          <span className="font-medium">
             {formatMoney(payment.amount, currency)}
           </span>
         </span>
@@ -130,7 +130,7 @@ function Mark({
 }) {
   return (
     <span
-      className={`flex min-h-12 w-10 shrink-0 items-center justify-center md:w-12 ${className}`}
+      className={`flex min-h-12 w-10 shrink-0 items-center justify-center text-on-icon md:w-12 ${className}`}
     >
       {shape && (
         <ShapeArt shape={shape} className="size-6 fill-current md:size-7.5" />
@@ -152,7 +152,7 @@ function PaymentStatus({
   const payer = people.get(payerId)
   const recipient = people.get(recipientId)
   const row =
-    'flex flex-wrap items-center gap-x-4.5 gap-y-2.5 pt-3 text-[1.0625rem] font-medium'
+    'flex flex-wrap items-center gap-x-4.5 gap-y-2.5 pt-3 text-[1.0625rem] font-normal'
 
   if (!recorded) {
     if (!payer?.isYou || isArchived) return <p className={row}>Not paid yet.</p>
@@ -195,7 +195,7 @@ function PaymentStatus({
         {recipient?.isYou ? claim : `${claim} ${waiting}`}
       </span>
       {recipient?.isYou && (
-        <Button asChild>
+        <Button asChild variant="outline">
           <Link to={page}>
             Review payment <span className="sr-only">from {nameOf(payer)}</span>
           </Link>
@@ -209,7 +209,7 @@ type SettleUpProps = { groupId: string; recipientId: string; name: string }
 
 export function SettleUp({ groupId, recipientId, name }: SettleUpProps) {
   return (
-    <Button asChild size="lg">
+    <Button asChild variant="outline" size="lg">
       <Link to={`/groups/${groupId}/settle?to=${recipientId}`}>
         Settle up <span className="sr-only">with {name}</span>
       </Link>

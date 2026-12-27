@@ -46,7 +46,7 @@ export function ExpenseList({ groupId }: { groupId: string }) {
         <h2 className="text-[1.625rem] leading-tight md:text-[2.125rem]">
           Expenses{' '}
           {group.data && (
-            <span className="ml-1 text-[0.6em] font-semibold tracking-normal">
+            <span className="ml-1 text-[0.6em] font-normal tracking-normal">
               in {group.data.currency}
             </span>
           )}
@@ -54,7 +54,7 @@ export function ExpenseList({ groupId }: { groupId: string }) {
         <div className="flex flex-wrap gap-2 max-md:basis-full">
           <Button
             ref={toggle}
-            variant={open || on > 0 ? 'strong' : 'outline'}
+            variant="outline"
             aria-expanded={open}
             aria-controls={open ? panel : undefined}
             onClick={() => setOpen(!open)}
@@ -165,7 +165,7 @@ export function ExpenseList({ groupId }: { groupId: string }) {
         {/* Always here, so a screen reader says what a filter leaves. */}
         <p
           role="status"
-          className={`font-semibold ${list.data?.total === 0 ? 'sr-only' : ''}`}
+          className={`${list.data?.total === 0 ? 'sr-only' : ''}`}
         >
           {list.isPlaceholderData
             ? 'Loading…'
@@ -204,7 +204,7 @@ function Expenses({ groupId, expenses, sort }: ExpensesProps) {
   }
   return [...parts].map(([heading, inPart]) => (
     <div key={heading}>
-      <h3 className="mt-6.5 border-b-3 border-foreground pb-2.5 text-[1.0625rem] font-bold tracking-normal md:mt-8.5">
+      <h3 className="mt-6.5 border-b pb-2 text-base font-normal text-muted-foreground tracking-normal md:mt-8.5">
         {heading}
       </h3>
       <ul>

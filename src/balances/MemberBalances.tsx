@@ -84,10 +84,10 @@ function BalanceBlock({
   const saysPaid = amount < 0 && paid > 0
   const [block, fill] =
     amount === 0
-      ? ['bg-settled', 'fill-muted']
-      : isYou
+      ? ['bg-settled', 'fill-settled-shape']
+      : isYou && amount > 0
         ? ['block-you', 'fill-you-shape']
-        : saysPaid
+        : !isYou && saysPaid
           ? ['block-waiting', 'fill-waiting-shape']
           : ['block-other', 'fill-other-shape']
   return (
@@ -100,7 +100,7 @@ function BalanceBlock({
           className={`absolute right-0 bottom-0 h-full max-w-full ${fill}`}
         />
       )}
-      <span className="relative text-[1.0625rem] leading-tight font-bold wrap-anywhere md:text-xl">
+      <span className="relative text-[1.0625rem] leading-tight font-medium wrap-anywhere md:text-xl">
         {isYou ? (
           amount > 0 ? (
             'You’re owed'
@@ -112,7 +112,7 @@ function BalanceBlock({
         ) : (
           <>
             {left ? `${short} (left)` : short}
-            <span className="block text-[0.9375rem] font-medium md:text-base">
+            <span className="block text-[0.9375rem] font-normal md:text-base">
               {!saysPaid
                 ? standing(amount)
                 : paid === -amount
@@ -159,13 +159,13 @@ export function OtherMembers({
               className="h-auto min-h-12 w-12 self-stretch bg-settled"
             />
             <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 py-2">
-              <span className="min-w-0 grow basis-32 font-semibold wrap-anywhere">
+              <span className="min-w-0 grow basis-32 font-medium wrap-anywhere">
                 {left ? `${name} (left)` : name}
               </span>
               <span>
                 {standing(amount)}
                 {amount !== 0 && (
-                  <b className="font-extrabold">
+                  <b className="font-medium">
                     {' '}
                     {formatMoney(Math.abs(amount), currency)}
                   </b>

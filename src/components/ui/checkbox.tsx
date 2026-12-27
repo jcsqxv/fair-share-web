@@ -15,12 +15,12 @@ export function Checkbox({
   const descriptionId = useId()
   return (
     <div className={cn('flex flex-col', className)}>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3.5 text-lg font-semibold has-disabled:cursor-not-allowed has-disabled:text-disabled-foreground">
+      <label className="flex min-h-11 cursor-pointer items-center gap-3.5 text-lg has-disabled:cursor-not-allowed has-disabled:text-disabled-foreground">
         <input
           type="checkbox"
           data-slot="checkbox"
           aria-describedby={description ? descriptionId : undefined}
-          className="size-5.5 shrink-0 accent-you"
+          className="size-5.5 shrink-0 accent-ink"
           {...props}
         />
         {label}

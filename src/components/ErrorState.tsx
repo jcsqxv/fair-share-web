@@ -4,8 +4,7 @@ import { Link } from 'react-router'
 import { describeError } from '@/api/describeError'
 import { ApiError } from '@/api/errors'
 import { Button } from '@/components/ui/button'
-import { BrokenLogoMark } from './Logo'
-import { SplitPage } from './SplitPage'
+import { PlainPage } from './PlainPage'
 
 type ErrorStateProps = {
   error: Error
@@ -20,34 +19,24 @@ export function ErrorState({ error, what, onRetry }: ErrorStateProps) {
   const wait = useWait(error)
 
   return (
-    <SplitPage
-      art={<BrokenLogoMark className="w-full" />}
-      artClassName="block-problem"
-    >
-      {/* The countdown stays outside, or it would be read out every second. */}
-      <div role="alert">
-        <h1 className="text-[min(2.875rem,11.5vw)] leading-none wrap-anywhere md:text-[min(4.5rem,4.7vw)]">
-          {title}
-        </h1>
-        <p className="mt-4.5 mb-6.5 max-w-[38ch] text-lg text-muted-foreground md:text-xl">
-          {message}
-        </p>
-      </div>
+    <PlainPage isAlert title={title} message={message}>
+      {/* The countdown stays out of the alert, or it would be read out every
+          second. */}
       {canRetry ? (
         <Button
-          variant="strong"
-          className="min-h-13.5 self-start px-7"
+          size="lg"
+          className="max-md:w-full"
           disabled={wait > 0}
           onClick={onRetry}
         >
           {wait > 0 ? `Try again in ${clock(wait)}` : 'Try again'}
         </Button>
       ) : (
-        <Button asChild variant="strong" className="min-h-13.5 self-start px-7">
+        <Button asChild size="lg" className="max-md:w-full">
           <Link to="/">Go to your groups</Link>
         </Button>
       )}
-    </SplitPage>
+    </PlainPage>
   )
 }
 

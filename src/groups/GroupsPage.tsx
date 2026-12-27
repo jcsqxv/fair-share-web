@@ -109,17 +109,17 @@ function FirstGroup() {
         >
           <path d="M0 100A100 100 0 0 1 100 0V100Z" />
         </svg>
-        <p className="relative text-xl font-bold wrap-anywhere md:text-2xl">
+        <p className="relative text-xl font-medium wrap-anywhere md:text-2xl">
           {name ? `Hello, ${name}` : 'Hello'}
         </p>
         <div className="relative">
-          <h2 className="text-[min(4rem,14vw)] leading-[0.96] font-black tracking-[-0.04em] md:text-[min(5.75rem,7vw)]">
+          <h2 className="text-[min(4rem,14vw)] leading-[0.96] font-bold tracking-[-0.04em] md:text-[min(5.75rem,7vw)]">
             Make your first group
           </h2>
           <p className="mt-4 mb-5.5 max-w-[34ch] text-lg md:text-xl">
             A flat, a trip, a Friday lunch. Anything you pay for together.
           </p>
-          <Button asChild size="lg" variant="light">
+          <Button asChild size="lg">
             <Link to="/groups/new">New group</Link>
           </Button>
         </div>

@@ -117,12 +117,12 @@ function TaskBar({ place, group }: BarProps) {
   // signing in it is Keycloak's, and an opened address may have none.
   const cameFromHere = useNavigationType() === 'PUSH'
   return (
-    <header className="sticky top-0 z-10 flex items-center gap-2 block-selected py-2 pr-5 pl-2.5 md:gap-5 md:px-10 md:py-2.5">
+    <header className="sticky top-0 z-10 flex items-center gap-2 block-ink py-2 pr-5 pl-2.5 md:gap-5 md:px-10 md:py-2.5">
       <Crumbs above={[group ?? home]} here={place.title} plain />
       <Link
         to={place.up ?? '/'}
         replace
-        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2.5 font-bold hover:underline max-md:order-first max-md:w-11"
+        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2.5 font-medium hover:underline max-md:order-first max-md:w-11"
         onClick={(event) => {
           if (!cameFromHere) return
           event.preventDefault()
@@ -159,7 +159,7 @@ function Crumbs({ above, here, plain, className = '', children }: CrumbsProps) {
         {above.map(({ label, to }, index) => (
           <div
             key={to}
-            className={`flex min-w-0 gap-3 font-medium md:items-center ${index < above.length - 1 ? 'shrink-0 max-md:hidden' : ''} ${plain ? '' : 'text-muted-foreground'}`}
+            className={`flex min-w-0 gap-3 font-normal md:items-center ${index < above.length - 1 ? 'shrink-0 max-md:hidden' : ''} ${plain ? '' : 'text-muted-foreground'}`}
           >
             {plain ? (
               <span className="truncate">{label}</span>
@@ -178,7 +178,7 @@ function Crumbs({ above, here, plain, className = '', children }: CrumbsProps) {
         ))}
         <span
           aria-current="page"
-          className={`truncate font-extrabold max-md:text-[1.1875rem] max-md:tracking-tight ${above.length > 1 ? 'md:max-w-1/2 md:shrink-0' : ''}`}
+          className={`truncate font-bold max-md:text-[1.1875rem] max-md:tracking-tight ${above.length > 1 ? 'md:max-w-1/2 md:shrink-0' : ''}`}
         >
           {here}
         </span>

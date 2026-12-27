@@ -45,7 +45,7 @@ export function ExpenseRow({
         <div className="min-w-0 flex-1">
           <Link
             to={`/groups/${expense.groupId}/expenses/${expense.id}`}
-            className={`text-[1.1875rem] leading-tight font-bold tracking-tight wrap-anywhere hover:underline md:text-[1.375rem] ${struck}`}
+            className={`text-[1.1875rem] leading-tight font-medium tracking-tight wrap-anywhere hover:underline md:text-[1.375rem] ${struck}`}
           >
             {expense.title}
           </Link>
@@ -58,7 +58,7 @@ export function ExpenseRow({
           </p>
         </div>
         <span
-          className={`text-xl font-extrabold tracking-tight md:text-2xl ${struck}`}
+          className={`text-xl font-medium tracking-tight md:text-2xl ${struck}`}
         >
           {formatAmount(groupAmount, groupCurrency)}
         </span>
@@ -71,15 +71,13 @@ export function ExpenseRow({
 }
 
 const part =
-  'flex min-w-0 justify-between gap-x-2 px-2.5 py-2 text-[0.9375rem] font-medium max-md:flex-col md:px-3.5'
+  'flex min-w-0 justify-between gap-x-2 px-2.5 py-2 text-[0.9375rem] max-md:flex-col md:px-3.5'
 
 function Shares({ expense }: { expense: Expense }) {
   const { groupAmount, groupCurrency, yourGroupShare } = expense
   if (expense.deleted) {
     return (
-      <span
-        className={`${part} flex-1 font-semibold inset-ring-2 inset-ring-foreground`}
-      >
+      <span className={`${part} flex-1 bg-settled`}>
         Deleted, doesn’t count
       </span>
     )
@@ -96,11 +94,15 @@ function Shares({ expense }: { expense: Expense }) {
   return (
     <>
       <span className={`${part} block-you`} style={grow(yourGroupShare)}>
-        You <b>{formatAmount(yourGroupShare, groupCurrency)}</b>
+        You{' '}
+        <b className="font-medium">
+          {formatAmount(yourGroupShare, groupCurrency)}
+        </b>
       </span>
       {rest > 0 && (
         <span className={`${part} block-other`} style={grow(rest)}>
-          Others <b>{formatAmount(rest, groupCurrency)}</b>
+          Others{' '}
+          <b className="font-medium">{formatAmount(rest, groupCurrency)}</b>
         </span>
       )}
     </>

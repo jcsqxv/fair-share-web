@@ -39,14 +39,9 @@ export function Field({
       data-slot="field"
       className={cn('flex min-w-0 flex-col gap-1.5', className)}
     >
-      <label htmlFor={id} className="text-[0.9375rem] font-semibold">
+      <label htmlFor={id} className="text-[0.9375rem]">
         {label}
-        {optional && (
-          <>
-            {' '}
-            <span className="font-normal">(optional)</span>
-          </>
-        )}
+        {optional && <> (optional)</>}
       </label>
       {children({
         id,
@@ -54,10 +49,7 @@ export function Field({
         'aria-invalid': error ? true : undefined,
       })}
       {error && (
-        <p
-          id={errorId}
-          className="block-problem py-2.5 pr-3.5 pl-5 text-[0.9375rem] leading-snug font-bold"
-        >
+        <p id={errorId} className="leading-snug font-medium text-problem-text">
           {error}
         </p>
       )}

@@ -33,7 +33,7 @@ export function WhatYouOwe({ groupId }: { groupId: string }) {
               className="flex flex-wrap items-center gap-x-6 gap-y-2.5 border-t py-4"
             >
               <div className="min-w-0 grow basis-50">
-                <p className="text-lg leading-snug font-bold wrap-anywhere">
+                <p className="text-lg leading-snug font-medium wrap-anywhere">
                   {own.length === 1
                     ? `One payment to ${name} clears it`
                     : `Pay ${name}`}
@@ -52,7 +52,7 @@ export function WhatYouOwe({ groupId }: { groupId: string }) {
                   )
                 )}
               </div>
-              <span className="text-[1.1875rem] font-bold">
+              <span className="text-[1.1875rem] font-medium">
                 {formatMoney(amount, currency)}
               </span>
               {recorded ? (

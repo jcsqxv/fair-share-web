@@ -36,7 +36,7 @@ function Photo({ url, alt, onExpired, className, wrap }: SignedPhotoProps) {
   if (hasFailed) {
     return (
       <div role="alert" className="flex flex-col items-start gap-3 p-5">
-        <p className="font-semibold">Couldn’t load the photo.</p>
+        <p className="font-medium">Couldn’t load the photo.</p>
         <Button variant="outline" onClick={() => void renew()}>
           Try again
         </Button>

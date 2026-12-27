@@ -192,14 +192,14 @@ function Preview({ name, currency }: { name: string; currency: string }) {
       >
         <path d="M0 100A100 100 0 0 1 100 0V100Z" />
       </svg>
-      <span className="relative font-bold md:text-xl">Your new group</span>
+      <span className="relative font-medium md:text-xl">Your new group</span>
       <span className="relative">
         <span
-          className={`line-clamp-2 pb-[0.1em] leading-none font-black tracking-[-0.04em] wrap-anywhere ${name.length > 16 ? 'text-3xl md:text-5xl' : 'text-[2.75rem] md:text-8xl'}`}
+          className={`line-clamp-2 pb-[0.1em] leading-none font-medium tracking-[-0.04em] wrap-anywhere ${name.length > 16 ? 'text-3xl md:text-5xl' : 'text-[2.75rem] md:text-8xl'}`}
         >
           {name || 'Name it'}
         </span>
-        <span className="mt-1.5 block font-semibold md:text-[1.1875rem]">
+        <span className="mt-1.5 block font-normal md:text-[1.1875rem]">
           {currency ? `in ${currency}` : '\u00A0'}
         </span>
       </span>

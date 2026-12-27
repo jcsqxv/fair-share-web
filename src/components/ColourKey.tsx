@@ -1,30 +1,43 @@
 import { ChevronDownIcon } from 'lucide-react'
 
+import { shapes } from '@/account/shapes'
+import { ShapeArt } from './ShapeArt'
+
 const colours = [
   {
-    className: 'bg-you',
+    block: 'block-you',
+    icon: 'bg-you-icon text-on-icon',
+    shape: 'quarter',
     name: 'You',
-    meaning: 'Your money, your share, and the main button',
+    meaning: 'What you’re owed, and your share',
   },
   {
-    className: 'bg-other',
+    block: 'block-other',
+    icon: 'bg-other-icon text-on-icon',
+    shape: 'circle',
     name: 'Someone else',
-    meaning: 'Another person: what they owe, or what you owe them',
+    meaning: 'What you owe them, and their share',
   },
   {
-    className: 'bg-waiting',
+    block: 'block-waiting',
+    icon: 'bg-waiting-icon text-on-icon',
+    shape: 'domes',
     name: 'Waiting',
-    meaning: 'Someone has to act: check a payment, answer a request',
+    meaning: 'Someone needs to answer',
   },
   {
-    className: 'block-problem',
-    name: 'Problem',
-    meaning: 'Disputed, or something is blocking you',
+    block: 'block-problem',
+    icon: 'bg-problem-icon text-on-icon',
+    shape: 'diamond',
+    name: 'Something’s wrong',
+    meaning: 'A mistake to fix, or a payment that didn’t arrive',
   },
   {
-    className: 'bg-settled',
+    block: 'bg-settled',
+    icon: 'bg-settled-icon text-ink',
+    shape: 'ring',
     name: 'Settled',
-    meaning: 'Done, or several small amounts grouped together',
+    meaning: 'Nothing left to pay',
   },
 ]
 
@@ -32,14 +45,10 @@ const colours = [
 export function ColourKey() {
   return (
     <details className="group border-b px-5 md:px-10">
-      <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3.5 font-bold md:min-h-14 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3.5 font-medium md:min-h-14 [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="flex gap-0.75">
-          {colours.map(({ name, className }) => (
-            <span
-              key={name}
-              // Too small here for the bar of a problem.
-              className={`size-3.5 ${className === 'block-problem' ? 'bg-problem' : className}`}
-            />
+          {colours.map(({ name, icon }) => (
+            <span key={name} className={`size-3.5 ${icon}`} />
           ))}
         </span>
         What the colours mean
@@ -49,24 +58,35 @@ export function ColourKey() {
           className="-ml-1 size-4.5 group-open:rotate-180"
         />
       </summary>
-      <ul className="grid gap-x-8 gap-y-4 pt-2 pb-6 md:grid-cols-[repeat(auto-fit,minmax(21rem,1fr))]">
-        {colours.map(({ name, meaning, className }) => (
-          <li key={name} className="flex gap-3.5">
-            <span
-              aria-hidden="true"
-              className={`size-11 shrink-0 ${className}`}
-            />
-            <span>
-              <span className="block text-lg leading-tight font-extrabold">
-                {name}
+      <div className="max-w-3xl pt-1 pb-6">
+        <p className="mb-3">
+          The shape says who. The colour says what it means.
+        </p>
+        <ul className="grid gap-1">
+          {colours.map(({ block, icon, shape, name, meaning }) => (
+            <li
+              key={name}
+              className={`flex items-center gap-4 px-5 py-3.5 ${block}`}
+            >
+              <span
+                aria-hidden="true"
+                className={`flex size-11 shrink-0 items-center justify-center ${icon}`}
+              >
+                <ShapeArt
+                  shape={shapes.find((one) => one.name === shape)!}
+                  className="size-7 fill-current"
+                />
               </span>
-              <span className="block leading-snug text-muted-foreground">
-                {meaning}
+              <span>
+                <span className="block text-lg leading-tight font-medium">
+                  {name}
+                </span>
+                <span className="block leading-snug">{meaning}</span>
               </span>
-            </span>
-          </li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
+      </div>
     </details>
   )
 }

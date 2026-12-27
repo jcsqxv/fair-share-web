@@ -14,7 +14,8 @@ export function describeError(error: Error, what: string): Description {
   if (!(error instanceof ApiError)) {
     return {
       title,
-      message: 'Check your connection, then try again.',
+      message:
+        'Check your connection, then try again. Nothing you’ve added is lost.',
       canRetry: true,
     }
   }
@@ -22,7 +23,8 @@ export function describeError(error: Error, what: string): Description {
     // The API answers the same for a group that doesn't exist.
     return {
       title: 'You’re not in this group',
-      message: 'Ask an admin for an invite link.',
+      message:
+        'You may have left, or been removed. Ask one of its admins for an invite link.',
       canRetry: false,
     }
   }

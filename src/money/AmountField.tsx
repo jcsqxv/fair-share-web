@@ -49,7 +49,7 @@ export function AmountField({
           // Not type="number": it changes on scroll and hides what was typed.
           inputMode="decimal"
           autoComplete="off"
-          className="h-15 text-[1.625rem] font-extrabold"
+          className="h-15 text-[1.625rem]"
         />
       )}
     </Field>
