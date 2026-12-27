@@ -1,46 +1,39 @@
 import { cn } from 'cn'
-import { Avatar as AvatarPrimitive } from 'radix-ui'
+
+import type { Shape } from '@/account/shapes'
 
 type AvatarProps = {
-  name: string
-  src?: string | null | undefined
+  /** Missing while the person is still loading. */
+  shape: Shape | undefined
+  /** Whether it stands for the signed-in person. */
+  isYou?: boolean
   className?: string
 }
 
 /**
- * A photo, or initials when there is none or its link has run out. Hidden from
- * screen readers, so always show or announce the name beside it.
+ * A person's shape. Hidden from screen readers, and shapes can repeat, so
+ * always show or announce the name beside it.
  */
-export function Avatar({ name, src, className }: AvatarProps) {
+export function Avatar({ shape, isYou = false, className }: AvatarProps) {
   return (
-    <AvatarPrimitive.Root
+    <span
       data-slot="avatar"
       aria-hidden="true"
       className={cn(
-        'inline-flex size-10 shrink-0 overflow-hidden bg-you font-bold text-you-foreground select-none',
+        'flex size-10 shrink-0 items-center justify-center',
+        isYou ? 'block-you' : 'block-other',
         className,
       )}
     >
-      {src && (
-        <AvatarPrimitive.Image
-          src={src}
-          alt=""
-          className="size-full object-cover"
-        />
+      {shape && (
+        <svg viewBox="0 0 100 100" className="size-[65%] fill-current">
+          <path
+            fillRule="evenodd"
+            d={shape.path}
+            transform={`rotate(${shape.turn} 50 50)`}
+          />
+        </svg>
       )}
-      <AvatarPrimitive.Fallback className="flex size-full items-center justify-center">
-        {initials(name)}
-      </AvatarPrimitive.Fallback>
-    </AvatarPrimitive.Root>
+    </span>
   )
-}
-
-function initials(name: string): string {
-  const words = name.trim().split(/\s+/)
-  const chosen = words.length > 1 ? [words[0], words.at(-1)] : words
-  // Spreading keeps a letter outside the basic Unicode range in one piece.
-  return chosen
-    .map((word) => [...(word ?? '')][0] ?? '')
-    .join('')
-    .toLocaleUpperCase()
 }

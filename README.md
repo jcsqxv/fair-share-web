@@ -85,7 +85,7 @@ CI fails if they don't match. Don't edit `schema.d.ts` by hand.
 | `src/config`        | Reads the settings above                                   |
 | `src/pages`         | Screens                                                    |
 | `src/test`          | Test setup, and the mock API data every test shares        |
-| `src/account`       | The signed-in person's account                             |
+| `src/account`       | The signed-in person's account, and people's shapes        |
 | `src/groups`        | Groups list, new group, and the frame around a group       |
 | `src/invites`       | Joining a group, and requests to join                      |
 | `src/money`         | Amounts in minor units, and the amount and currency fields |
