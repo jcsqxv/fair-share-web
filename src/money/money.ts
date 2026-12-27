@@ -42,6 +42,22 @@ export function formatMoney(minorUnits: number, currency: string): string {
   return `${currency}\u00A0${formatAmount(minorUnits, currency)}`
 }
 
+/**
+ * A balance for a block of colour, without the currency. Drops ".00", unless
+ * one of the balances `beside` it, in the same currency, needs its decimals.
+ */
+export function formatBalance(
+  minorUnits: number,
+  currency: string,
+  beside: readonly number[] = [],
+): string {
+  const unit = 10 ** decimalsOf(currency)
+  const text = formatAmount(minorUnits, currency)
+  return [minorUnits, ...beside].every((amount) => amount % unit === 0)
+    ? text.replace(/\.0+$/, '')
+    : text
+}
+
 type ParsedAmount =
   | { minorUnits: number; error?: undefined }
   | { minorUnits?: undefined; error: string }

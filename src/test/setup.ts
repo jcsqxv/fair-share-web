@@ -9,6 +9,7 @@ configure({ asyncUtilTimeout: 3000 })
 
 // jsdom has no scrolling, and only complains when asked.
 window.scrollTo = () => undefined
+Element.prototype.scrollIntoView = () => undefined
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => {

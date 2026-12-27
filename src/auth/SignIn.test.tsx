@@ -105,7 +105,7 @@ it('mentions the invite only to someone who opened one', async () => {
   open('/groups/1')
   expect(
     await screen.findByRole('heading', {
-      name: 'Share costs. Settle up fairly.',
+      name: 'Share costs. End up square.',
     }),
   ).toBeInTheDocument()
 })

@@ -1,4 +1,5 @@
 import { usePageTitle } from '@/app/usePageTitle'
+import { PageTitle } from '@/components/PageTitle'
 
 type PlaceholderProps = { title: string }
 
@@ -6,23 +7,27 @@ type PlaceholderProps = { title: string }
 export function Placeholder({ title }: PlaceholderProps) {
   usePageTitle(title)
   return (
-    <div>
-      <h1 className="text-[1.75rem] sm:text-[2.125rem]">{title}</h1>
+    <>
+      <PageTitle>{title}</PageTitle>
       <NotBuilt />
-    </div>
+    </>
   )
 }
 
 /** The same inside a group, whose frame has the page's title and main heading. */
 export function TabPlaceholder({ title }: PlaceholderProps) {
   return (
-    <div>
-      <h2 className="text-xl">{title}</h2>
+    <>
+      <h2 className="px-5 pt-2 text-[1.625rem] md:px-10">{title}</h2>
       <NotBuilt />
-    </div>
+    </>
   )
 }
 
 function NotBuilt() {
-  return <p className="mt-2 text-muted-foreground">Not built yet.</p>
+  return (
+    <p className="mt-2 px-5 pb-10 text-muted-foreground md:px-10">
+      Not built yet.
+    </p>
+  )
 }

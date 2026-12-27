@@ -1,11 +1,4 @@
-import {
-  CheckIcon,
-  ClockIcon,
-  PauseIcon,
-  TriangleAlertIcon,
-  XIcon,
-  type LucideIcon,
-} from 'lucide-react'
+import type { ComponentProps } from 'react'
 import { cn } from 'cn'
 
 import type { components } from '@/api/schema'
@@ -17,46 +10,37 @@ export type Status =
   | Schemas['RecurringExpenseDTO']['status']
   | Schemas['JoinRequestDTO']['status']
 
-const good = 'bg-owed-soft text-owed'
-const bad = 'bg-destructive-soft text-destructive'
-const quiet = 'bg-muted text-muted-foreground'
+const settled = 'bg-settled'
+const over = 'inset-ring-2 inset-ring-foreground'
 
-const looks: Record<
-  Status,
-  { label: string; icon: LucideIcon; className: string }
-> = {
-  PENDING: {
-    label: 'Pending',
-    icon: ClockIcon,
-    className: 'border-dashed border-input',
-  },
-  CONFIRMED: { label: 'Confirmed', icon: CheckIcon, className: good },
-  APPROVED: { label: 'Approved', icon: CheckIcon, className: good },
-  ACTIVE: { label: 'Active', icon: CheckIcon, className: good },
-  DISPUTED: { label: 'Disputed', icon: TriangleAlertIcon, className: bad },
-  REJECTED: { label: 'Rejected', icon: XIcon, className: bad },
-  PAUSED: {
-    label: 'Paused',
-    icon: PauseIcon,
-    className: 'bg-owe-soft text-owe',
-  },
-  CANCELLED: { label: 'Cancelled', icon: XIcon, className: quiet },
-  ENDED: { label: 'Ended', icon: XIcon, className: quiet },
+const looks: Record<Status, { label: string; className: string }> = {
+  PENDING: { label: 'Pending', className: 'block-waiting' },
+  PAUSED: { label: 'Paused', className: 'block-waiting' },
+  DISPUTED: { label: 'Disputed', className: 'block-problem pl-5' },
+  CONFIRMED: { label: 'Confirmed', className: settled },
+  APPROVED: { label: 'Approved', className: settled },
+  ACTIVE: { label: 'Active', className: settled },
+  REJECTED: { label: 'Rejected', className: over },
+  CANCELLED: { label: 'Cancelled', className: over },
+  ENDED: { label: 'Ended', className: over },
 }
 
-/** Always an icon and a word, so colour is never the only signal. */
+/** Always says the status in words, so colour is never the only signal. */
 export function StatusTag({ status }: { status: Status }) {
-  const { label, icon: Icon, className } = looks[status]
+  const { label, className } = looks[status]
+  return <Tag className={className}>{label}</Tag>
+}
+
+/** The same shape for a word that isn't a status from the API. */
+export function Tag({ className, ...props }: ComponentProps<'span'>) {
   return (
     <span
-      data-slot="status-tag"
+      data-slot="tag"
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border border-transparent px-2.5 py-0.5 text-[0.8125rem] font-semibold whitespace-nowrap',
+        'inline-flex min-h-7.5 items-center px-3 text-[0.9375rem] font-bold whitespace-nowrap',
         className,
       )}
-    >
-      <Icon aria-hidden="true" className="size-3.5" />
-      {label}
-    </span>
+      {...props}
+    />
   )
 }

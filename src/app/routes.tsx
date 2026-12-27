@@ -7,15 +7,24 @@ import { NewGroupPage } from '@/groups/NewGroupPage'
 import { NotFound } from '@/pages/NotFound'
 import { Placeholder, TabPlaceholder } from '@/pages/Placeholder'
 import { Layout } from './Layout'
+import type { Place } from './place'
 
-const page = (path: string, title: string): RouteObject => ({
+const page = (
+  path: string,
+  title: string,
+  place?: Omit<Place, 'title'>,
+): RouteObject => ({
   path,
   element: <Placeholder title={title} />,
+  handle: { title, ...place },
 })
 
-const tab = (path: string, title: string): RouteObject => ({
+const group = '/groups/:id'
+
+const tab = (path: string, title: string, heading = title): RouteObject => ({
   path,
-  element: <TabPlaceholder title={title} />,
+  element: <TabPlaceholder title={heading} />,
+  handle: { title, up: '/', tab: path } satisfies Place,
 })
 
 // Invite links and emails from the API point at the paths marked "linked", so
@@ -32,42 +41,80 @@ export const routes: RouteObject[] = [
       {
         element: <Layout />,
         children: [
-          { path: '/', element: <GroupsPage /> },
-          page('/notifications', 'Notifications'),
-          page('/account', 'Account'),
-          { path: '/groups/new', element: <NewGroupPage /> },
           {
-            path: '/groups/:id',
+            path: '/',
+            element: <GroupsPage />,
+            handle: { title: 'Your groups' } satisfies Place,
+          },
+          page('/notifications', 'Notifications', { up: '/' }),
+          page('/account', 'Account', { up: '/' }),
+          {
+            path: '/groups/new',
+            element: <NewGroupPage />,
+            handle: { title: 'New group', up: '/', task: true } satisfies Place,
+          },
+          // Linked.
+          page('/join/:code', 'Join a group', { up: '/', task: true }),
+          {
+            path: group,
             element: <GroupLayout />,
             children: [
               // Linked.
-              tab('/groups/:id', 'Group'),
-              tab('/groups/:id/balances', 'Balances'),
+              tab(group, 'Expenses', 'Group'),
+              tab(`${group}/balances`, 'Balances'),
+              page(`${group}/expenses/:expenseId`, 'Expense', {
+                up: group,
+                tab: group,
+              }),
+              page(`${group}/settlements/:settlementId`, 'Settlement', {
+                up: `${group}/settlements`,
+                tab: `${group}/settlements`,
+              }),
+              page(
+                `${group}/recurring-expenses/:recurringId`,
+                'Recurring expense',
+                {
+                  up: `${group}/recurring-expenses`,
+                  tab: `${group}/recurring-expenses`,
+                },
+              ),
+              page(`${group}/join-requests`, 'Join requests', {
+                up: `${group}/members`,
+                tab: `${group}/members`,
+              }),
               // Not linked.
-              tab('/groups/:id/settlements', 'Settlements'),
-              tab('/groups/:id/recurring-expenses', 'Recurring expenses'),
-              tab('/groups/:id/members', 'Members'),
-              tab('/groups/:id/activity', 'Activity'),
-              tab('/groups/:id/settings', 'Settings'),
+              tab(`${group}/settlements`, 'Settlements'),
+              tab(
+                `${group}/recurring-expenses`,
+                'Recurring',
+                'Recurring expenses',
+              ),
+              tab(`${group}/members`, 'Members'),
+              tab(`${group}/activity`, 'Activity'),
+              tab(`${group}/settings`, 'Settings'),
+              page(`${group}/expenses/new`, 'Add an expense', {
+                up: group,
+                task: true,
+              }),
+              page(`${group}/expenses/:expenseId/edit`, 'Edit expense', {
+                up: `${group}/expenses/:expenseId`,
+                task: true,
+              }),
+              page(`${group}/settle`, 'Settle up', {
+                up: `${group}/balances`,
+                task: true,
+              }),
+              page(`${group}/recurring-expenses/new`, 'New recurring expense', {
+                up: `${group}/recurring-expenses`,
+                task: true,
+              }),
+              page(
+                `${group}/recurring-expenses/:recurringId/edit`,
+                'Edit recurring expense',
+                { up: `${group}/recurring-expenses/:recurringId`, task: true },
+              ),
             ],
           },
-          page('/groups/:id/expenses/new', 'Add an expense'),
-          page('/groups/:id/expenses/:expenseId/edit', 'Edit expense'),
-          page('/groups/:id/settle', 'Settle up'),
-          page('/groups/:id/recurring-expenses/new', 'New recurring expense'),
-          page(
-            '/groups/:id/recurring-expenses/:recurringId/edit',
-            'Edit recurring expense',
-          ),
-          // Linked.
-          page('/join/:code', 'Join a group'),
-          page('/groups/:id/expenses/:expenseId', 'Expense'),
-          page('/groups/:id/settlements/:settlementId', 'Settlement'),
-          page(
-            '/groups/:id/recurring-expenses/:recurringId',
-            'Recurring expense',
-          ),
-          page('/groups/:id/join-requests', 'Join requests'),
         ],
       },
     ],

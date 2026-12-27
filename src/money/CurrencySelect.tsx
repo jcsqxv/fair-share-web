@@ -71,7 +71,7 @@ export function CurrencySelect({
           {compact && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center forced-colors:hidden"
+              className="pointer-events-none absolute inset-y-0 left-4 text-lg flex items-center forced-colors:hidden"
             >
               {value}
             </span>

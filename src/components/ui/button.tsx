@@ -4,19 +4,26 @@ import { cn } from 'cn'
 import { Slot } from 'radix-ui'
 
 const buttonVariants = cva(
-  "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-transparent text-[0.9375rem] leading-tight font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 text-base leading-tight font-bold whitespace-nowrap transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-disabled disabled:text-disabled-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
-        outline: 'border-input bg-card text-foreground hover:bg-muted',
+        /** The one main thing to do on the page. */
+        default:
+          'bg-primary text-primary-foreground hover:bg-you-hover active:bg-you-pressed',
+        outline:
+          'border-2 border-foreground text-foreground hover:bg-hover active:bg-pressed',
+        /** The way out of a problem. */
+        strong: 'bg-selected text-selected-foreground hover:opacity-85',
+        /** The main thing to do inside a violet block. */
+        light: 'bg-white text-ink hover:bg-white/85',
         destructive:
-          'border-destructive bg-card text-destructive hover:bg-destructive-soft',
-        link: 'text-foreground underline underline-offset-4 hover:text-owed',
+          'border-2 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground active:border-destructive-pressed active:bg-destructive-pressed active:text-destructive-foreground',
+        link: 'text-foreground underline underline-offset-4 hover:no-underline',
       },
       size: {
-        default: 'px-4.5',
-        icon: 'w-11',
+        default: 'min-h-12 px-5.5',
+        lg: 'min-h-14 px-7 text-lg',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },

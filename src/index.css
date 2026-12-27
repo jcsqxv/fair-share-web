@@ -1,46 +1,96 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/schibsted-grotesk';
 
 /* light-dark() picks a value from the system's setting. */
 :root {
   color-scheme: light dark;
-  --radius: 0.625rem;
-  --background: light-dark(#f4f6f9, #0d131e);
-  --foreground: light-dark(#142033, #edf1f7);
-  --card: light-dark(#ffffff, #151d2b);
+  --background: light-dark(#ffffff, #130c26);
+  --foreground: light-dark(#1d1238, #f4f1ff);
+  /* The dark text on bright blocks, which are bright in both themes. */
+  --ink: #1d1238;
+
+  /* Colours with a meaning. Always put a word beside one. */
+  /* The person's own money and share, and the main button. */
+  --you: light-dark(#5b32e6, #6a45f0);
+  --you-foreground: #ffffff;
+  --you-hover: light-dark(#4a24c9, #7551f4);
+  --you-pressed: light-dark(#3a189f, #5731db);
+  --you-shape: light-dark(#4a22cf, #5630dc);
+  /* Someone else: what they owe, or what is owed to them. */
+  --other: light-dark(#45d3b3, #3cc4a5);
+  --other-shape: light-dark(#2dc2a1, #30af92);
+  /* Someone has to act. */
+  --waiting: light-dark(#ff9a3d, #f5903a);
+  /* Disputed, or blocking the person. Never without its bar. */
+  --problem: light-dark(#ffe14d, #f5d645);
+  --problem-shape: light-dark(#f6ce2b, #ddbb33);
+  --settled: light-dark(#e4defb, #372b62);
+  /* The open tab, the chosen option, and the bar during a task. */
+  --selected: light-dark(#1d1238, #f4f1ff);
+  --selected-foreground: light-dark(#ffffff, #1d1238);
+  /* Only for deleting or ending something. */
+  --destructive: light-dark(#c4183c, #ff8a9b);
+  --destructive-foreground: light-dark(#ffffff, #1d1238);
+  --destructive-pressed: light-dark(#9e0f2e, #ff6b80);
+
+  --muted: light-dark(#f1eefb, #241a3e);
+  --muted-foreground: light-dark(#5a4f78, #b9aeda);
+  --disabled: light-dark(#e9e6f2, #2a2146);
+  --disabled-foreground: light-dark(#6a6185, #9c92bc);
+  /* The second button, hovered and pressed. */
+  --hover: var(--muted);
+  --pressed: var(--settled);
+  --border: light-dark(#cfc8e3, #43366b);
+  /* The outline of a block that has not arrived. */
+  --placeholder: #8f83b5;
+  --ring: var(--foreground);
+
+  /* The names shadcn/ui components expect. */
+  --card: var(--background);
   --card-foreground: var(--foreground);
-  --popover: var(--card);
+  --popover: var(--background);
   --popover-foreground: var(--foreground);
-  --primary: light-dark(#16294a, #dce7f8);
-  --primary-foreground: light-dark(#ffffff, #142033);
+  --primary: var(--you);
+  --primary-foreground: var(--you-foreground);
   --secondary: var(--muted);
   --secondary-foreground: var(--foreground);
-  --muted: light-dark(#edf1f6, #1d2738);
-  --muted-foreground: light-dark(#566277, #a3afc2);
   --accent: var(--muted);
   --accent-foreground: var(--foreground);
-  --destructive: light-dark(#b3261e, #f5958d);
-  --destructive-soft: light-dark(#fce9e7, #3d1d1c);
-  /* Money: owed to the person, and owed by them. */
-  --owed: light-dark(#1a5ab5, #86b5f7);
-  --owed-soft: light-dark(#e5eefb, #182b49);
-  --owe: light-dark(#a3420a, #f3a873);
-  --owe-soft: light-dark(#fcebde, #3a2416);
-  --border: light-dark(#d9e0e9, #2b374b);
-  --input: light-dark(#7e8aa0, #7787a1);
-  --ring: var(--owed);
+  --input: var(--foreground);
 }
 
 @theme inline {
-  --font-sans: 'Inter Variable', system-ui, sans-serif;
-  --font-heading: 'Bricolage Grotesque Variable', var(--font-sans);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: 'Schibsted Grotesk Variable', Arial, sans-serif;
+  /* No rounded corners, not even by accident. */
+  --radius-*: initial;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-ink: var(--ink);
+  --color-you: var(--you);
+  --color-you-foreground: var(--you-foreground);
+  --color-you-hover: var(--you-hover);
+  --color-you-pressed: var(--you-pressed);
+  --color-you-shape: var(--you-shape);
+  --color-other: var(--other);
+  --color-other-shape: var(--other-shape);
+  --color-waiting: var(--waiting);
+  --color-problem: var(--problem);
+  --color-problem-shape: var(--problem-shape);
+  --color-settled: var(--settled);
+  --color-selected: var(--selected);
+  --color-selected-foreground: var(--selected-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-pressed: var(--destructive-pressed);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-disabled: var(--disabled);
+  --color-disabled-foreground: var(--disabled-foreground);
+  --color-hover: var(--hover);
+  --color-pressed: var(--pressed);
+  --color-border: var(--border);
+  --color-placeholder: var(--placeholder);
+  --color-ring: var(--ring);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
@@ -49,24 +99,57 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-soft: var(--destructive-soft);
-  --color-owed: var(--owed);
-  --color-owed-soft: var(--owed-soft);
-  --color-owe: var(--owe);
-  --color-owe-soft: var(--owe-soft);
-  --color-border: var(--border);
   --color-input: var(--input);
-  --color-ring: var(--ring);
+}
+
+/* A block of one colour. Text, buttons and focus outlines inside it change to
+   match, so use these rather than `bg-you` and the like. */
+@utility block-you {
+  --foreground: var(--you-foreground);
+  --ring: var(--you-foreground);
+  --hover: var(--you-hover);
+  --pressed: var(--you-pressed);
+  background: var(--you);
+  color: var(--foreground);
+}
+@utility block-other {
+  --foreground: var(--ink);
+  --ring: var(--ink);
+  --hover: var(--other-shape);
+  --pressed: var(--other-shape);
+  background: var(--other);
+  color: var(--foreground);
+}
+@utility block-waiting {
+  --foreground: var(--ink);
+  --ring: var(--ink);
+  background: var(--waiting);
+  color: var(--foreground);
+}
+@utility block-problem {
+  --foreground: var(--ink);
+  --ring: var(--ink);
+  --hover: var(--problem-shape);
+  --pressed: var(--problem-shape);
+  background: linear-gradient(90deg, var(--selected) 0 7px, var(--problem) 7px);
+  color: var(--foreground);
+}
+@utility block-selected {
+  --foreground: var(--selected-foreground);
+  --ring: var(--selected-foreground);
+  background: var(--selected);
+  color: var(--foreground);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring;
+    @apply border-border;
+  }
+  html {
+    /* Keeps what has focus clear of the bars at the top and bottom. */
+    scroll-padding: 8.5rem 0 6rem;
   }
   body {
     @apply bg-background font-sans text-foreground;
@@ -74,6 +157,10 @@
   h1,
   h2,
   h3 {
-    @apply font-heading font-semibold tracking-tight text-balance;
+    @apply font-extrabold tracking-[-0.03em] text-balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
   }
 }

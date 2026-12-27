@@ -9,12 +9,13 @@ import { mockGet, mockGetError } from '@/test/mockApi'
 import { openApp } from '@/test/openApp'
 
 it.each([
-  [/Notifications/, 'Notifications'],
-  [/Your account/, 'Account'],
-  [/FairShare/, 'Your groups'],
-])('leads from the header link %s to its page', async (link, title) => {
+  ['/', /Notifications/, 'Notifications'],
+  ['/', /Your account/, 'Account'],
+  ['/account', /FairShare/, 'Your groups'],
+])('on %s, leads from the link %s to its page', async (path, link, title) => {
   mockGet('/api/v1/groups', pageOf(groups))
-  await openApp('/groups/new')
+  mockGet('/api/v1/account/join-requests', [])
+  await openApp(path)
   await screen.findByText('Ama Owusu')
   await userEvent.click(screen.getByRole('link', { name: link }))
   expect(
