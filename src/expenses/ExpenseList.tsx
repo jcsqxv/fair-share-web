@@ -54,7 +54,7 @@ export function ExpenseList({ groupId }: { groupId: string }) {
         <div className="flex flex-wrap gap-2 max-md:basis-full">
           <Button
             ref={toggle}
-            variant={open || on > 0 ? 'strong' : 'outline'}
+            variant="outline"
             aria-expanded={open}
             aria-controls={open ? panel : undefined}
             onClick={() => setOpen(!open)}

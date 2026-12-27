@@ -64,7 +64,7 @@ export function SavePanel({
         <Button
           type="submit"
           disabled={isSaving || sums.problem !== undefined}
-          className="relative md:order-3 md:mt-5.5 md:min-h-14 md:w-full md:bg-white md:text-lg md:text-ink md:hover:bg-white/85 md:disabled:bg-disabled md:disabled:text-disabled-foreground"
+          className="relative md:order-3 md:mt-5.5 md:min-h-14 md:w-full md:text-lg"
         >
           {isSaving ? 'Saving…' : saveLabel}
         </Button>

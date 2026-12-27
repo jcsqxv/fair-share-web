@@ -6,7 +6,6 @@ import { photoTypes, refusePhoto } from './photos'
 type PhotoButtonProps = {
   /** For a screen reader, when the text alone doesn't say what it's for. */
   label?: string
-  variant?: 'outline' | 'strong'
   /** Keeps its place for the keyboard, but takes nothing. */
   isBusy?: boolean
   onChoose: (photo: File) => void
@@ -19,7 +18,6 @@ type PhotoButtonProps = {
 /** A file field that looks like a button, and acts as soon as one is chosen. */
 export function PhotoButton({
   label,
-  variant = 'outline',
   isBusy = false,
   onChoose,
   onRefuse,
@@ -29,7 +27,7 @@ export function PhotoButton({
   return (
     <Button
       asChild
-      variant={variant}
+      variant="outline"
       className={`relative has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring ${isBusy ? 'pointer-events-none border-transparent bg-disabled text-disabled-foreground' : ''}`}
     >
       <label>

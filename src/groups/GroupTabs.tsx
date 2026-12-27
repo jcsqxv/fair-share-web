@@ -24,12 +24,12 @@ export function GroupTabs({ id, place }: GroupTabsProps) {
 
   return (
     <div
-      className={`flex items-center gap-5 px-5 pb-2 md:border-t md:px-10 md:pt-2 ${place.isTab ? '' : 'max-md:hidden'}`}
+      className={`flex items-center gap-5 px-5 md:border-t md:px-10 ${place.isTab ? '' : 'max-md:hidden'}`}
     >
       <nav
         ref={row}
         aria-label={group.data?.name ?? 'Group'}
-        className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto"
+        className="flex min-w-0 flex-1 gap-5 overflow-x-auto md:gap-8.5"
       >
         {tabs
           .filter((tab) => isAdmin || !tab.adminOnly)
@@ -44,7 +44,7 @@ export function GroupTabs({ id, place }: GroupTabsProps) {
                 }
                 onFocus={(event) => bringIntoView(event.currentTarget)}
                 // The outline goes inside, as the row cuts off what is outside.
-                className="inline-flex min-h-11 flex-none items-center px-3.5 font-medium text-muted-foreground outline-current -outline-offset-5 hover:bg-muted aria-[current]:bg-selected aria-[current]:font-bold aria-[current]:text-selected-foreground"
+                className="inline-flex min-h-14 flex-none items-center pb-1 font-medium text-muted-foreground outline-current -outline-offset-5 hover:text-foreground aria-[current]:border-b-4 aria-[current]:border-foreground aria-[current]:pb-0 aria-[current]:font-bold aria-[current]:text-foreground"
               >
                 {label}
               </Link>

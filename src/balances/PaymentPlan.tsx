@@ -195,7 +195,7 @@ function PaymentStatus({
         {recipient?.isYou ? claim : `${claim} ${waiting}`}
       </span>
       {recipient?.isYou && (
-        <Button asChild>
+        <Button asChild variant="outline">
           <Link to={page}>
             Review payment <span className="sr-only">from {nameOf(payer)}</span>
           </Link>
@@ -209,7 +209,7 @@ type SettleUpProps = { groupId: string; recipientId: string; name: string }
 
 export function SettleUp({ groupId, recipientId, name }: SettleUpProps) {
   return (
-    <Button asChild size="lg">
+    <Button asChild variant="outline" size="lg">
       <Link to={`/groups/${groupId}/settle?to=${recipientId}`}>
         Settle up <span className="sr-only">with {name}</span>
       </Link>

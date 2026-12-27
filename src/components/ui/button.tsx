@@ -10,17 +10,12 @@ const buttonVariants = cva(
       variant: {
         /** The one main thing to do on the page. */
         default:
-          'bg-primary text-primary-foreground hover:bg-you-hover active:bg-you-pressed',
+          'bg-selected text-selected-foreground hover:opacity-88 active:opacity-75',
         outline:
           'border-2 border-foreground text-foreground hover:bg-hover active:bg-pressed',
-        /** The way out of a problem. */
-        strong: 'bg-selected text-selected-foreground hover:opacity-85',
-        /** The main thing to do inside a bright block. */
-        ink: 'bg-ink text-white hover:bg-ink/85',
-        /** The main thing to do inside a violet block. */
-        light: 'bg-white text-ink hover:bg-white/85',
+        /** Never filled, and never on a coloured block, where red is hard to read. */
         destructive:
-          'border-2 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground active:border-destructive-pressed active:bg-destructive-pressed active:text-destructive-foreground',
+          'border-2 border-destructive text-destructive hover:bg-destructive/9 active:bg-destructive/18',
         link: 'text-foreground underline underline-offset-4 hover:no-underline',
       },
       size: {

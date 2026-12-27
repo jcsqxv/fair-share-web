@@ -35,7 +35,6 @@ export function ErrorState({ error, what, onRetry }: ErrorStateProps) {
       </div>
       {canRetry ? (
         <Button
-          variant="strong"
           className="min-h-13.5 self-start px-7"
           disabled={wait > 0}
           onClick={onRetry}
@@ -43,7 +42,7 @@ export function ErrorState({ error, what, onRetry }: ErrorStateProps) {
           {wait > 0 ? `Try again in ${clock(wait)}` : 'Try again'}
         </Button>
       ) : (
-        <Button asChild variant="strong" className="min-h-13.5 self-start px-7">
+        <Button asChild className="min-h-13.5 self-start px-7">
           <Link to="/">Go to your groups</Link>
         </Button>
       )}

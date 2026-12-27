@@ -242,7 +242,7 @@ function ChangeExpense({ groupId, expenseId, title }: ChangeExpenseProps) {
         </Notice>
       )}
       <div className="flex flex-wrap gap-2.5">
-        <Button asChild size="lg">
+        <Button asChild variant="outline">
           <Link to={`/groups/${groupId}/expenses/${expenseId}/edit`}>Edit</Link>
         </Button>
         <ConfirmDialog

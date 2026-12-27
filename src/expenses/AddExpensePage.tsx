@@ -86,7 +86,7 @@ export function AddExpensePage() {
                 before you add it again.
               </span>
               <span className="flex flex-wrap gap-2.5">
-                <Button asChild variant="strong">
+                <Button asChild variant="outline">
                   <Link to={`/groups/${id}`}>See the expenses</Link>
                 </Button>
                 {/* Saves the form, now as another expense. */}

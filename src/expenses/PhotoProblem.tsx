@@ -32,17 +32,17 @@ export function PhotoProblem({
   const { text, next } = describePhotoError(error)
   const actions = {
     retry: (
-      <Button variant="strong" onClick={onRetry}>
+      <Button variant="outline" onClick={onRetry}>
         {retryLabel}
       </Button>
     ),
     reload: (
-      <Button variant="strong" onClick={onReload}>
+      <Button variant="outline" onClick={onReload}>
         Show the latest
       </Button>
     ),
     choose: onChoose && (
-      <PhotoButton variant="strong" onChoose={onChoose} onRefuse={onRefuse}>
+      <PhotoButton onChoose={onChoose} onRefuse={onRefuse}>
         Choose another
       </PhotoButton>
     ),

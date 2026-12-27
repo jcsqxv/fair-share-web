@@ -19,7 +19,7 @@ export function NotFound() {
         <p className="mt-4.5 mb-6.5 max-w-[38ch] text-lg text-muted-foreground md:text-xl">
           The link may be wrong, or the page may have moved.
         </p>
-        <Button asChild variant="strong" className="min-h-13.5 self-start px-7">
+        <Button asChild className="min-h-13.5 self-start px-7">
           <Link to="/">Go to your groups</Link>
         </Button>
       </SplitPage>

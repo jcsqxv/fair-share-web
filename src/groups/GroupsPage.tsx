@@ -119,7 +119,7 @@ function FirstGroup() {
           <p className="mt-4 mb-5.5 max-w-[34ch] text-lg md:text-xl">
             A flat, a trip, a Friday lunch. Anything you pay for together.
           </p>
-          <Button asChild size="lg" variant="light">
+          <Button asChild size="lg">
             <Link to="/groups/new">New group</Link>
           </Button>
         </div>

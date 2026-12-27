@@ -226,7 +226,7 @@ function PersonBlock({
           />
         </span>
         {review && (
-          <Button asChild variant="ink">
+          <Button asChild variant="outline">
             <Link to={review}>
               Review <span className="sr-only">{name}’s payment</span>
             </Link>
@@ -282,7 +282,7 @@ function Claims({ groupId, claims }: ClaimsProps) {
         {list.format(shown)} {names.length === 1 ? 'says' : 'say'} they’ve paid
         {one && ` ${formatMoney(one.amount, one.currency)}`}
       </span>
-      <Button asChild variant="ink">
+      <Button asChild variant="outline">
         {one ? (
           <Link to={`/groups/${groupId}/settlements/${one.id}`}>
             Review payment

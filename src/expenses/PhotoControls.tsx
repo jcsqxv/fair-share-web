@@ -77,7 +77,7 @@ export function PhotoControls({
             {hasPhoto && (
               <ConfirmDialog
                 trigger={
-                  <Button variant="outline" aria-label={`Remove ${what}`}>
+                  <Button variant="destructive" aria-label={`Remove ${what}`}>
                     {remove.isPending ? 'Removing…' : 'Remove'}
                   </Button>
                 }

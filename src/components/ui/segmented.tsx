@@ -27,7 +27,7 @@ export function Segmented<T extends string>({
         {options.map((option) => (
           <label
             key={option.value}
-            className="relative flex min-h-12 cursor-pointer items-center justify-center bg-muted px-4.5 font-semibold has-checked:bg-selected has-checked:font-bold has-checked:text-selected-foreground has-focus-visible:z-1 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring forced-colors:has-checked:border-3"
+            className="relative flex min-h-12 cursor-pointer items-center justify-center bg-muted px-4.5 pb-0.75 font-semibold has-checked:border-b-3 has-checked:border-foreground has-checked:bg-settled has-checked:pb-0 has-focus-visible:z-1 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring"
           >
             <input
               type="radio"

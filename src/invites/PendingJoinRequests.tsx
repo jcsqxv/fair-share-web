@@ -65,6 +65,7 @@ export function PendingJoinRequests() {
                   title={`Stop asking to join ${request.groupName}?`}
                   description="You can ask again with the invite link while it works."
                   confirmLabel="Withdraw request"
+                  destructive
                   onConfirm={() => withdraw.mutate(request.id)}
                 />
               </li>
