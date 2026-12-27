@@ -184,12 +184,12 @@ function NoExpenses({ groupId }: { groupId: string }) {
             : 'Add the first expense.'}
       </p>
       {canChange && (
-        <div className="mt-4.5 flex flex-wrap gap-2">
-          <Button asChild>
+        <div className="mt-4.5 flex flex-wrap gap-2 max-md:*:w-full">
+          <Button asChild size="lg">
             <Link to={`/groups/${groupId}/expenses/new`}>Add expense</Link>
           </Button>
           {isAdmin && (
-            <Button asChild variant="outline">
+            <Button asChild size="lg" variant="outline">
               <Link to={`/groups/${groupId}/people`}>Invite people</Link>
             </Button>
           )}

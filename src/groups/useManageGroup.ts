@@ -55,15 +55,38 @@ export function useRemoveMember(
   })
 }
 
-export function useApproveFirst(groupId: string) {
+type Changes = components['schemas']['UpdateGroupRequest']
+
+/** Changes only the fields it's given. */
+export function useUpdateGroup(groupId: string, onDone?: () => void) {
   return useMutation({
-    mutationFn: (joinApprovalRequired: boolean) =>
+    mutationFn: (changes: Changes) =>
       unwrap(
         api.PATCH('/api/v1/groups/{groupId}', {
           params: { path: { groupId } },
-          body: { joinApprovalRequired },
+          body: changes,
         }),
       ),
+    onSuccess: onDone,
+    onSettled: useReloadGroups(),
+  })
+}
+
+/** Archives a group, or reopens it when given false. */
+export function useArchive(
+  groupId: string,
+  onDone: (archived: boolean) => void,
+) {
+  return useMutation({
+    mutationFn: (archived: boolean) => {
+      const params = { path: { groupId } }
+      return unwrap(
+        archived
+          ? api.POST('/api/v1/groups/{groupId}/archive', { params })
+          : api.POST('/api/v1/groups/{groupId}/reactivate', { params }),
+      )
+    },
+    onSuccess: (_, archived) => onDone(archived),
     onSettled: useReloadGroups(),
   })
 }

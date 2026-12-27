@@ -25,3 +25,9 @@ export function describeCurrency(code: string): CurrencyWords {
     symbol: symbol === code ? undefined : symbol,
   }
 }
+
+/** Such as "Ghanaian cedi, GHS (GH₵)". */
+export function currencyInWords(code: string): string {
+  const { name, symbol } = describeCurrency(code)
+  return `${name}, ${code}${symbol ? ` (${symbol})` : ''}`
+}

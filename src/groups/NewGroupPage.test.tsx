@@ -21,7 +21,7 @@ beforeEach(() => {
   mockGet(url, pageOf(groups))
 })
 
-const nameField = () => screen.findByRole('textbox', { name: 'Name' })
+const nameField = () => screen.findByRole('textbox', { name: 'Group name' })
 const create = () =>
   userEvent.click(screen.getByRole('button', { name: 'Create group' }))
 const currencyField = () => screen.getByRole('combobox', { name: 'Currency' })
@@ -82,13 +82,11 @@ it('keeps a currency chosen before the default arrives', async () => {
 it('points out what is missing or wrong before sending', async () => {
   const sent = mockPost(url, group)
   await openApp('/groups/new')
-  const endDate = await screen.findByLabelText(/^End date/)
-  await userEvent.type(endDate, '2020-01-01')
+  await nameField()
   await create()
 
-  expect(await nameField()).toHaveAccessibleDescription(/Enter a name/)
+  expect(await nameField()).toHaveAccessibleDescription('Give the group a name')
   expect(await nameField()).toHaveFocus()
-  expect(endDate).toHaveAccessibleDescription('Choose a date after today')
   expect(sent).toEqual([])
 })
 

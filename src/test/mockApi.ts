@@ -36,6 +36,14 @@ type DeletePath = {
     : never
 }[keyof paths]
 
+type ActionPath = {
+  [Path in keyof paths]: paths[Path] extends {
+    post: { responses: { 204: object } }
+  }
+    ? Path
+    : never
+}[keyof paths]
+
 type GetPath = {
   [Path in keyof paths]: [GetBody<Path>] extends [never] ? never : Path
 }[keyof paths]
@@ -94,6 +102,12 @@ export const mockPatch = <Path extends SendPath<'patch'>>(
   answer: NoInfer<SendBody<Path, 'patch'>> | MockError | 'no connection',
 ) => mockSend('patch', path, answer)
 
+/** The same for a POST the API answers without a body. */
+export const mockAction = (
+  path: ActionPath,
+  answer: 'done' | MockError | 'no connection',
+) => mockSend('post', path, answer)
+
 /** The same for a DELETE, which the API answers without a body. */
 export const mockDelete = (
   path: DeletePath,
@@ -114,7 +128,8 @@ function mockSend(method: SendMethod, path: string, answers: unknown): Sent[] {
         ? answers[Math.min(sent.length, answers.length) - 1]
         : answers
       if (answer === 'no connection') return HttpResponse.error()
-      if (answer === 'deleted') return new HttpResponse(null, { status: 204 })
+      if (answer === 'deleted' || answer === 'done')
+        return new HttpResponse(null, { status: 204 })
       return isError(answer)
         ? errorResponse(answer)
         : HttpResponse.json(answer as object)

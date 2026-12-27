@@ -12,7 +12,7 @@ import { Notice } from '@/components/ui/notice'
 import { Segmented } from '@/components/ui/segmented'
 import { describeAdminError } from '@/groups/describeAdminError'
 import { useGroup } from '@/groups/useGroup'
-import { useApproveFirst } from '@/groups/useManageGroup'
+import { useUpdateGroup } from '@/groups/useManageGroup'
 import {
   useInviteLinks,
   useMakeLink,
@@ -221,10 +221,10 @@ function LinkRow({
 
 function ApproveFirst({ groupId }: { groupId: string }) {
   const { group } = useGroup(groupId)
-  const change = useApproveFirst(groupId)
-  const isOn = change.isPending
-    ? change.variables
-    : (group.data?.joinApprovalRequired ?? false)
+  const change = useUpdateGroup(groupId)
+  const { joinApprovalRequired } =
+    (change.isPending ? change.variables : group.data) ?? {}
+  const isOn = joinApprovalRequired ?? false
   return (
     <div className="mt-3.5">
       <Checkbox
@@ -236,7 +236,8 @@ function ApproveFirst({ groupId }: { groupId: string }) {
         }
         checked={isOn}
         onChange={(event) => {
-          if (!change.isPending) change.mutate(event.target.checked)
+          if (!change.isPending)
+            change.mutate({ joinApprovalRequired: event.target.checked })
         }}
       />
       {change.error && (
