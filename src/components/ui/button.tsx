@@ -15,6 +15,8 @@ const buttonVariants = cva(
           'border-2 border-foreground text-foreground hover:bg-hover active:bg-pressed',
         /** The way out of a problem. */
         strong: 'bg-selected text-selected-foreground hover:opacity-85',
+        /** The main thing to do inside a bright block. */
+        ink: 'bg-ink text-white hover:bg-ink/85',
         /** The main thing to do inside a violet block. */
         light: 'bg-white text-ink hover:bg-white/85',
         destructive:

@@ -7,12 +7,13 @@ import { userManager } from '@/auth/session'
 import { account, group, groups, pageOf } from '@/test/data'
 import { errors } from '@/test/errors'
 import { mockGet, mockGetError } from '@/test/mockApi'
+import { mockGroup } from '@/test/mockGroup'
 import { openApp } from '@/test/openApp'
 
 const home = `/groups/${group.id}`
 
 beforeEach(() => {
-  mockGet('/api/v1/groups/{groupId}', group)
+  mockGroup()
   mockGet('/api/v1/groups', pageOf(groups))
   mockGet('/api/v1/account/join-requests', [])
   mockGet('/api/v1/currencies/supported', [])

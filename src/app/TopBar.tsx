@@ -89,7 +89,7 @@ function MainBar({ place, group }: BarProps) {
       </Link>
       <Link to="/account" className="inline-flex shrink-0">
         {/* Their usual shape, even in a group where it differs. */}
-        <Avatar shape={account.data && shapeOf(account.data.id)} isYou />
+        <Avatar shape={account.data && shapeOf(account.data.id)} tone="you" />
         <span className="sr-only">{name}</span>
         <span className="sr-only">Your account</span>
       </Link>

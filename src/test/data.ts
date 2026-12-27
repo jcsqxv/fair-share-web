@@ -47,6 +47,71 @@ export const group: Schemas['GroupDetailDTO'] = {
   updatedAt: '2026-01-01T09:00:00Z',
 }
 
+export const [ama, kofi, esi] = group.activeMembers as [
+  Schemas['GroupMemberDTO'],
+  Schemas['GroupMemberDTO'],
+  Schemas['GroupMemberDTO'],
+]
+
+/** Yaw left the group after paying for something. */
+export const yaw: Schemas['GroupMemberDTO'] = {
+  ...member('66666666-6666-4666-8666-666666666666', 'Yaw Darko', 'MEMBER'),
+  status: 'LEFT',
+}
+
+type Person = Schemas['GroupMemberDTO']
+
+/** One person owing another, the way the API lists it. */
+export const debt = (
+  from: Person,
+  to: Person,
+  amount: number,
+): Schemas['RawBalanceDTO'] => ({
+  fromUserId: from.userId,
+  fromDisplayName: from.displayName,
+  toUserId: to.userId,
+  toDisplayName: to.displayName,
+  amount,
+})
+
+/** Balances as `account` gets them, with the totals worked out. */
+export function balancesOf(
+  raw: Schemas['RawBalanceDTO'][],
+): Schemas['BalanceSummaryDTO'] {
+  const sum = (side: 'fromUserId' | 'toUserId') =>
+    raw
+      .filter((one) => one[side] === account.id)
+      .reduce((total, { amount }) => total + amount, 0)
+  const net = sum('toUserId') - sum('fromUserId')
+  return {
+    groupId: group.id,
+    currency: group.currency,
+    raw,
+    simplified: [],
+    totalOwed: Math.max(net, 0),
+    totalOwing: Math.max(-net, 0),
+  }
+}
+
+/** A payment from Kofi to `account`, waiting for an answer. */
+export const settlement: Schemas['SettlementDTO'] = {
+  id: '77777777-7777-4777-8777-777777777777',
+  groupId: group.id,
+  payer: { id: kofi.userId, displayName: kofi.displayName },
+  recipient: { id: account.id, displayName: account.displayName },
+  amount: 5000,
+  currency: 'GHS',
+  settledAt: '2026-12-26',
+  note: null,
+  proofType: 'TRANSACTION_REFERENCE',
+  proofReference: 'MP261226',
+  proofImageUrl: null,
+  disputeReason: null,
+  status: 'PENDING',
+  createdAt: '2026-12-26T09:00:00Z',
+  resolvedAt: null,
+}
+
 /** With none, two and three decimals, and two the browser gets wrong. */
 export const currencies: Schemas['Currency'][] = [
   { code: 'GHS', name: 'Ghanaian Cedi', endDate: '2026-12-25' },

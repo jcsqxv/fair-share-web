@@ -7,6 +7,7 @@ import { queryClient } from '@/app/queryClient'
 import { account, currencies, group, groups, pageOf } from '@/test/data'
 import { errors } from '@/test/errors'
 import { mockGet, mockPost } from '@/test/mockApi'
+import { mockGroup } from '@/test/mockGroup'
 import { openApp } from '@/test/openApp'
 import { server } from '@/test/server'
 
@@ -14,7 +15,7 @@ const url = '/api/v1/groups'
 
 beforeEach(() => {
   mockGet('/api/v1/currencies/supported', currencies)
-  mockGet('/api/v1/groups/{groupId}', group)
+  mockGroup()
   mockGet('/api/v1/account/join-requests', [])
   mockGet(url, pageOf(groups))
 })

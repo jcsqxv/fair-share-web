@@ -21,6 +21,7 @@
   --other-shape: light-dark(#2dc2a1, #30af92);
   /* Someone has to act. */
   --waiting: light-dark(#ff9a3d, #f5903a);
+  --waiting-shape: light-dark(#f98422, #df7b27);
   /* Disputed, or blocking the person. Never without its bar. */
   --problem: light-dark(#ffe14d, #f5d645);
   --problem-shape: light-dark(#f6ce2b, #ddbb33);
@@ -74,6 +75,7 @@
   --color-other: var(--other);
   --color-other-shape: var(--other-shape);
   --color-waiting: var(--waiting);
+  --color-waiting-shape: var(--waiting-shape);
   --color-problem: var(--problem);
   --color-problem-shape: var(--problem-shape);
   --color-settled: var(--settled);

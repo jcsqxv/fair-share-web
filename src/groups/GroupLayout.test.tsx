@@ -1,21 +1,24 @@
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, it } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { queryClient } from '@/app/queryClient'
 import { account, group } from '@/test/data'
 import { errors } from '@/test/errors'
 import { mockGet, mockGetError } from '@/test/mockApi'
+import { mockGroup } from '@/test/mockGroup'
 import { openApp } from '@/test/openApp'
 
 const url = '/api/v1/groups/{groupId}'
 const home = `/groups/${group.id}`
 
+beforeEach(() => mockGroup())
+
 const answer = (changes: Partial<typeof group> = {}) =>
   mockGet(url, { ...group, ...changes })
 
 const tabNames = async () => {
-  await screen.findByText('Ama Owusu')
+  await screen.findByRole('link', { name: /Ama Owusu/ })
   const tabs = await screen.findByRole('navigation', { name: 'Flat 4B' })
   return within(tabs)
     .getAllByRole('link')
