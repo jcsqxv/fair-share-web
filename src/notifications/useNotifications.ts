@@ -1,6 +1,4 @@
 import {
-  keepPreviousData,
-  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
@@ -12,7 +10,7 @@ import {
 import { api, unwrap } from '@/api/client'
 import { ApiError } from '@/api/errors'
 import type { components } from '@/api/schema'
-import { keepFirstPage } from '@/lists/keepFirstPage'
+import { usePagedList } from '@/lists/usePagedList'
 
 type Schemas = components['schemas']
 export type Notification = Schemas['NotificationDTO']
@@ -60,18 +58,16 @@ type Filters = { query: string; isUnread: boolean; groupId: string }
 
 /** Those that match, newest first, a page at a time. */
 export function useNotifications({ query, isUnread, groupId }: Filters) {
-  const queryClient = useQueryClient()
   const queryKey = [...listKey, { query, isUnread, groupId }]
-  const list = useInfiniteQuery({
+  return usePagedList({
     queryKey,
-    // The signal ends a search that another one overtakes.
-    queryFn: ({ pageParam, signal }) =>
+    load: (page, signal) =>
       unwrap(
         api.GET('/api/v1/notifications', {
           signal,
           params: {
             query: {
-              page: pageParam,
+              page,
               ...(query && { q: query }),
               ...(isUnread && { read: false }),
               ...(groupId && { groupId }),
@@ -79,22 +75,7 @@ export function useNotifications({ query, isUnread, groupId }: Filters) {
           },
         }),
       ),
-    // The list stays while a change of filter loads.
-    placeholderData: keepPreviousData,
-    initialPageParam: 0,
-    getNextPageParam: ({ page }) =>
-      page.number + 1 < page.totalPages ? page.number + 1 : undefined,
-    select: ({ pages }) => ({
-      total: pages.at(-1)?.page.totalElements ?? 0,
-      // A new one moves the rest, so one can come twice.
-      notifications: [
-        ...new Map(
-          pages.flatMap(({ content }) => content.map((one) => [one.id, one])),
-        ).values(),
-      ],
-    }),
   })
-  return { ...list, showLess: () => keepFirstPage(queryClient, queryKey) }
 }
 
 /**

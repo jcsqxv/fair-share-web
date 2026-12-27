@@ -67,7 +67,7 @@ export function PaymentList({ groupId }: { groupId: string }) {
     sort: values.sort ?? '',
   })
   const data = useKept(list.data)
-  const payments = data?.payments ?? []
+  const payments = data?.rows ?? []
   const isOn = query !== '' || tools.count > 0
   const isEmpty = list.data?.total === 0 && !list.isPlaceholderData
   return (

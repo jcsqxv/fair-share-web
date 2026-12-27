@@ -1,17 +1,11 @@
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
-import { keepFirstPage } from '@/lists/keepFirstPage'
+import { usePagedList } from '@/lists/usePagedList'
 import { daysOf, sorts, type Filters } from './filters'
 
 /** The expenses of a group that match, a page at a time. */
 export function useExpenses(groupId: string, filters: Filters) {
-  const queryClient = useQueryClient()
   const { query: q, payer, category, deleted, sort } = filters
   const { from, to } = daysOf(filters)
   const queryKey = [
@@ -21,10 +15,9 @@ export function useExpenses(groupId: string, filters: Filters) {
     'list',
     { q, payer, category, from, to, deleted, sort },
   ]
-  const list = useInfiniteQuery({
+  return usePagedList({
     queryKey,
-    // The signal ends a search that another one overtakes.
-    queryFn: ({ pageParam, signal }) =>
+    load: (page, signal) =>
       unwrap(
         api.GET('/api/v1/groups/{groupId}/expenses', {
           signal,
@@ -32,7 +25,7 @@ export function useExpenses(groupId: string, filters: Filters) {
             path: { groupId },
             query: {
               q,
-              page: pageParam,
+              page,
               sort: [sorts[sort].query],
               payerId: payer,
               category,
@@ -43,24 +36,7 @@ export function useExpenses(groupId: string, filters: Filters) {
           },
         }),
       ),
-    // The list stays while a change of filter loads.
-    placeholderData: keepPreviousData,
-    initialPageParam: 0,
-    getNextPageParam: ({ page }) =>
-      page.number + 1 < page.totalPages ? page.number + 1 : undefined,
-    select: ({ pages }) => ({
-      total: pages.at(-1)?.page.totalElements ?? 0,
-      // An expense added between two pages moves the rest, so one comes twice.
-      expenses: [
-        ...new Map(
-          pages.flatMap(({ content }) =>
-            content.map((expense) => [expense.id, expense]),
-          ),
-        ).values(),
-      ],
-    }),
   })
-  return { ...list, showLess: () => keepFirstPage(queryClient, queryKey) }
 }
 
 /** The categories a group's expenses use, each once whatever its case. */
