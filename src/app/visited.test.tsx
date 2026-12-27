@@ -106,7 +106,7 @@ it('names the tab it came from, and shows it in the trail', async () => {
   await visit(router, `${home}/balances`, `${home}/settlements/1`)
   expect(
     await screen.findByRole('navigation', { name: 'You are here' }),
-  ).toHaveTextContent('Home/Flat 4B/Balances/Settlement')
+  ).toHaveTextContent('Home/Flat 4B/Balances/Kofi’s payment')
   await back('Balances')
   await at(router, `${home}/balances`)
 })

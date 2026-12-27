@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 
 import { decimalsOf } from './decimals'
-import { formatBalance, formatMoney } from './money'
+import { formatAmount, formatBalance, formatMoney } from './money'
 import { widthOf } from './widthOf'
 
 type BlockAmountProps = {
@@ -14,6 +14,8 @@ type BlockAmountProps = {
   beside?: readonly number[]
   /** The amounts in blocks as wide as this one, to be as large as theirs. */
   alike?: readonly number[]
+  /** Always shows the decimals, as for a payment. */
+  isExact?: boolean
   size?: keyof typeof sizes
   /** Leaves the currency to screen readers, when a block beside it shows it. */
   hideCurrency?: boolean
@@ -30,6 +32,7 @@ const sizes = {
   /** The person's own, above or beside those of others. */
   own: 'text-[min(clamp(4.75rem,10vw,7.75rem),calc(100cqi/var(--width)))]',
   person: 'text-[min(clamp(2.5rem,5.4vw,4.25rem),calc(100cqi/var(--width)))]',
+  payment: 'text-[min(clamp(4rem,9vw,6.75rem),calc(100cqi/var(--width)))]',
 }
 
 /** A balance as large as its block of colour allows, on one line. */
@@ -39,6 +42,7 @@ export function BlockAmount({
   currency,
   beside,
   alike = [],
+  isExact = false,
   size = 'medium',
   hideCurrency = false,
   isCurrencyBold = false,
@@ -51,16 +55,14 @@ export function BlockAmount({
     )
   }
 
-  const amount = formatBalance(minorUnits, currency, beside)
+  const format = (one: number) =>
+    isExact ? formatAmount(one, currency) : formatBalance(one, currency, beside)
+  const amount = format(minorUnits)
   // Roughly how wide the text is, in its own font size.
   const width =
     (sign ? 0.4 : 0) +
     (hideCurrency ? 0 : 1.05) +
-    Math.max(
-      ...[minorUnits, ...alike].map((one) =>
-        widthOf(formatBalance(one, currency, beside)),
-      ),
-    )
+    Math.max(...[minorUnits, ...alike].map((one) => widthOf(format(one))))
   return (
     <span className="@container block">
       <span

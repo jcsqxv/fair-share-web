@@ -55,6 +55,11 @@ export function nameDate(date: string): string {
   }).format(new Date(`${date}T00:00:00Z`))
 }
 
+/** The day of a moment, where the person is, as a heading. */
+export function nameDay(instant: string): string {
+  return nameDate(toDateText(new Date(instant)))
+}
+
 // Not toISOString, which gives the date in UTC.
 const toDateText = (moment: Date) =>
   [moment.getFullYear(), moment.getMonth() + 1, moment.getDate()]

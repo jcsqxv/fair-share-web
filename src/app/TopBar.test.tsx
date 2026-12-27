@@ -36,7 +36,7 @@ it.each([
   [home, 'Home/Flat 4B', '/'],
   [`${home}/balances`, 'Home/Flat 4B', '/'],
   [`${home}/expenses/1`, 'Home/Flat 4B/Groceries', home],
-  [`${home}/settlements/1`, 'Home/Flat 4B/Settlement', `${home}/balances`],
+  [`${home}/settlements/1`, 'Home/Flat 4B/Kofi’s payment', `${home}/balances`],
   [`${home}/recurring-expenses/1`, 'Home/Flat 4B/Recurring expense', home],
   [`${home}/people`, 'Home/Flat 4B', '/'],
   [`${home}/activity`, 'Home/Flat 4B/Activity', `${home}/settings`],

@@ -26,5 +26,6 @@ export function usePlace() {
     isTab: place.isTab ?? false,
     groupId: params.id,
     expenseId: params.expenseId,
+    paymentId: params.settlementId,
   }
 }
