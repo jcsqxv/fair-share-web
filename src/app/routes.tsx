@@ -1,5 +1,6 @@
-import { Link, type RouteObject } from 'react-router'
+import type { RouteObject } from 'react-router'
 
+import { Callback } from '@/auth/Callback'
 import { RequireAuth } from '@/auth/RequireAuth'
 import { BalancesPage } from '@/balances/BalancesPage'
 import { WorkedOutPage } from '@/balances/WorkedOutPage'
@@ -56,9 +57,7 @@ export const routes: RouteObject[] = [
   {
     element: <RequireAuth />,
     children: [
-      // Seen only for a moment: main.tsx moves on to where the person was
-      // going. The link is for anyone who opens this address by hand.
-      { path: '/auth/callback', element: <Link to="/">Go to FairShare</Link> },
+      { path: '/auth/callback', element: <Callback /> },
       {
         element: <Layout />,
         children: [

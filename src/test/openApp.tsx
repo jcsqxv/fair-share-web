@@ -1,7 +1,8 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { AuthProvider } from 'react-oidc-context'
 import { createMemoryRouter, RouterProvider } from 'react-router'
+import { expect } from 'vitest'
 
 import { queryClient } from '@/app/queryClient'
 import { routes } from '@/app/routes'
@@ -26,6 +27,10 @@ export async function openApp(path: string, before?: () => void) {
         <RouterProvider router={router} />
       </QueryClientProvider>
     </AuthProvider>,
+  )
+  // Reading the stored session takes a moment, even when it's there.
+  await waitFor(() =>
+    expect(screen.queryByText('Opening FairShare…')).not.toBeInTheDocument(),
   )
   return router
 }
