@@ -262,12 +262,12 @@ export const groceries = expenseDetail('Groceries', {
 
 /** With none, two and three decimals, and two the browser gets wrong. */
 export const currencies: Schemas['Currency'][] = [
-  { code: 'GHS', name: 'Ghanaian Cedi', endDate: '2026-12-25' },
-  { code: 'HUF', name: 'Hungarian Forint', endDate: '2026-12-25' },
-  { code: 'IQD', name: 'Iraqi Dinar', endDate: '2026-12-25' },
-  { code: 'JPY', name: 'Japanese Yen', endDate: '2026-12-25' },
-  { code: 'KWD', name: 'Kuwaiti Dinar', endDate: '2026-12-25' },
-  { code: 'USD', name: 'US Dollar', endDate: '2026-12-25' },
+  { code: 'GHS', decimals: 2, name: 'Ghanaian Cedi', endDate: '2026-12-25' },
+  { code: 'HUF', decimals: 2, name: 'Hungarian Forint', endDate: '2026-12-25' },
+  { code: 'IQD', decimals: 3, name: 'Iraqi Dinar', endDate: '2026-12-25' },
+  { code: 'JPY', decimals: 0, name: 'Japanese Yen', endDate: '2026-12-25' },
+  { code: 'KWD', decimals: 3, name: 'Kuwaiti Dinar', endDate: '2026-12-25' },
+  { code: 'USD', decimals: 2, name: 'US Dollar', endDate: '2026-12-25' },
 ]
 
 const summary = (
