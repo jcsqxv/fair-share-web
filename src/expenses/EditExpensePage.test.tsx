@@ -243,5 +243,5 @@ it('says why it cannot be deleted', async () => {
 it('marks a deleted expense', async () => {
   mockGet(url, { ...groceries, deleted: true })
   await openApp(page)
-  expect(await screen.findByText('Deleted, doesn’t count')).toBeVisible()
+  expect(await screen.findByRole('heading', { name: 'Deleted' })).toBeVisible()
 })

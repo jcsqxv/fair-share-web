@@ -22,5 +22,6 @@ export function usePlace() {
     tab,
     isTab: tab === pathname.replace(/\/$/, ''),
     groupId: params.id,
+    expenseId: params.expenseId,
   }
 }

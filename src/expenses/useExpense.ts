@@ -23,8 +23,10 @@ const detailKey = (groupId: string, expenseId: string) => [
   expenseId,
 ]
 
-export function useExpense(groupId: string, expenseId: string) {
+/** Asks for nothing while there is no `expenseId`. */
+export function useExpense(groupId: string, expenseId = '') {
   return useQuery({
+    enabled: Boolean(expenseId),
     queryKey: detailKey(groupId, expenseId),
     queryFn: () =>
       unwrap(
