@@ -165,7 +165,7 @@ export function OtherMembers({
               <span>
                 {standing(amount)}
                 {amount !== 0 && (
-                  <b className="font-extrabold whitespace-nowrap">
+                  <b className="font-extrabold">
                     {' '}
                     {formatMoney(Math.abs(amount), currency)}
                   </b>

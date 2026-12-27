@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
+import { currencies } from '@/test/data'
+import { rememberDecimals } from './decimals'
 import {
   formatAmount,
   formatBalance,
@@ -9,6 +11,32 @@ import {
 } from './money'
 
 const MAX = 1_000_000_000_000
+
+// The browser gives all of these no decimals.
+const hundredths =
+  'AFN ALL COP HUF IDR IRR KPW LAK LBP MGA MMK SOS SYP YER'.split(' ')
+
+beforeEach(() =>
+  rememberDecimals([
+    ...currencies,
+    ...hundredths.map((code) => ({ code, decimals: 2 })),
+  ]),
+)
+
+describe('a currency the API doesn’t list', () => {
+  it('has no amount to show, rather than a guess', () => {
+    expect(formatMoney(5000, 'XYZ')).toBe('XYZ\u00A0amount unavailable')
+    expect(formatAmount(5000, 'XYZ')).toBe('amount unavailable')
+    expect(formatBalance(5000, 'XYZ')).toBe('amount unavailable')
+    expect(toAmountText(5000, 'XYZ')).toBe('')
+  })
+
+  it.each(['', '50', '50.00'])('takes no amount, such as %j', (text) => {
+    expect(parseAmount(text, 'XYZ')).toEqual({
+      error: 'Amounts in XYZ can’t be entered right now',
+    })
+  })
+})
 
 describe('formatting', () => {
   it.each([
@@ -30,13 +58,9 @@ describe('formatting', () => {
     expect(formatAmount(-123450, 'GHS')).toBe('−1,234.50')
   })
 
-  // The browser gives all of these no decimals.
-  it.each('AFN ALL COP HUF IDR IRR KPW LAK LBP MGA MMK SOS SYP YER'.split(' '))(
-    'counts %s in hundredths, like the API',
-    (currency) => {
-      expect(formatAmount(12345, currency)).toBe('123.45')
-    },
-  )
+  it.each(hundredths)('counts %s in hundredths, like the API', (currency) => {
+    expect(formatAmount(12345, currency)).toBe('123.45')
+  })
 
   it('counts IQD in thousandths, like the API', () => {
     expect(formatAmount(12345, 'IQD')).toBe('12.345')

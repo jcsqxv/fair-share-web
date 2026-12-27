@@ -69,7 +69,7 @@ function Block({
       <span className="@container relative">
         <span
           style={{ '--width': 0.66 * amount.length } as CSSProperties}
-          className="block text-[max(0.8125rem,min(1.875rem,calc(100cqi/var(--width))))] leading-none font-black tracking-tight whitespace-nowrap md:text-[max(0.9375rem,min(2.875rem,calc(100cqi/var(--width))))]"
+          className="block text-[max(0.8125rem,min(1.875rem,calc(100cqi/var(--width))))] leading-none font-black tracking-tight md:text-[max(0.9375rem,min(2.875rem,calc(100cqi/var(--width))))]"
         >
           {amount}
         </span>
