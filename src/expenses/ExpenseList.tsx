@@ -4,6 +4,7 @@ import { useAccount } from '@/account/useAccount'
 import type { components } from '@/api/schema'
 import { nameDate } from '@/app/dates'
 import { ShowMore } from '@/components/ShowMore'
+import { Slides } from '@/components/Slides'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
@@ -104,7 +105,7 @@ export function ExpenseList({ groupId }: { groupId: string }) {
           )}
           {list.data && !list.isPlaceholderData && (
             <ShowMore
-              shown={list.data.rows.length}
+              shown={data.rows.length}
               total={list.data.total}
               first={PAGE}
               isLoading={list.isFetchingNextPage}
@@ -172,13 +173,14 @@ function Expenses({ groupId, expenses, sort }: ExpensesProps) {
       </h3>
       <ul className="border-b">
         {inPart.map((expense) => (
-          <ExpenseRow
-            key={expense.id}
-            expense={expense}
-            you={you}
-            shapes={shapes}
-            showDate={!byDay}
-          />
+          <Slides key={expense.id} name={`expense-${expense.id}`}>
+            <ExpenseRow
+              expense={expense}
+              you={you}
+              shapes={shapes}
+              showDate={!byDay}
+            />
+          </Slides>
         ))}
       </ul>
     </div>

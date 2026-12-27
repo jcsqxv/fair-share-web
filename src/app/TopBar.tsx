@@ -77,7 +77,7 @@ function MainBar({ place, group }: BarProps) {
           label: place.partOf?.title ?? upLabel(place.up, group),
         })
   return (
-    <header className="sticky top-0 z-10 bg-background">
+    <header className="sticky top-0 z-10 bg-background [view-transition-name:bar]">
       <div className="flex h-16 items-center gap-1.5 border-b px-5 md:gap-3 md:px-10">
         <Link
           to="/"
@@ -218,7 +218,7 @@ type FormBarProps = { place: Place; group?: string; expense?: string }
 function FormBar({ place, group = '', expense = 'expense' }: FormBarProps) {
   const { onClick } = useBack()
   return (
-    <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b bg-background px-5 text-[1.0625rem] md:px-10">
+    <header className="sticky top-0 z-10 [view-transition-name:bar] flex h-16 items-center justify-between gap-4 border-b bg-background px-5 text-[1.0625rem] md:px-10">
       <span data-tip-cut className="truncate font-bold">
         {place.barTitle?.(group, expense) ?? place.title}
       </span>

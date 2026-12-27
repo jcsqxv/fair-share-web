@@ -1,5 +1,7 @@
+import { ViewTransition } from 'react'
 import { Link, useLocation } from 'react-router'
 
+import { moves } from '@/app/movement'
 import { useNeedsAnswer } from '@/balances/useNeedsAnswer'
 import { useRequestsToJoin } from '@/invites/useRequestsToJoin'
 import { tabs } from './tabs'
@@ -21,9 +23,18 @@ export function GroupTabs({ id, name }: { id: string; name: string }) {
           replace
           preventScrollReset
           aria-current={here === home + path ? 'page' : undefined}
-          className="-mb-px inline-flex min-h-14 items-center gap-1.25 border-b-4 md:gap-1.75 border-transparent pt-1 text-[0.9375rem] max-[22.5rem]:text-sm text-muted-foreground hover:text-foreground aria-[current]:border-foreground aria-[current]:font-bold aria-[current]:text-foreground md:text-[1.0625rem]"
+          className="relative inline-flex min-h-14 items-center gap-1.25 md:gap-1.75 text-[0.9375rem] max-[22.5rem]:text-sm text-muted-foreground hover:text-foreground aria-[current]:font-bold aria-[current]:text-foreground md:text-[1.0625rem]"
         >
           {label}
+          {here === home + path && (
+            <ViewTransition
+              name="tab-line"
+              default="none"
+              share={moves({ tab: 'tab-line' })}
+            >
+              <span className="absolute inset-x-0 -bottom-px border-b-4 border-foreground" />
+            </ViewTransition>
+          )}
           {path === '/balances' && <PaymentCount groupId={id} />}
           {path === '/people' && <RequestCount groupId={id} />}
         </Link>

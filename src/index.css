@@ -51,6 +51,9 @@
   --placeholder: var(--muted-foreground);
   --ring: var(--ink);
 
+  /* For everything that moves. Nothing bounces. */
+  --ease-move: cubic-bezier(0.2, 0.8, 0.2, 1);
+
   /* The names shadcn/ui components expect. */
   --card: var(--background);
   --card-foreground: var(--ink);
@@ -67,8 +70,6 @@
 
 @theme inline {
   --font-sans: 'Schibsted Grotesk Variable', Arial, sans-serif;
-  /* For everything that moves. Nothing bounces. */
-  --ease-move: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* No rounded corners, not even by accident. */
   --radius-*: initial;
   /* Each weight has one job: 900 for the big amount in a block, 700 for titles
@@ -229,6 +230,28 @@
     background: currentcolor;
     opacity: 0;
     pointer-events: none;
+    transition: opacity 120ms;
+  }
+  /* The shape and the arrow in it. */
+  @media (prefers-reduced-motion: no-preference) {
+    & .grows {
+      transform-origin: 100% 100%;
+      transition: scale 260ms var(--ease-move);
+    }
+    & .nudges {
+      transition: translate 160ms var(--ease-move);
+    }
+    @variant hover {
+      & .grows {
+        scale: 1.12;
+      }
+      & .nudges {
+        translate: 3px;
+      }
+    }
+    &:active .grows {
+      scale: 1.04;
+    }
   }
   @variant hover {
     &::after {
@@ -268,5 +291,193 @@
   :focus-visible {
     outline: 3px solid var(--ring);
     outline-offset: 3px;
+  }
+}
+
+/* From one page to the next. React gives what moves a name and one of these
+   classes, and only while it moves. */
+@keyframes page-out {
+  from,
+  to {
+    translate: 0 var(--scrolled-by, 0);
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-from-right {
+  from {
+    opacity: 0;
+    translate: 28px;
+  }
+}
+@keyframes page-from-left {
+  from {
+    opacity: 0;
+    translate: -28px;
+  }
+}
+@keyframes page-rise {
+  from {
+    opacity: 0;
+    translate: 0 64px;
+  }
+}
+@keyframes page-sink {
+  from {
+    translate: 0 var(--scrolled-by, 0);
+  }
+  to {
+    opacity: 0;
+    translate: 0 calc(var(--scrolled-by, 0px) + 64px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+::view-transition {
+  pointer-events: none;
+}
+/* Only what has a name moves, not the page as a whole. */
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(*) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease-move);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 200ms;
+}
+/* Pages pass below what stays in reach. */
+::view-transition-group(add) {
+  z-index: 1;
+}
+::view-transition-group(bar) {
+  z-index: 2;
+}
+::view-transition-group(message) {
+  z-index: 3;
+}
+
+/* The new page is in its place from the start, whatever was scrolled. */
+::view-transition-group(.page-in),
+::view-transition-group(.page-back),
+::view-transition-group(.page-up),
+::view-transition-group(.page-down),
+::view-transition-group(.page-still),
+::view-transition-group(.tab) {
+  animation: none;
+}
+::view-transition-old(.page-in),
+::view-transition-old(.page-back) {
+  animation: page-out 130ms both;
+}
+::view-transition-new(.page-in) {
+  animation: page-from-right 280ms 50ms var(--ease-move) both;
+}
+::view-transition-new(.page-back) {
+  animation: page-from-left 280ms 50ms var(--ease-move) both;
+}
+/* A form covers the page it came from. Pages are see-through by themselves. */
+::view-transition-new(.page-up),
+::view-transition-old(.page-down) {
+  background: var(--background);
+}
+::view-transition-old(.page-up) {
+  animation: page-out 100ms both;
+}
+::view-transition-new(.page-up) {
+  animation: page-rise 320ms var(--ease-move) both;
+}
+::view-transition-old(.page-down) {
+  z-index: 1;
+  animation: page-sink 240ms ease-in both;
+}
+::view-transition-new(.page-down) {
+  animation: none;
+}
+/* The title and tabs, which are the same on the next one. */
+::view-transition-old(.page-still) {
+  display: none;
+}
+::view-transition-new(.page-still) {
+  animation: none;
+}
+::view-transition-old(.tab) {
+  animation: page-out 80ms both;
+}
+::view-transition-new(.tab) {
+  animation: fade-in 160ms 70ms both;
+}
+::view-transition-old(.tab-line) {
+  display: none;
+}
+::view-transition-new(.tab-line) {
+  height: 100%;
+  animation: none;
+}
+
+/* A group's block keeps its proportions, and is cut off instead. */
+::view-transition-group(.block-moves) {
+  overflow: clip;
+}
+::view-transition-old(.block-moves),
+::view-transition-new(.block-moves) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 0;
+}
+::view-transition-old(.block-moves),
+::view-transition-new(.block-moves) {
+  animation-duration: 170ms;
+  animation-delay: 50ms;
+}
+/* Its words stay where they are while it widens or narrows. */
+::view-transition-group(.block-narrows),
+::view-transition-group(.block-widens) {
+  animation-delay: 70ms;
+}
+::view-transition-old(.block-narrows),
+::view-transition-new(.block-widens) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: 0 0;
+  overflow: clip;
+  animation: none;
+}
+::view-transition-new(.block-narrows),
+::view-transition-old(.block-widens) {
+  display: none;
+}
+
+/* The rows of a list that is filtered or sorted. */
+::view-transition-old(.row) {
+  display: none;
+}
+::view-transition-new(.row) {
+  animation: none;
+}
+::view-transition-old(.row-out) {
+  animation: page-out 70ms both;
+}
+::view-transition-new(.row-in) {
+  animation: fade-in 140ms 190ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

@@ -1,9 +1,11 @@
-import { useRef } from 'react'
+import { useRef, ViewTransition } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 
 import { describeFailure } from '@/api/describeFailure'
 import { ApiError } from '@/api/errors'
 import { dayInList } from '@/app/dates'
+import { useTell } from '@/app/messages'
+import { moves } from '@/app/movement'
 import { useIsWide } from '@/app/useIsWide'
 import { usePageTitle } from '@/app/usePageTitle'
 import { ErrorState } from '@/components/ErrorState'
@@ -11,9 +13,9 @@ import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
 import { Section } from '@/components/Section'
 import { ShowMore } from '@/components/ShowMore'
+import { Slides } from '@/components/Slides'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { useTell } from '@/app/messages'
 import { useGroups } from '@/groups/useGroups'
 import { ListTools } from '@/lists/ListTools'
 import { useChoices } from '@/lists/useChoices'
@@ -174,15 +176,16 @@ export function NotificationsPage() {
               className={`border-b empty:hidden ${list.isPlaceholderData ? 'opacity-60' : ''}`}
             >
               {all.map((one) => (
-                <NotificationRow
-                  key={one.id}
-                  notification={one}
-                  isWide={isWide}
-                  isChosen={isWide && one.id === chosen?.id}
-                  onOpen={() => {
-                    if (!isWide && !one.read) markRead.mutate(one.id)
-                  }}
-                />
+                <Slides key={one.id}>
+                  <NotificationRow
+                    notification={one}
+                    isWide={isWide}
+                    isChosen={isWide && one.id === chosen?.id}
+                    onOpen={() => {
+                      if (!isWide && !one.read) markRead.mutate(one.id)
+                    }}
+                  />
+                </Slides>
               ))}
             </ul>
             {list.isFetchNextPageError && (
@@ -201,23 +204,25 @@ export function NotificationsPage() {
               />
             )}
           </nav>
-          <div
-            className={`min-w-0 ${id ? 'max-md:pt-7.5' : 'max-md:hidden'}`}
-            // Not every browser gives a pressed button the focus.
-            onFocus={markUsed}
-            onClick={markUsed}
-          >
-            {chosen ? (
-              <NotificationPane key={chosen.id} notification={chosen} />
-            ) : opened.error ? (
-              <NotFound
-                error={opened.error}
-                onRetry={() => void opened.refetch()}
-              />
-            ) : (
-              id && <Loading label="Loading the notification…" />
-            )}
-          </div>
+          <ViewTransition default="none" update={moves({ tab: 'tab' })}>
+            <div
+              className={`min-w-0 ${id ? 'max-md:pt-7.5' : 'max-md:hidden'}`}
+              // Not every browser gives a pressed button the focus.
+              onFocus={markUsed}
+              onClick={markUsed}
+            >
+              {chosen ? (
+                <NotificationPane key={chosen.id} notification={chosen} />
+              ) : opened.error ? (
+                <NotFound
+                  error={opened.error}
+                  onRetry={() => void opened.refetch()}
+                />
+              ) : (
+                id && <Loading label="Loading the notification…" />
+              )}
+            </div>
+          </ViewTransition>
         </div>
       )}
     </>

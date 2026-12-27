@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { ViewTransition, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import type { Shape } from '@/account/shapes'
@@ -11,7 +11,7 @@ import { useMembers } from '@/groups/useMembers'
 import { BlockAmount } from '@/money/BlockAmount'
 import { formatBalance } from '@/money/money'
 import { ActionWord } from './ActionWord'
-import { art, block, ownSize, pressed, row } from './blocks'
+import { art, block, groupBlock, ownSize, pressed, row } from './blocks'
 import { OwnBlock } from './OwnBlock'
 import { paymentState, type PaymentState } from './paymentState'
 import { openPayment, plannedWith, type PersonalBalance } from './standing'
@@ -52,7 +52,9 @@ export function GroupStanding({ groupId }: { groupId: string }) {
       <div role="status">
         <span className="sr-only">Loading the balances…</span>
         <div className={`${row} animate-waiting`} aria-hidden="true">
-          <div className={`bg-settled ${ownSize}`} />
+          <ViewTransition {...groupBlock(groupId)}>
+            <div className={`bg-settled ${ownSize}`} />
+          </ViewTransition>
           <div className={`bg-muted ${personSize}`} />
           <div className={`bg-muted ${personSize}`} />
         </div>
@@ -126,6 +128,7 @@ export function GroupStanding({ groupId }: { groupId: string }) {
     <section aria-label="Balances">
       <div className={row}>
         <OwnBlock
+          groupId={groupId}
           total={total}
           currency={currency}
           beside={beside}

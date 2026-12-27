@@ -8,7 +8,7 @@ export function ActionWord({ children }: { children: string }) {
       <ChevronRightIcon
         aria-hidden="true"
         strokeWidth={2.75}
-        className="size-4.5"
+        className="nudges size-4.5"
       />
     </span>
   )

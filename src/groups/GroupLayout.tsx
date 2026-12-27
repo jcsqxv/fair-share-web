@@ -1,6 +1,8 @@
+import { ViewTransition } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { usePageTitle } from '@/app/usePageTitle'
+import { moves } from '@/app/movement'
 import { usePlace } from '@/app/place'
 import { ErrorState } from '@/components/ErrorState'
 import { PageTitle } from '@/components/PageTitle'
@@ -35,7 +37,11 @@ export function GroupLayout() {
     <div className={canChange ? 'max-md:pb-20' : undefined}>
       <GroupTitle id={id} />
       <GroupTabs id={id} name={group.data?.name ?? 'Group'} />
-      <RequireCurrencies />
+      <ViewTransition default="none" update={moves({ tab: 'tab' })}>
+        <div>
+          <RequireCurrencies />
+        </div>
+      </ViewTransition>
     </div>
   )
 }
@@ -70,7 +76,7 @@ function GroupTitle({ id }: { id: string }) {
             asChild
             // On a phone it stays within reach of the thumb, on the tabs
             // where it's the likely next thing.
-            className={`max-md:fixed max-md:right-5 max-md:bottom-5 max-md:z-5 max-md:ring-4 max-md:ring-background ${title === 'Expenses' || title === 'Balances' ? '' : 'max-md:hidden'}`}
+            className={`max-md:fixed max-md:right-5 max-md:bottom-5 max-md:z-5 max-md:[view-transition-name:add] max-md:ring-4 max-md:ring-background ${title === 'Expenses' || title === 'Balances' ? '' : 'max-md:hidden'}`}
           >
             <Link to={`/groups/${id}/expenses/new`}>Add expense</Link>
           </Button>

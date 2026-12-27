@@ -12,6 +12,7 @@ import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
 import { ShowMore } from '@/components/ShowMore'
+import { Slides } from '@/components/Slides'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -159,18 +160,19 @@ function Feed({ groupId, currency }: { groupId: string; currency: string }) {
         className={`border-b empty:hidden ${list.isPlaceholderData ? 'opacity-60' : ''}`}
       >
         {data?.rows.map((entry) => (
-          <ActivityRow
-            key={entry.id}
-            entry={entry}
-            to={linkTo(entry, groupId)}
-            {...describeActivity(entry, { you, currency, nameOf })}
-          >
-            <Avatar
-              shape={shapes.get(entry.actor.id)}
-              tone={entry.actor.id === you ? 'you' : 'other'}
-              className="size-11"
-            />
-          </ActivityRow>
+          <Slides key={entry.id}>
+            <ActivityRow
+              entry={entry}
+              to={linkTo(entry, groupId)}
+              {...describeActivity(entry, { you, currency, nameOf })}
+            >
+              <Avatar
+                shape={shapes.get(entry.actor.id)}
+                tone={entry.actor.id === you ? 'you' : 'other'}
+                className="size-11"
+              />
+            </ActivityRow>
+          </Slides>
         ))}
       </ul>
       {list.isFetchNextPageError && (
@@ -180,7 +182,7 @@ function Feed({ groupId, currency }: { groupId: string; currency: string }) {
       )}
       {list.data && !list.isPlaceholderData && (
         <ShowMore
-          shown={list.data.rows.length}
+          shown={data?.rows.length ?? 0}
           total={list.data.total}
           first={PAGE}
           isLoading={list.isFetchingNextPage}

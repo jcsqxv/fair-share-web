@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { AuthProvider } from 'react-oidc-context'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 
+import { withMovement } from '@/app/movement'
+import { passPresses } from '@/app/passPresses'
 import { queryClient } from '@/app/queryClient'
 import { routes } from '@/app/routes'
 import { getSession, returnPath, userManager } from '@/auth/session'
@@ -16,7 +18,8 @@ await getSession()
 // One person's data must not stay in memory for the next.
 userManager.events.addUserUnloaded(() => queryClient.clear())
 
-const router = createBrowserRouter(routes)
+passPresses()
+const router = withMovement(createBrowserRouter(routes))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

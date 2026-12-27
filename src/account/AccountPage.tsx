@@ -1,8 +1,10 @@
+import { ViewTransition } from 'react'
 import { ChevronRightIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
 import type { components } from '@/api/schema'
 import { appearances, useAppearance } from '@/app/appearance'
+import { moves } from '@/app/movement'
 import { useIsWide } from '@/app/useIsWide'
 import { usePageTitle } from '@/app/usePageTitle'
 import { signOut } from '@/auth/signOut'
@@ -63,13 +65,17 @@ export function AccountPage({ section }: { section?: SectionId }) {
           >
             <SectionList account={account.data} open={open} />
           </nav>
-          <Section
-            key={open}
-            title={title}
-            className={section ? 'max-md:pt-7.5' : 'max-md:hidden'}
-          >
-            <SectionBody section={open} account={account.data} />
-          </Section>
+          <ViewTransition default="none" update={moves({ tab: 'tab' })}>
+            <div className="min-w-0">
+              <Section
+                key={open}
+                title={title}
+                className={section ? 'max-md:pt-7.5' : 'max-md:hidden'}
+              >
+                <SectionBody section={open} account={account.data} />
+              </Section>
+            </div>
+          </ViewTransition>
         </div>
       )}
     </>

@@ -1,11 +1,16 @@
+import { ViewTransition } from 'react'
 import { Link } from 'react-router'
 
 import type { Shape } from '@/account/shapes'
 import { ShapeArt } from '@/components/ShapeArt'
+import { decimalsOf } from '@/money/decimals'
 import { BlockAmount } from '@/money/BlockAmount'
-import { art, block, ownSize, pressed } from './blocks'
+import { formatBalance } from '@/money/money'
+import { art, block, groupBlock, ownSize, pressed } from './blocks'
+import { useCounted } from './useCounted'
 
 type OwnBlockProps = {
+  groupId: string
   /** Above 0 when the person is owed, below 0 when they owe. */
   total: number
   currency: string
@@ -17,12 +22,20 @@ type OwnBlockProps = {
 
 /** Where the person stands in all. */
 export function OwnBlock({
+  groupId,
   total,
   currency,
   beside = [],
   shape,
   to,
 }: OwnBlockProps) {
+  const amount = Math.abs(total)
+  const isWhole = !formatBalance(amount, currency, beside).includes('.')
+  const counted = useCounted(
+    groupId,
+    total,
+    isWhole ? 10 ** (decimalsOf(currency) ?? 0) : 1,
+  )
   const content = (
     <>
       {shape && (
@@ -36,7 +49,8 @@ export function OwnBlock({
       </span>{' '}
       <span className="relative">
         <BlockAmount
-          minorUnits={Math.abs(total)}
+          minorUnits={amount}
+          shown={counted}
           currency={currency}
           beside={beside}
           size="own"
@@ -46,13 +60,18 @@ export function OwnBlock({
   )
   const look = `${block} ${ownSize} max-md:pl-5 md:pl-10`
   // Nothing to look into, so nothing to press.
-  if (total === 0) return <div className={`${look} bg-settled`}>{content}</div>
   return (
-    <Link
-      to={to}
-      className={`${look} ${pressed} ${total > 0 ? 'block-you' : 'block-other'}`}
-    >
-      {content}
-    </Link>
+    <ViewTransition {...groupBlock(groupId)}>
+      {total === 0 ? (
+        <div className={`${look} bg-settled`}>{content}</div>
+      ) : (
+        <Link
+          to={to}
+          className={`${look} ${pressed} ${total > 0 ? 'block-you' : 'block-other'}`}
+        >
+          {content}
+        </Link>
+      )}
+    </ViewTransition>
   )
 }

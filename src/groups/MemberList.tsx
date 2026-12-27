@@ -3,12 +3,13 @@ import { ChevronDownIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
 import type { components } from '@/api/schema'
+import { useTell } from '@/app/messages'
 import { netBalances } from '@/balances/standing'
 import { useAllPayments, useBalances } from '@/balances/useBalances'
 import { usePeople } from '@/balances/usePeople'
-import { useTell } from '@/app/messages'
 import { Section } from '@/components/Section'
 import { ShowMore } from '@/components/ShowMore'
+import { Slides } from '@/components/Slides'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -128,22 +129,24 @@ export function MemberList({ group }: { group: Group }) {
             // Unknown isn't the same as square.
             balance: net && (net.get(userId) ?? 0),
           }
-          return isAdmin && canChange && userId !== you ? (
-            <ManagedRow
-              key={userId}
-              {...row}
-              isOpen={open === userId}
-              onToggle={() => setOpen(open === userId ? undefined : userId)}
-              onChanged={tell}
-            />
-          ) : (
-            <li
-              key={userId}
-              className="flex min-h-19 items-center gap-x-4 gap-y-1.5 border-t py-2.5 max-md:data-long:flex-wrap"
-              data-long={isLong(row) || undefined}
-            >
-              <MemberFacts {...row} />
-            </li>
+          return (
+            <Slides key={userId}>
+              {isAdmin && canChange && userId !== you ? (
+                <ManagedRow
+                  {...row}
+                  isOpen={open === userId}
+                  onToggle={() => setOpen(open === userId ? undefined : userId)}
+                  onChanged={tell}
+                />
+              ) : (
+                <li
+                  className="flex min-h-19 items-center gap-x-4 gap-y-1.5 border-t py-2.5 max-md:data-long:flex-wrap"
+                  data-long={isLong(row) || undefined}
+                >
+                  <MemberFacts {...row} />
+                </li>
+              )}
+            </Slides>
           )
         })}
       </ul>
