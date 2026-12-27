@@ -1,4 +1,4 @@
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 
 import type { components } from '@/api/schema'
 import { usePageTitle } from '@/app/usePageTitle'
@@ -6,16 +6,18 @@ import { usePlace } from '@/app/place'
 import { ErrorState } from '@/components/ErrorState'
 import { PageTitle } from '@/components/PageTitle'
 import { Avatar } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
+import { GroupTabs } from './GroupTabs'
 import { useGroup } from './useGroup'
 import { useMembers } from './useMembers'
 
 const currencyNames = new Intl.DisplayNames('en', { type: 'currency' })
 
 /**
- * Around every page of a group. Its tabs also get the group's name on top, which
- * needn't wait for the currencies.
+ * Around every page of a group. Its tabs also get the group's name and the tabs on top,
+ * which needn't wait for the currencies.
  */
 export function GroupLayout() {
   const { id = '' } = useParams()
@@ -36,6 +38,7 @@ export function GroupLayout() {
     // On a phone, "Add expense" covers the bottom of the page.
     <div className={canChange ? 'max-md:pb-20' : undefined}>
       <GroupTitle id={id} />
+      <GroupTabs id={id} name={group.data?.name ?? 'Group'} />
       {group.data?.status === 'ARCHIVED' && (
         <Notice>
           This group is archived, so it’s read only. Nothing can be added or
@@ -48,7 +51,10 @@ export function GroupLayout() {
 }
 
 function GroupTitle({ id }: { id: string }) {
-  const { data: group } = useGroup(id).group
+  const {
+    group: { data: group },
+    canChange,
+  } = useGroup(id)
   const { title } = usePlace()
   usePageTitle(`${title}, ${group?.name ?? 'Group'}`)
 
@@ -67,7 +73,21 @@ function GroupTitle({ id }: { id: string }) {
   const members = group.activeMembers.length
   return (
     <PageTitle
-      actions={<MemberShapes group={group} />}
+      actions={
+        <div className="flex items-center gap-5">
+          <MemberShapes group={group} />
+          {canChange && (
+            <Button
+              asChild
+              // On a phone it stays within reach of the thumb, on the tabs
+              // where it's the likely next thing.
+              className={`max-md:fixed max-md:right-5 max-md:bottom-5 max-md:z-5 max-md:ring-4 max-md:ring-background ${title === 'Expenses' || title === 'Balances' ? '' : 'max-md:hidden'}`}
+            >
+              <Link to={`/groups/${id}/expenses/new`}>Add expense</Link>
+            </Button>
+          )}
+        </div>
+      }
       detail={
         <>
           {members} {members === 1 ? 'member' : 'members'}, in{' '}

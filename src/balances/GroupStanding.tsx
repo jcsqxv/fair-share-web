@@ -290,7 +290,7 @@ function Claims({ groupId, claims }: ClaimsProps) {
             Review payment
           </Link>
         ) : (
-          <Link to={`/groups/${groupId}/settlements`}>
+          <Link to={`/groups/${groupId}/balances`}>
             Review {claims.length} payments
           </Link>
         )}

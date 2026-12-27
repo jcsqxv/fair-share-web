@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it } from 'vitest'
 
@@ -35,15 +35,12 @@ it('shows the group and every tab to an admin', async () => {
   expect(await tabNames()).toEqual([
     'Expenses',
     'Balances',
-    'Settlements',
-    'Recurring',
-    'Members',
-    'Activity',
+    'People',
     'Settings',
   ])
 })
 
-it('hides the admin tabs from other members', async () => {
+it('shows the same tabs to other members', async () => {
   answer({
     activeMembers: group.activeMembers.map((member) => ({
       ...member,
@@ -54,9 +51,8 @@ it('hides the admin tabs from other members', async () => {
   expect(await tabNames()).toEqual([
     'Expenses',
     'Balances',
-    'Settlements',
-    'Recurring',
-    'Members',
+    'People',
+    'Settings',
   ])
 })
 
@@ -70,6 +66,34 @@ it('marks only the open tab', async () => {
   expect(screen.getByRole('link', { current: 'page' })).toHaveTextContent(
     'Balances',
   )
+})
+
+it.each([
+  ['settlements', 'balances', 'Balances'],
+  ['recurring-expenses', '', 'Expenses'],
+  ['members', 'people', 'People'],
+  // Emails point at this one.
+  ['join-requests', 'people', 'People'],
+])('still opens the old address %s', async (old, path, tab) => {
+  answer()
+  const router = await openApp(`${home}/${old}`)
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe(
+      path ? `${home}/${path}` : home,
+    ),
+  )
+  const tabs = await screen.findByRole('navigation', { name: 'Flat 4B' })
+  expect(within(tabs).getByRole('link', { current: 'page' })).toHaveTextContent(
+    tab,
+  )
+})
+
+it('has tabs only on the tabs themselves', async () => {
+  answer()
+  await openApp(`${home}/expenses/1`)
+  await screen.findByRole('heading', { name: 'Groceries' })
+  expect(screen.queryByRole('navigation', { name: 'Flat 4B' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Add expense' })).toBeNull()
 })
 
 it('offers adding an expense, but not in an archived group', async () => {

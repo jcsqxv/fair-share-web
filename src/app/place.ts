@@ -7,20 +7,18 @@ export type Place = {
   up?: string
   /** Something to finish or cancel, which gets the dark bar. */
   task?: boolean
-  /** The path of the group tab this page is, or belongs to. */
-  tab?: string
+  /** One of a group's tabs, rather than a page inside. */
+  isTab?: boolean
 }
 
 /** The open page's place, with the address of the page above it filled in. */
 export function usePlace() {
-  const { handle, params = {}, pathname = '' } = useMatches().at(-1) ?? {}
+  const { handle, params = {} } = useMatches().at(-1) ?? {}
   const place = (handle ?? { title: '' }) as Place
-  const tab = place.tab && generatePath(place.tab, params)
   return {
     ...place,
     up: place.up && generatePath(place.up, params),
-    tab,
-    isTab: tab === pathname.replace(/\/$/, ''),
+    isTab: place.isTab ?? false,
     groupId: params.id,
     expenseId: params.expenseId,
   }

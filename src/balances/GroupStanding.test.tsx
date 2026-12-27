@@ -148,7 +148,7 @@ it('puts several payments in one line', async () => {
   const review = await within(region).findByRole('link', {
     name: 'Review 2 payments',
   })
-  expect(review).toHaveAttribute('href', `${home}/settlements`)
+  expect(review).toHaveAttribute('href', `${home}/balances`)
   expect(region).toHaveTextContent(
     'Kofi Mensah and Esi Boateng say they’ve paid',
   )

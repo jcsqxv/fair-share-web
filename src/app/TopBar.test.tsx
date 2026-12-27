@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 
@@ -35,18 +35,15 @@ it.each([
   [
     `${home}/settlements/1`,
     'Your groups/Flat 4B/Settlement',
-    `${home}/settlements`,
+    `${home}/balances`,
   ],
   [
     `${home}/recurring-expenses/1`,
     'Your groups/Flat 4B/Recurring expense',
-    `${home}/recurring-expenses`,
+    home,
   ],
-  [
-    `${home}/join-requests`,
-    'Your groups/Flat 4B/Join requests',
-    `${home}/members`,
-  ],
+  [`${home}/people`, 'Your groups/Flat 4B', '/'],
+  [`${home}/activity`, 'Your groups/Flat 4B/Activity', `${home}/settings`],
   ['/account', 'Your groups/Account', '/'],
   ['/notifications', 'Your groups/Notifications', '/'],
 ])('says where %s is, and goes up one from it', async (path, text, up) => {
@@ -57,38 +54,9 @@ it.each([
 
 it('names the page the arrow leads to', async () => {
   const router = await openApp(`${home}/settlements/1`)
-  await waitFor(() =>
-    expect(arrow()).toHaveAccessibleName('Back to Settlements'),
-  )
+  await waitFor(() => expect(arrow()).toHaveAccessibleName('Back to Balances'))
   await router.navigate(`${home}/expenses/1`)
   await waitFor(() => expect(arrow()).toHaveAccessibleName('Back to Flat 4B'))
-})
-
-it('keeps the tab marked on a page inside it', async () => {
-  await openApp(`${home}/settlements/1`)
-  const tabs = await screen.findByRole('navigation', { name: 'Flat 4B' })
-  expect(
-    within(tabs)
-      .getAllByRole('link')
-      .filter((link) => link.hasAttribute('aria-current'))
-      .map((link) => link.textContent),
-  ).toEqual(['Settlements'])
-})
-
-it('brings a tab off the edge of a phone into view', async () => {
-  const shown: unknown[] = []
-  const scroll = vi
-    .spyOn(Element.prototype, 'scrollIntoView')
-    .mockImplementation(function (this: Element) {
-      shown.push(this.textContent)
-    })
-  await openApp(`${home}/settings`)
-  await waitFor(() => expect(shown).toContain('Settings'))
-
-  shown.length = 0
-  screen.getByRole('link', { name: 'Members' }).focus()
-  expect(shown).toEqual(['Members'])
-  scroll.mockRestore()
 })
 
 it('has no tabs for a group the person is not in', async () => {
@@ -105,11 +73,7 @@ it.each([
   [`${home}/expenses/new`, 'Flat 4B/Add an expense', home],
   [`${home}/expenses/1/edit`, 'Groceries/Edit expense', `${home}/expenses/1`],
   [`${home}/settle`, 'Flat 4B/Settle up', `${home}/balances`],
-  [
-    `${home}/recurring-expenses/new`,
-    'Flat 4B/New recurring expense',
-    `${home}/recurring-expenses`,
-  ],
+  [`${home}/recurring-expenses/new`, 'Flat 4B/New recurring expense', home],
   [
     `${home}/recurring-expenses/1/edit`,
     'Flat 4B/Edit recurring expense',

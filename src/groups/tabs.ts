@@ -1,11 +1,8 @@
 export const tabs = [
   { path: '', label: 'Expenses' },
   { path: '/balances', label: 'Balances' },
-  { path: '/settlements', label: 'Settlements' },
-  { path: '/recurring-expenses', label: 'Recurring' },
-  { path: '/members', label: 'Members' },
-  { path: '/activity', label: 'Activity', adminOnly: true },
-  { path: '/settings', label: 'Settings', adminOnly: true },
+  { path: '/people', label: 'People' },
+  { path: '/settings', label: 'Settings' },
 ]
 
 /** The tab at an address, or the page before a deeper one, in words. */

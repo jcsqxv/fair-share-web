@@ -9,7 +9,6 @@ import { Logo } from '@/components/Logo'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { useExpense } from '@/expenses/useExpense'
-import { GroupTabs } from '@/groups/GroupTabs'
 import { tabLabel } from '@/groups/tabs'
 import { useGroup } from '@/groups/useGroup'
 import { usePlace } from './place'
@@ -45,7 +44,6 @@ function GroupTopBar({ place: here, id }: { id: string } & BarProps) {
   return (
     <header className="sticky top-0 z-10 border-b bg-background">
       <MainBar place={place} group={crumb} />
-      {!isUnavailable && <GroupTabs id={id} place={place} />}
     </header>
   )
 }
