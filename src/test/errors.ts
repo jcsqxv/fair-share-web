@@ -92,6 +92,12 @@ export const errors = {
       'You already have a pending settlement with Kofi Mensah in this group. Wait for it to be confirmed or cancel it.',
     details: [],
   },
+  alreadyAnswered: {
+    status: 400,
+    code: 'INVALID_STATE_TRANSITION',
+    message: 'This settlement is confirmed, so it is no longer pending.',
+    details: [],
+  },
   alreadyDecided: {
     status: 400,
     code: 'INVALID_STATE_TRANSITION',

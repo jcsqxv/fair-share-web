@@ -10,6 +10,8 @@ type ConfirmDialogProps = {
   description: ReactNode
   /** What confirming does, such as "Delete expense". */
   confirmLabel: string
+  /** For when "Cancel" could mean either button. */
+  dismissLabel?: string
   destructive?: boolean
   onConfirm: () => void
 }
@@ -19,6 +21,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  dismissLabel = 'Cancel',
   destructive = false,
   onConfirm,
 }: ConfirmDialogProps) {
@@ -36,7 +39,7 @@ export function ConfirmDialog({
           </AlertDialog.Description>
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <AlertDialog.Cancel asChild>
-              <Button variant="outline">Cancel</Button>
+              <Button variant="outline">{dismissLabel}</Button>
             </AlertDialog.Cancel>
             <AlertDialog.Action asChild>
               <Button

@@ -13,6 +13,7 @@ import { NewGroupPage } from '@/groups/NewGroupPage'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
 import { NotFound } from '@/pages/NotFound'
 import { Placeholder, TabPlaceholder } from '@/pages/Placeholder'
+import { PaymentPage } from '@/settlements/PaymentPage'
 import { PayPage } from '@/settlements/PayPage'
 import { PayTitle } from '@/settlements/PayTitle'
 import { Layout } from './Layout'
@@ -90,9 +91,11 @@ export const routes: RouteObject[] = [
                 element: <ExpensePage />,
                 handle: { title: 'Expense', up: group },
               },
-              page(`${group}/settlements/:settlementId`, 'Settlement', {
-                up: `${group}/balances`,
-              }),
+              {
+                path: `${group}/settlements/:settlementId`,
+                element: <PaymentPage />,
+                handle: { title: 'Payment', up: `${group}/balances` },
+              },
               page(
                 `${group}/recurring-expenses/:recurringId`,
                 'Recurring expense',

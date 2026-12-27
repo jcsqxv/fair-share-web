@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
+import { paymentKey, reload } from './usePayment'
 
 type Schemas = components['schemas']
 
@@ -38,14 +39,10 @@ export function usePay(
       return unwrap(api.POST(url, { params, body, bodySerializer: () => form }))
     },
     // After a failure too, as the payment may have been recorded.
-    onSettled: () => {
-      for (const part of ['settlements', 'balances']) {
-        void queryClient.invalidateQueries({
-          queryKey: ['groups', groupId, part],
-        })
-      }
-      void queryClient.invalidateQueries({ queryKey: ['groups', 'list'] })
+    onSettled: () => reload(queryClient, groupId),
+    onSuccess: (payment) => {
+      queryClient.setQueryData(paymentKey(groupId, payment.id), payment)
+      onPaid(payment)
     },
-    onSuccess: onPaid,
   })
 }

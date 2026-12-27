@@ -5,6 +5,7 @@ import {
   group,
   groceries,
   pageOf,
+  settlement,
   yaw,
 } from './data'
 import { mockGet } from './mockApi'
@@ -16,6 +17,7 @@ export function mockGroup() {
   mockGet('/api/v1/groups/{groupId}/balances', balancesOf([]))
   mockGet('/api/v1/groups/{groupId}/balances/totals', flatTotals)
   mockGet('/api/v1/groups/{groupId}/settlements', pageOf([]))
+  mockGet('/api/v1/groups/{groupId}/settlements/{settlementId}', settlement)
   mockGet('/api/v1/groups/{groupId}/expenses', pageOf([]))
   mockGet('/api/v1/groups/{groupId}/expenses/{expenseId}', groceries)
   mockGet('/api/v1/groups/{groupId}/expenses/categories', [])
