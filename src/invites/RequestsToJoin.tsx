@@ -17,10 +17,17 @@ import {
   type JoinRequest,
 } from './useRequestsToJoin'
 
+type RequestsToJoinProps = {
+  groupId: string
+  /** Shows one request, or that it no longer waits. */
+  only?: string
+}
+
 /** The people waiting to be let into a group, for its admins. */
-export function RequestsToJoin({ groupId }: { groupId: string }) {
-  const { canChange } = useGroup(groupId)
+export function RequestsToJoin({ groupId, only }: RequestsToJoinProps) {
+  const { group, isAdmin, canChange } = useGroup(groupId)
   const requests = useRequestsToJoin(groupId)
+  const waiting = requests.data?.filter(({ id }) => !only || id === only)
   const [report, tell] = useOutcome()
   const answer = useAnswerRequest(groupId, ({ request, letIn }) =>
     tell(
@@ -29,9 +36,15 @@ export function RequestsToJoin({ groupId }: { groupId: string }) {
       { takesFocus: true },
     ),
   )
+  if (only && group.data && !isAdmin) {
+    return <p>Only the group’s admins can answer this.</p>
+  }
   return (
     <>
       <Outcome report={report} />
+      {only && waiting?.length === 0 && !report.text && !answer.error && (
+        <p>This request was already answered or withdrawn.</p>
+      )}
       {requests.isLoadingError && (
         <Notice
           role="alert"
@@ -52,7 +65,7 @@ export function RequestsToJoin({ groupId }: { groupId: string }) {
         </Notice>
       )}
       <ul className="mb-7 grid gap-1 empty:hidden">
-        {requests.data?.map((request) => (
+        {waiting?.map((request) => (
           <RequestBlock
             key={request.id}
             request={request}

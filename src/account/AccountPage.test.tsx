@@ -66,6 +66,8 @@ it('counts as one page to go back from on a computer', async () => {
   const nav = await list()
   await userEvent.click(nav.getByRole('link', { name: /^Colours/ }))
   await screen.findByRole('heading', { name: 'Colours' })
+  // So the keyboard goes on from there.
+  expect(nav.getByRole('link', { name: /^Colours/ })).toHaveFocus()
   await userEvent.click(nav.getByRole('link', { name: /^Emails/ }))
   await screen.findByRole('heading', { name: 'Emails' })
   const [back] = screen.getAllByRole('link', { name: 'Back to Home' })

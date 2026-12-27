@@ -82,6 +82,11 @@ export function dayInText(instant: string): string {
   return onDate(toDateText(new Date(instant)))
 }
 
+/** The day of a moment, in a list: "Yesterday", or "yesterday" after a group. */
+export function dayInList(instant: string, isFirst: boolean): string {
+  return isFirst ? nameDay(instant) : dateInText(toDateText(new Date(instant)))
+}
+
 /** A moment inside a sentence: "today at 20:00" or "on 2 January at 09:15". */
 export function momentInText(instant: string): string {
   return `${dayInText(instant)} at ${timeOf(instant)}`
