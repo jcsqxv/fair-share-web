@@ -282,6 +282,7 @@ const summary = (
   yourBalance: 0,
   createdAt: '2026-01-01T09:00:00Z',
   lastActivityAt: '2026-12-21T09:00:00Z',
+  createdBy: { id: account.id, displayName: account.displayName },
   ...changes,
 })
 

@@ -68,6 +68,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/to-do": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What is waiting for the caller across their active groups, newest first: payments to check, disputed payments to send again, and requests to join. At most the newest 100. Something answered is gone on the next request. */
+        get: operations["getToDo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/currencies/supported": {
         parameters: {
             query?: never;
@@ -107,6 +124,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description The caller's groups. Paged with `page` and `size` (default 20, at most 100). `sort` by `lastActivityAt` or `name`; without it, most recent activity comes first. */
         get: operations["getGroups"];
         put?: never;
         post: operations["createGroup"];
@@ -188,6 +206,23 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getBalances"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}/balances/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description How each member's balance came about: what they paid, their share, and what was paid back. For any active member of the group. */
+        get: operations["getTotals"];
         put?: never;
         post?: never;
         delete?: never;
@@ -749,6 +784,13 @@ export interface components {
              */
             totalOwing: number;
         };
+        BalanceTotalsDTO: {
+            currency: string;
+            /** Format: uuid */
+            groupId: string;
+            /** @description Every active member, and anyone who left or was removed if one of their figures isn't zero. Active members come first, then by the date they joined. */
+            members: components["schemas"]["MemberTotalsDTO"][];
+        };
         BilateralBalanceDTO: {
             /**
              * Format: int64
@@ -1010,6 +1052,7 @@ export interface components {
             activeMembers: number;
             /** Format: date-time */
             createdAt: string;
+            createdBy: components["schemas"]["UserSummaryDTO"];
             currency: string;
             description?: string | null;
             /** Format: uuid */
@@ -1057,6 +1100,39 @@ export interface components {
         MarkAllReadDTO: {
             /** Format: int32 */
             updated: number;
+        };
+        MemberTotalsDTO: {
+            avatarUrl?: string | null;
+            /**
+             * Format: int64
+             * @description Positive: they are owed this much. Negative: they owe it. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            balance: number;
+            displayName: string;
+            /**
+             * Format: int64
+             * @description What they paid towards expenses. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            paid: number;
+            /**
+             * Format: int64
+             * @description What others paid back to them, in confirmed settlements. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            received: number;
+            /**
+             * Format: int64
+             * @description What they paid back to others, in confirmed settlements. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            sent: number;
+            /**
+             * Format: int64
+             * @description Their part of the expenses. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            share: number;
+            /** @enum {string} */
+            status: "ACTIVE" | "INVITED" | "LEFT" | "REMOVED";
+            /** Format: uuid */
+            userId: string;
         };
         NotificationDTO: {
             body?: string | null;
@@ -1248,6 +1324,34 @@ export interface components {
             recipientDisplayName: string;
             /** Format: uuid */
             recipientUserId: string;
+        };
+        ToDoDTO: {
+            /**
+             * Format: int64
+             * @description The payment, or null for a join request. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            amount?: number | null;
+            /** @description The group's currency, or null for a join request. */
+            currency?: string | null;
+            /** Format: uuid */
+            groupId: string;
+            groupName: string;
+            /**
+             * Format: date-time
+             * @description When the payment was recorded or disputed, or when the person asked to join.
+             */
+            happenedAt: string;
+            person: components["schemas"]["UserSummaryDTO"];
+            /**
+             * Format: uuid
+             * @description The settlement's id, or the join request's.
+             */
+            resourceId: string;
+            /**
+             * @description `SETTLEMENT_TO_CONFIRM`: `person` says they paid the caller, who confirms or disputes it. `SETTLEMENT_DISPUTED`: `person` says the caller's payment didn't arrive, and the caller can still pay them. `JOIN_REQUEST`: `person` asks to join a group the caller is an admin of.
+             * @enum {string}
+             */
+            type: "SETTLEMENT_TO_CONFIRM" | "SETTLEMENT_DISPUTED" | "JOIN_REQUEST";
         };
         UnreadCountDTO: {
             /** Format: int64 */
@@ -1766,6 +1870,71 @@ export interface operations {
             };
         };
     };
+    getToDo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToDoDTO"][];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getSupportedCurrencies: {
         parameters: {
             query?: never;
@@ -1883,6 +2052,11 @@ export interface operations {
     getGroups: {
         parameters: {
             query?: {
+                /** @description Any part of the group's name, its description or the name of another active member, in any case. Empty means no search. */
+                q?: string;
+                /** @description How the caller stands in the group. Repeat it for groups that match any of the values. */
+                balance?: ("OWED" | "OWING" | "SQUARE")[];
+                status?: "ACTIVE" | "ARCHIVED";
                 /** @description Zero-based page index (0..N) */
                 page?: number;
                 /** @description The size of the page to be returned */
@@ -2395,6 +2569,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BalanceSummaryDTO"];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getTotals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceTotalsDTO"];
                 };
             };
             /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
