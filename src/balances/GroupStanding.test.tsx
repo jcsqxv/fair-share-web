@@ -207,13 +207,3 @@ it('offers another try when the balances cannot be loaded', async () => {
     'Couldn’t load the balances',
   )
 })
-
-it('names the members’ shapes for screen readers', async () => {
-  await openApp(home)
-  const list = await screen.findByRole('list', { name: 'Members' })
-  expect(
-    within(list)
-      .getAllByRole('listitem')
-      .map((item) => item.textContent),
-  ).toEqual(['Ama Owusu', 'Kofi Mensah', 'Esi Boateng'])
-})

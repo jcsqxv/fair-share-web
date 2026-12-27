@@ -1,17 +1,14 @@
 import { Link, useParams } from 'react-router'
 
-import type { components } from '@/api/schema'
 import { usePageTitle } from '@/app/usePageTitle'
 import { usePlace } from '@/app/place'
 import { ErrorState } from '@/components/ErrorState'
 import { PageTitle } from '@/components/PageTitle'
-import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
 import { GroupTabs } from './GroupTabs'
 import { useGroup } from './useGroup'
-import { useMembers } from './useMembers'
 
 const currencyNames = new Intl.DisplayNames('en', { type: 'currency' })
 
@@ -74,19 +71,16 @@ function GroupTitle({ id }: { id: string }) {
   return (
     <PageTitle
       actions={
-        <div className="flex items-center gap-5 max-md:contents">
-          <MemberShapes group={group} />
-          {canChange && (
-            <Button
-              asChild
-              // On a phone it stays within reach of the thumb, on the tabs
-              // where it's the likely next thing.
-              className={`max-md:fixed max-md:right-5 max-md:bottom-5 max-md:z-5 max-md:ring-4 max-md:ring-background ${title === 'Expenses' || title === 'Balances' ? '' : 'max-md:hidden'}`}
-            >
-              <Link to={`/groups/${id}/expenses/new`}>Add expense</Link>
-            </Button>
-          )}
-        </div>
+        canChange && (
+          <Button
+            asChild
+            // On a phone it stays within reach of the thumb, on the tabs
+            // where it's the likely next thing.
+            className={`max-md:fixed max-md:right-5 max-md:bottom-5 max-md:z-5 max-md:ring-4 max-md:ring-background ${title === 'Expenses' || title === 'Balances' ? '' : 'max-md:hidden'}`}
+          >
+            <Link to={`/groups/${id}/expenses/new`}>Add expense</Link>
+          </Button>
+        )
       }
       detail={
         <>
@@ -97,38 +91,5 @@ function GroupTitle({ id }: { id: string }) {
     >
       {group.name}
     </PageTitle>
-  )
-}
-
-const MOST_SHAPES = 5
-
-function MemberShapes({
-  group,
-}: {
-  group: components['schemas']['GroupDetailDTO']
-}) {
-  const { shapes } = useMembers(group.id)
-  const others = group.activeMembers.length - MOST_SHAPES
-  return (
-    <ul aria-label="Members" className="flex gap-1 max-md:hidden">
-      {group.activeMembers
-        .slice(0, MOST_SHAPES)
-        .map(({ userId, displayName }) => (
-          <li key={userId} title={displayName}>
-            <Avatar
-              shape={shapes.get(userId)}
-              tone="quiet"
-              className="size-12"
-            />
-            <span className="sr-only">{displayName}</span>
-          </li>
-        ))}
-      {others > 0 && (
-        <li className="flex size-12 items-center justify-center bg-muted font-medium">
-          +{others}
-          <span className="sr-only">&nbsp;more</span>
-        </li>
-      )}
-    </ul>
   )
 }
