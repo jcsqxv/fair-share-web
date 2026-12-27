@@ -73,6 +73,10 @@ export function memberBalances(
 export const claimsOn = (payments: readonly Settlement[], userId: string) =>
   payments.filter(({ recipient }) => recipient.id === userId)
 
+/** The payments a person made. */
+export const sentBy = (payments: readonly Settlement[], userId: string) =>
+  payments.filter(({ payer }) => payer.id === userId)
+
 /** A payment of the plan with what was recorded for it, or only the latter. */
 export type PlannedPayment = {
   payerId: string
