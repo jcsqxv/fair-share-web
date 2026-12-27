@@ -3,6 +3,7 @@ import { Outlet, ScrollRestoration, useLocation } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
 import { describeError } from '@/api/describeError'
+import { Tips } from '@/components/Tips'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { MessageProvider } from './MessageProvider'
@@ -31,6 +32,7 @@ export function Layout() {
     <VisitedProvider>
       <div className="flex min-h-svh flex-col">
         <ScrollRestoration />
+        <Tips />
         <TopBar />
         <MessageProvider page={main}>
           {(message) => (

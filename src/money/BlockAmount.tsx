@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 
 import { decimalsOf } from './decimals'
+import { describeCurrency } from './describeCurrency'
 import { formatAmount, formatBalance, formatMoney } from './money'
 import { widthOf } from './widthOf'
 
@@ -81,6 +82,7 @@ export function BlockAmount({
         className={`block leading-[0.86] font-black tracking-[-0.03em] whitespace-nowrap ${sizes[size]}`}
       >
         <span
+          data-tip={describeCurrency(currency).name}
           className={
             hideCurrency
               ? 'sr-only'

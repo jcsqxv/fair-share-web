@@ -61,6 +61,7 @@ export function PhotosField({
                 variant="link"
                 className="px-3"
                 aria-label={`Remove ${photo.name}`}
+                data-tip="Remove"
                 onClick={() => {
                   setRefusals([])
                   onPhotosChange(photos.filter((_, at) => at !== index))

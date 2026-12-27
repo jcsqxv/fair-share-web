@@ -287,7 +287,10 @@ function NotificationRow({
           </span>
         </span>{' '}
         {!read && (
-          <span className="size-3 shrink-0 rounded-full bg-you-icon">
+          <span
+            data-tip="Unread"
+            className="size-3 shrink-0 rounded-full bg-you-icon"
+          >
             <span className="sr-only">Unread</span>
           </span>
         )}

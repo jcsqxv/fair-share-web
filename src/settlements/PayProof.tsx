@@ -82,6 +82,7 @@ export function PayProof({
             variant="link"
             className="px-3"
             aria-label={`Remove ${photo.name}`}
+            data-tip="Remove"
             onClick={() => {
               setRefused('')
               onPhotoChange(undefined)

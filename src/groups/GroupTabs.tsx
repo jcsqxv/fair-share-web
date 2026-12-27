@@ -60,6 +60,7 @@ function Count({ count, meaning }: { count: number; meaning: string }) {
     <>
       <span
         aria-hidden="true"
+        data-tip={`${count} ${meaning}`}
         className="h-5 min-w-5 bg-waiting-icon px-1 text-center text-[0.8125rem] leading-5 font-medium text-on-icon"
       >
         {count}

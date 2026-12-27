@@ -81,7 +81,11 @@ export function PhotoView({
                 </Dialog.Title>
                 {nameMoment(photo.addedAt)}
               </div>
-              <Dialog.Close className={iconButton} aria-label="Close">
+              <Dialog.Close
+                className={iconButton}
+                aria-label="Close"
+                data-tip="Close"
+              >
                 <XIcon aria-hidden="true" />
               </Dialog.Close>
             </div>
@@ -151,6 +155,7 @@ function Step({ label, isLast, onClick, children }: StepProps) {
     <button
       type="button"
       aria-label={label}
+      data-tip={label}
       aria-disabled={isLast || undefined}
       onClick={onClick}
       className={iconButton}
