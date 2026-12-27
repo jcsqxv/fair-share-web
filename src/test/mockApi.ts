@@ -20,6 +20,9 @@ type PostBody<Path extends keyof paths> = paths[Path] extends {
     : never
   : never
 
+/** A request as it arrived. */
+type Sent = { path: string; body: unknown; key: string | null }
+
 type PostPath = {
   [Path in keyof paths]: [PostBody<Path>] extends [never] ? never : Path
 }[keyof paths]
@@ -62,14 +65,15 @@ export function mockGetError(path: GetPath, error: MockError) {
 export function mockPost<Path extends PostPath>(
   path: Path,
   answer: NoInfer<PostBody<Path>> | MockError | 'no connection',
-): { path: string; body: unknown }[] {
-  const sent: { path: string; body: unknown }[] = []
+): Sent[] {
+  const sent: Sent[] = []
   server.use(
     http.post(address(path), async ({ request }) => {
       const text = await request.text()
       sent.push({
         path: new URL(request.url).pathname,
         body: text ? JSON.parse(text) : undefined,
+        key: request.headers.get('Idempotency-Key'),
       })
       if (answer === 'no connection') return HttpResponse.error()
       return isError(answer)

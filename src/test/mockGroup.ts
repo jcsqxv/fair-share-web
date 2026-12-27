@@ -1,4 +1,4 @@
-import { balancesOf, group, pageOf, yaw } from './data'
+import { balancesOf, currencies, group, groceries, pageOf, yaw } from './data'
 import { mockGet } from './mockApi'
 
 /** Answers everything a group's first page asks for, with nothing in it yet. */
@@ -8,5 +8,8 @@ export function mockGroup() {
   mockGet('/api/v1/groups/{groupId}/balances', balancesOf([]))
   mockGet('/api/v1/groups/{groupId}/settlements', pageOf([]))
   mockGet('/api/v1/groups/{groupId}/expenses', pageOf([]))
+  // Before the categories, whose address would also match it.
+  mockGet('/api/v1/groups/{groupId}/expenses/{expenseId}', groceries)
   mockGet('/api/v1/groups/{groupId}/expenses/categories', [])
+  mockGet('/api/v1/currencies/supported', currencies)
 }

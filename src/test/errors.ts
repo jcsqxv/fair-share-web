@@ -58,6 +58,13 @@ export const errors = {
     message: 'Exchange rates are temporarily unavailable.',
     details: [],
   },
+  archived: {
+    status: 400,
+    code: 'ARCHIVED_GROUP',
+    message:
+      'Group with ID 11111111-1111-4111-8111-111111111111 is archived and cannot be modified',
+    details: [],
+  },
   exceedsBalance: {
     status: 400,
     code: 'SETTLEMENT_EXCEEDS_BALANCE',

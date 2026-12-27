@@ -35,7 +35,7 @@ describe('routes', () => {
     ['/join/abc', 'Join a group'],
     ['/groups/1', 'Flat 4B'],
     ['/groups/1/balances', 'Balances'],
-    ['/groups/1/expenses/2', 'Expense'],
+    ['/groups/1/expenses/2', 'Groceries'],
     ['/groups/1/settlements/2', 'Settlement'],
     ['/groups/1/recurring-expenses/2', 'Recurring expense'],
     ['/groups/1/join-requests', 'Join requests'],

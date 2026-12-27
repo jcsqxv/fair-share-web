@@ -216,6 +216,18 @@ export function expenseDetail(
   }
 }
 
+/** Paid for by `account`, and split between the three of them. */
+export const groceries = expenseDetail('Groceries', {
+  amount: 30000,
+  category: 'Food',
+  paid: [[ama, 30000]],
+  shares: [
+    [ama, 10000],
+    [esi, 10000],
+    [kofi, 10000],
+  ],
+})
+
 /** With none, two and three decimals, and two the browser gets wrong. */
 export const currencies: Schemas['Currency'][] = [
   { code: 'GHS', name: 'Ghanaian Cedi', endDate: '2026-12-25' },
