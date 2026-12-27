@@ -9,7 +9,7 @@ export function Select({ className, ...props }: ComponentProps<'select'>) {
       <select
         data-slot="select"
         className={cn(
-          'h-13.5 w-full min-w-0 appearance-none border-b-3 border-input bg-muted pr-11 pl-4 text-lg disabled:cursor-not-allowed disabled:border-transparent disabled:bg-disabled disabled:text-disabled-foreground',
+          'h-13.5 w-full min-w-0 appearance-none border-b-3 border-input bg-muted pr-11 pl-4 text-lg aria-invalid:field-problem disabled:cursor-not-allowed disabled:border-transparent disabled:bg-disabled disabled:text-disabled-foreground',
           className,
         )}
         {...props}

@@ -6,12 +6,16 @@ import { ShapeArt } from '@/components/ShapeArt'
 type AvatarProps = {
   /** Missing while the person is still loading. */
   shape: Shape | undefined
-  /** Violet for the signed-in person, teal for others, or grey for anyone. */
+  /** The signed-in person, someone else, or grey for anyone. */
   tone?: 'you' | 'other' | 'quiet'
   className?: string
 }
 
-const tones = { you: 'block-you', other: 'block-other', quiet: 'bg-muted' }
+const tones = {
+  you: 'bg-you-icon text-on-icon',
+  other: 'bg-other-icon text-on-icon',
+  quiet: 'bg-settled-icon text-ink',
+}
 
 /**
  * A person's shape. Hidden from screen readers, and shapes can repeat, so

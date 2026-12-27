@@ -11,18 +11,17 @@ export type Status =
   | Schemas['JoinRequestDTO']['status']
 
 const settled = 'bg-settled'
-const over = 'inset-ring-2 inset-ring-foreground'
 
 const looks: Record<Status, { label: string; className: string }> = {
   PENDING: { label: 'Pending', className: 'block-waiting' },
-  PAUSED: { label: 'Paused', className: 'block-waiting' },
+  PAUSED: { label: 'Paused', className: settled },
   DISPUTED: { label: 'Disputed', className: 'block-problem pl-5' },
   CONFIRMED: { label: 'Confirmed', className: settled },
   APPROVED: { label: 'Approved', className: settled },
   ACTIVE: { label: 'Active', className: settled },
-  REJECTED: { label: 'Rejected', className: over },
-  CANCELLED: { label: 'Cancelled', className: over },
-  ENDED: { label: 'Ended', className: over },
+  REJECTED: { label: 'Rejected', className: settled },
+  CANCELLED: { label: 'Cancelled', className: settled },
+  ENDED: { label: 'Ended', className: settled },
 }
 
 /** Always says the status in words, so colour is never the only signal. */

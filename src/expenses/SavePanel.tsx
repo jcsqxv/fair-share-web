@@ -26,17 +26,21 @@ export function SavePanel({
   saveLabel,
   isSaving,
 }: SavePanelProps) {
-  const { label, amount, note, told } = describeOutcome(draft, people, sums)
+  const { label, amount, note, told, owes } = describeOutcome(
+    draft,
+    people,
+    sums,
+  )
   const changes = !sums.problem && note
   return (
     <section
       aria-label="What saving does"
-      className="overflow-hidden max-md:contents md:sticky md:top-24 md:flex md:min-w-75 md:flex-1 md:flex-col md:block-you md:p-7"
+      className={`overflow-hidden max-md:contents md:sticky md:top-24 md:flex md:min-w-75 md:flex-1 md:flex-col md:p-7 ${owes ? 'md:block-other' : 'md:block-you'}`}
     >
       {shape && (
         <ShapeArt
           shape={shape}
-          className="absolute right-0 bottom-0 h-full max-w-full fill-you-shape max-md:hidden"
+          className={`absolute right-0 bottom-0 h-full max-w-full max-md:hidden ${owes ? 'fill-other-shape' : 'fill-you-shape'}`}
         />
       )}
       <p className="relative leading-snug md:order-2 md:mt-3.5 md:text-[1.0625rem] md:font-medium">

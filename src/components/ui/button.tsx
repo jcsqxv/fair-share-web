@@ -10,9 +10,8 @@ const buttonVariants = cva(
       variant: {
         /** The one main thing to do on the page. */
         default:
-          'bg-selected text-selected-foreground hover:opacity-88 active:opacity-75',
-        outline:
-          'border-2 border-foreground text-foreground hover:bg-hover active:bg-pressed',
+          'bg-primary text-primary-foreground hover:opacity-88 active:opacity-75',
+        outline: 'border-2 border-ink text-ink hover:bg-ink/9 active:bg-ink/18',
         /** Never filled, and never on a coloured block, where red is hard to read. */
         destructive:
           'border-2 border-destructive text-destructive hover:bg-destructive/9 active:bg-destructive/18',

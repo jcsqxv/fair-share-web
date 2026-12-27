@@ -148,11 +148,13 @@ function OwnBlock({ total, currency, beside, people, shape }: OwnBlockProps) {
   const owed = total > 0
   const who = people.length === 1 ? people[0]!.name : `${people.length} people`
   return (
-    <div className="relative flex min-h-59 min-w-0 grow basis-full flex-col justify-between gap-6 overflow-hidden block-you px-5 pt-4.5 pb-5 md:min-h-125 md:basis-0 md:px-10 md:pt-8 md:pb-8.5">
+    <div
+      className={`relative flex min-h-59 min-w-0 grow basis-full flex-col justify-between gap-6 overflow-hidden px-5 pt-4.5 pb-5 md:min-h-125 md:basis-0 md:px-10 md:pt-8 md:pb-8.5 ${owed ? 'block-you' : 'block-other'}`}
+    >
       {shape && (
         <ShapeArt
           shape={shape}
-          className="absolute right-0 bottom-0 h-full fill-you-shape"
+          className={`absolute right-0 bottom-0 h-full ${owed ? 'fill-you-shape' : 'fill-other-shape'}`}
         />
       )}
       <span className="relative text-xl font-bold md:text-[1.75rem]">

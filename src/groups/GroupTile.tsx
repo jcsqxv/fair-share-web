@@ -21,7 +21,7 @@ type GroupTileProps = {
   beside: readonly number[]
 }
 
-/** Violet when others owe the person, teal when the person owes others. */
+/** Coloured by whether the person is owed or owes. */
 export function GroupTile({ group, beside }: GroupTileProps) {
   const { yourBalance, currency } = group
   const active = `${members(group)}, active ${formatDay(group.lastActivityAt)}`

@@ -85,13 +85,13 @@ function PaymentBar({ payment, currency, people, shapes }: OnePaymentProps) {
   const payer = people.get(payment.payerId)
   const recipient = people.get(payment.recipientId)
   const [payerBlock, payerFill] = payer?.isYou
-    ? ['block-you', 'bg-you-shape']
+    ? ['block-you', 'bg-you-icon']
     : payment.recorded
-      ? ['block-waiting', 'bg-waiting-shape']
-      : ['block-other', 'bg-other-shape']
+      ? ['block-waiting', 'bg-waiting-icon']
+      : ['block-other', 'bg-other-icon']
   const [recipientBlock, recipientFill] = recipient?.isYou
-    ? ['block-you', 'bg-you-shape']
-    : ['block-other', 'bg-other-shape']
+    ? ['block-you', 'bg-you-icon']
+    : ['block-other', 'bg-other-icon']
   return (
     <div className="flex gap-1 text-[1.0625rem] leading-tight font-bold tracking-tight">
       <span className={`flex min-w-0 flex-2 ${payerBlock}`}>
@@ -130,7 +130,7 @@ function Mark({
 }) {
   return (
     <span
-      className={`flex min-h-12 w-10 shrink-0 items-center justify-center md:w-12 ${className}`}
+      className={`flex min-h-12 w-10 shrink-0 items-center justify-center text-on-icon md:w-12 ${className}`}
     >
       {shape && (
         <ShapeArt shape={shape} className="size-6 fill-current md:size-7.5" />

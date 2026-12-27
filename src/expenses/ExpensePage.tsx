@@ -184,10 +184,7 @@ function DeletedExpense({ expense, people }: DeletedExpenseProps) {
   }
   return (
     <div className="flex max-w-3xl flex-col gap-8 px-5 pb-10 md:px-10 md:pb-16">
-      <section
-        aria-labelledby="deleted"
-        className="border-3 border-dashed border-placeholder p-5"
-      >
+      <section aria-labelledby="deleted" className="bg-settled p-5">
         <h2 id="deleted" className="text-[2.125rem] leading-none font-black">
           Deleted
         </h2>

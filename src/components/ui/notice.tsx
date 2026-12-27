@@ -7,7 +7,7 @@ const noticeVariants = cva(
   {
     variants: {
       tone: {
-        info: 'bg-settled',
+        info: 'bg-muted',
         problem: 'block-problem',
       },
     },

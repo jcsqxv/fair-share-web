@@ -117,7 +117,7 @@ function TaskBar({ place, group }: BarProps) {
   // signing in it is Keycloak's, and an opened address may have none.
   const cameFromHere = useNavigationType() === 'PUSH'
   return (
-    <header className="sticky top-0 z-10 flex items-center gap-2 block-selected py-2 pr-5 pl-2.5 md:gap-5 md:px-10 md:py-2.5">
+    <header className="sticky top-0 z-10 flex items-center gap-2 block-ink py-2 pr-5 pl-2.5 md:gap-5 md:px-10 md:py-2.5">
       <Crumbs above={[group ?? home]} here={place.title} plain />
       <Link
         to={place.up ?? '/'}

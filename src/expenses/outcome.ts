@@ -7,6 +7,8 @@ export type Outcome = {
   amount: number
   note: string
   told: string
+  /** Whether the amount is something the person has to pay. */
+  owes: boolean
 }
 
 const MOST_NAMES = 3
@@ -24,6 +26,7 @@ export function describeOutcome(
       amount: Math.abs(problem.gap),
       note: problem.text,
       told: '',
+      owes: false,
     }
   }
 
@@ -61,6 +64,7 @@ export function describeOutcome(
           ? 'Everyone has paid for themselves, so balances don’t move. It’s saved as a record.'
           : 'What each person paid is exactly their share.',
       told,
+      owes: false,
     }
   }
   return {
@@ -77,5 +81,6 @@ export function describeOutcome(
         : ''
     }.`,
     told,
+    owes: yours < 0,
   }
 }

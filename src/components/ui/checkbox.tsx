@@ -20,7 +20,7 @@ export function Checkbox({
           type="checkbox"
           data-slot="checkbox"
           aria-describedby={description ? descriptionId : undefined}
-          className="size-5.5 shrink-0 accent-you"
+          className="size-5.5 shrink-0 accent-ink"
           {...props}
         />
         {label}

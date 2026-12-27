@@ -77,9 +77,7 @@ function Shares({ expense }: { expense: Expense }) {
   const { groupAmount, groupCurrency, yourGroupShare } = expense
   if (expense.deleted) {
     return (
-      <span
-        className={`${part} flex-1 font-semibold inset-ring-2 inset-ring-foreground`}
-      >
+      <span className={`${part} flex-1 bg-settled font-semibold`}>
         Deleted, doesn’t count
       </span>
     )

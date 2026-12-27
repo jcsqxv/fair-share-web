@@ -84,10 +84,10 @@ function BalanceBlock({
   const saysPaid = amount < 0 && paid > 0
   const [block, fill] =
     amount === 0
-      ? ['bg-settled', 'fill-muted']
-      : isYou
+      ? ['bg-settled', 'fill-settled-shape']
+      : isYou && amount > 0
         ? ['block-you', 'fill-you-shape']
-        : saysPaid
+        : !isYou && saysPaid
           ? ['block-waiting', 'fill-waiting-shape']
           : ['block-other', 'fill-other-shape']
   return (

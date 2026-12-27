@@ -23,6 +23,7 @@ it.each<[string, Partial<Draft>, object]>([
       amount: 20000,
       note: 'Kofi owes 100.00, Esi owes 100.00.',
       told: 'Kofi and Esi will be told.',
+      owes: false,
     },
   ],
   [
@@ -33,6 +34,7 @@ it.each<[string, Partial<Draft>, object]>([
       amount: 10000,
       note: 'Kofi is owed 200.00, Esi owes 100.00.',
       told: 'Kofi and Esi will be told.',
+      owes: true,
     },
   ],
   [
@@ -43,6 +45,7 @@ it.each<[string, Partial<Draft>, object]>([
       amount: 0,
       note: 'Kofi is owed 300.00, Esi owes 300.00.',
       told: 'Kofi and Esi will be told.',
+      owes: false,
     },
   ],
   [
@@ -53,6 +56,7 @@ it.each<[string, Partial<Draft>, object]>([
       amount: 0,
       note: 'Everyone has paid for themselves, so balances don’t move. It’s saved as a record.',
       told: 'Kofi and Esi will be told.',
+      owes: false,
     },
   ],
   [
@@ -63,6 +67,7 @@ it.each<[string, Partial<Draft>, object]>([
       amount: 30000,
       note: 'GHS\u00A0300.00 of the split is still missing.',
       told: '',
+      owes: false,
     },
   ],
 ])('says what saving does: %s', (_, changes, expected) => {
