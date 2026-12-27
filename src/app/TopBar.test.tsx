@@ -2,8 +2,9 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 
+import { shapeOf } from '@/account/shapes'
 import { userManager } from '@/auth/session'
-import { group, groups, pageOf } from '@/test/data'
+import { account, group, groups, pageOf } from '@/test/data'
 import { errors } from '@/test/errors'
 import { mockGet, mockGetError } from '@/test/mockApi'
 import { openApp } from '@/test/openApp'
@@ -132,6 +133,15 @@ it('cancels back to where the person came from', async () => {
   await userEvent.click(await screen.findByRole('link', { name: 'Cancel' }))
   await waitFor(() =>
     expect(router.state.location.pathname).toBe(`${home}/balances`),
+  )
+})
+
+it('shows the person’s usual shape', async () => {
+  await openApp('/')
+  const link = await screen.findByRole('link', { name: /Ama Owusu/ })
+  expect(link.querySelector('path')).toHaveAttribute(
+    'd',
+    shapeOf(account.id).path,
   )
 })
 

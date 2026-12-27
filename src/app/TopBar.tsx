@@ -3,6 +3,7 @@ import { ArrowLeftIcon, BellIcon, LogOutIcon, XIcon } from 'lucide-react'
 import { useAuth } from 'react-oidc-context'
 import { Link, useNavigate, useNavigationType } from 'react-router'
 
+import { shapeOf } from '@/account/shapes'
 import { useAccount } from '@/account/useAccount'
 import { Logo } from '@/components/Logo'
 import { Avatar } from '@/components/ui/avatar'
@@ -87,7 +88,8 @@ function MainBar({ place, group }: BarProps) {
         <span className="sr-only">Notifications</span>
       </Link>
       <Link to="/account" className="inline-flex shrink-0">
-        <Avatar name={name} src={account.data?.avatarUrl} />
+        {/* Their usual shape, even in a group where it differs. */}
+        <Avatar shape={account.data && shapeOf(account.data.id)} isYou />
         <span className="sr-only">{name}</span>
         <span className="sr-only">Your account</span>
       </Link>
