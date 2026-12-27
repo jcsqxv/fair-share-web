@@ -9,6 +9,7 @@ describe('filters in the address', () => {
   it('are read back as they were written', () => {
     const filters = {
       payer: esi.userId,
+      category: 'Food & drink',
       from: '2026-12-01',
       to: '2026-12-26',
       deleted: true,
@@ -23,6 +24,7 @@ describe('filters in the address', () => {
 
   it.each([
     'payer=kofi',
+    'category=+',
     'from=yesterday',
     'to=2026-02-30',
     'from=0202-12-01',

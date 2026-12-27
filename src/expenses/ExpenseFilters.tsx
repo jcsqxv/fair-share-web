@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { useMembers } from '@/groups/useMembers'
 import { countFilters, isDate, type Filters } from './filters'
+import { useCategories } from './useExpenses'
 
 type ExpenseFiltersProps = {
   id: string
@@ -27,6 +28,10 @@ export function ExpenseFilters({
   const you = useAccount().data?.id
   const { members } = useMembers(groupId)
   const { payer, from, to, deleted } = filters
+  const { categories, category } = withChosen(
+    useCategories(groupId).data ?? [],
+    filters.category,
+  )
   const everyone = (members.data ?? []).toSorted(
     (a, b) => Number(b.userId === you) - Number(a.userId === you),
   )
@@ -57,6 +62,25 @@ export function ExpenseFilters({
             </Select>
           )}
         </Field>
+        {categories.length > 0 && (
+          <Field label="Category">
+            {(control) => (
+              <Select
+                {...control}
+                className="bg-background"
+                value={category}
+                onChange={(event) =>
+                  onChange({ category: event.target.value || undefined })
+                }
+              >
+                <option value="">Any</option>
+                {categories.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        )}
         <Field label="From">
           {(control) => (
             <DateInput
@@ -95,6 +119,17 @@ export function ExpenseFilters({
       </div>
     </div>
   )
+}
+
+/**
+ * The categories, and which one is chosen. The address can have one in another
+ * case, or one that only deleted expenses use.
+ */
+function withChosen(names: readonly string[], chosen = '') {
+  const same = names.find((name) => name.toLowerCase() === chosen.toLowerCase())
+  return chosen && !same
+    ? { categories: [...names, chosen], category: chosen }
+    : { categories: names, category: same ?? '' }
 }
 
 type DateInputProps = Omit<ComponentProps<'input'>, 'value' | 'onChange'> & {

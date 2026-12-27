@@ -13,6 +13,7 @@ export const isSort = (text: string): text is Sort => Object.hasOwn(sorts, text)
 
 export type Filters = {
   payer?: string
+  category?: string
   from?: string
   to?: string
   deleted?: true
@@ -38,6 +39,7 @@ export function readFilters(address: URLSearchParams): Filters {
   const sort = address.get('sort') ?? ''
   return {
     ...read('payer', (text) => uuid.test(text)),
+    ...read('category', (text) => text.trim() !== ''),
     ...read('from', isDate),
     ...read('to', isDate),
     ...(address.get('deleted') === '1' && { deleted: true }),
@@ -46,9 +48,10 @@ export function readFilters(address: URLSearchParams): Filters {
 }
 
 export function writeFilters(filters: Filters): URLSearchParams {
-  const { payer, from, to, deleted, sort } = filters
+  const { payer, category, from, to, deleted, sort } = filters
   const address = new URLSearchParams()
   if (payer) address.set('payer', payer)
+  if (category) address.set('category', category)
   if (from) address.set('from', from)
   if (to) address.set('to', to)
   if (deleted) address.set('deleted', '1')

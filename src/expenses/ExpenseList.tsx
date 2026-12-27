@@ -31,6 +31,7 @@ export function ExpenseList({ groupId }: { groupId: string }) {
   const clear = () => {
     change({
       payer: undefined,
+      category: undefined,
       from: undefined,
       to: undefined,
       deleted: undefined,
@@ -112,7 +113,7 @@ export function ExpenseList({ groupId }: { groupId: string }) {
             </Button>
           }
         >
-          Try other dates or another person.
+          Turn some filters off, or change them.
         </EmptyState>
       )}
       {list.data?.total === 0 && on === 0 && (

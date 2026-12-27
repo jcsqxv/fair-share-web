@@ -155,3 +155,40 @@ it('goes back past the filters in one step', async () => {
   await router.navigate(-1)
   await waitFor(() => expect(router.state.location.pathname).toBe('/'))
 })
+
+it('filters by the categories the group uses', async () => {
+  mockGet('/api/v1/groups/{groupId}/expenses/categories', ['Food', 'Home'])
+  const router = await openApp(home)
+  await openFilters()
+  const category = await screen.findByRole('combobox', { name: 'Category' })
+  expect(
+    within(category)
+      .getAllByRole('option')
+      .map((option) => option.textContent),
+  ).toEqual(['Any', 'Food', 'Home'])
+  await userEvent.selectOptions(category, 'Food')
+  await waitFor(() => expect(asked.at(-1)).toContain('category=Food'))
+  expect(router.state.location.search).toBe('?category=Food')
+})
+
+it.each([
+  ['food', ['Any', 'Food']],
+  ['Travel', ['Any', 'Food', 'Travel']],
+])('shows the category %s from the address', async (category, options) => {
+  mockGet('/api/v1/groups/{groupId}/expenses/categories', ['Food'])
+  await openApp(`${home}?category=${category}`)
+  await openFilters()
+  await screen.findByRole('option', { name: 'Food' })
+  const select = screen.getByRole<HTMLSelectElement>('combobox', {
+    name: 'Category',
+  })
+  expect([...select.options].map(({ text }) => text)).toEqual(options)
+  expect(select.selectedOptions[0]).toHaveTextContent(options.at(-1)!)
+})
+
+it('has no category to choose when the group uses none', async () => {
+  await openApp(home)
+  await openFilters()
+  await screen.findByRole('option', { name: 'Kofi Mensah' })
+  expect(screen.queryByRole('combobox', { name: 'Category' })).toBeNull()
+})
