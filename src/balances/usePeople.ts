@@ -29,5 +29,5 @@ export function usePeople(groupId: string) {
     from.id === you
       ? `You ${you_} ${nameOf(to.id, to.name)}`
       : `${nameOf(from.id, from.name)} ${they} ${nameOf(to.id, to.name)}`
-  return { you, shapes, sentence }
+  return { you, shapes, nameOf, sentence }
 }

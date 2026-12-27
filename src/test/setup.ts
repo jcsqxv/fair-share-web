@@ -1,5 +1,5 @@
 // @ts-expect-error The app's types rightly leave Node out.
-import { File as NodeFile } from 'node:buffer'
+import { Blob as NodeBlob, File as NodeFile } from 'node:buffer'
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest'
@@ -20,6 +20,7 @@ Element.prototype.scrollIntoView = () => undefined
 const nodeForm = await new Response(new URLSearchParams()).formData()
 vi.stubGlobal('FormData', nodeForm.constructor)
 vi.stubGlobal('File', NodeFile)
+vi.stubGlobal('Blob', NodeBlob)
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 // As on a later visit, so that amounts show without waiting.

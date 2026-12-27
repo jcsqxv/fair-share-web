@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { ama, esi, kofi, pays, settlement, yaw } from '@/test/data'
-import { plannedWith, withPayments } from './standing'
+import { ama, debt, esi, kofi, pays, settlement, yaw } from '@/test/data'
+import { mostToPay, plannedWith, withPayments } from './standing'
 
 describe('what the plan has for the person', () => {
   it('counts what others owe as positive, largest first', () => {
@@ -53,4 +53,23 @@ describe('the plan with the payments made for it', () => {
       ['Yaw Darko', 'Kofi Mensah', undefined],
     ])
   })
+})
+
+it('lets nobody pay more than they owe or the other is owed', () => {
+  const raw = [
+    debt(ama, kofi, 5000),
+    debt(ama, esi, 3000),
+    debt(yaw, kofi, 1000),
+  ]
+  expect(mostToPay([], raw, ama.userId, kofi.userId)).toBe(6000)
+  expect(mostToPay([], raw, ama.userId, esi.userId)).toBe(3000)
+  expect(mostToPay([], raw, kofi.userId, ama.userId)).toBe(0)
+  // What waits for an answer is taken off, whoever sent it.
+  const waiting = {
+    ...settlement,
+    payer: { id: yaw.userId, displayName: yaw.displayName },
+    recipient: { id: kofi.userId, displayName: kofi.displayName },
+    amount: 1000,
+  }
+  expect(mostToPay([waiting], raw, ama.userId, kofi.userId)).toBe(5000)
 })
