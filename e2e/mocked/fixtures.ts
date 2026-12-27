@@ -1,0 +1,174 @@
+import { test as base, expect, type Page } from '@playwright/test'
+
+import {
+  account,
+  activity,
+  ama,
+  currencies,
+  esi,
+  expense,
+  flatBalances,
+  flatTotals,
+  groceries,
+  group,
+  groups,
+  invite,
+  inviteLink,
+  joinRequest,
+  kofi,
+  notification,
+  pageOf,
+  recurring,
+  settlement,
+  toDo,
+  wantsToJoin,
+  yaw,
+} from '../../src/test/data'
+import { mockEnv } from '../addresses'
+
+/** What the browser's clock says, a day after the newest of the shared data. */
+export const today = new Date('2026-12-27T12:00:00Z')
+
+type Request = { url: URL; body: string | null }
+/** A body, or a function that makes one. `undefined` is an answer without one. */
+type Answer = object | undefined | ((request: Request) => object | undefined)
+
+/**
+ * The API, as far as a test needs it. It answers what `answers` holds, by
+ * "GET /groups/{groupId}", and keeps what it was asked to do in `sent`.
+ */
+export class FakeApi {
+  readonly sent: string[] = []
+  /** Requests nothing was prepared for. A test fails if there are any. */
+  readonly unknown: string[] = []
+  private readonly answers = new Map<string, Answer>()
+
+  constructor() {
+    const g = `/groups/${group.id}`
+    this.set({
+      'GET /account': account,
+      'GET /account/to-do': toDo,
+      'GET /account/join-requests': [joinRequest],
+      'GET /currencies/supported': currencies,
+      'GET /notifications/unread-count': { count: 2 },
+      'GET /notifications': ({ url }) => page(notifications, url),
+      'PATCH /notifications/read-all': undefined,
+      'GET /groups': ({ url }) => page(groups, url),
+      'GET /invites/aB3_x-9': invite,
+      [`GET ${g}`]: { ...group, joinApprovalRequired: true },
+      [`GET ${g}/members`]: [...group.activeMembers, yaw],
+      [`GET ${g}/balances`]: flatBalances,
+      [`GET ${g}/balances/totals`]: flatTotals,
+      [`GET ${g}/settlements`]: ({ url }) => page([settlement], url),
+      [`GET ${g}/settlements/${settlement.id}`]: settlement,
+      [`GET ${g}/expenses`]: ({ url }) => page(expenses, url),
+      [`GET ${g}/expenses/categories`]: ['Food', 'Home'],
+      [`GET ${g}/expenses/${groceries.id}`]: groceries,
+      [`GET ${g}/recurring-expenses`]: ({ url }) => page([recurring], url),
+      [`GET ${g}/recurring-expenses/${recurring.id}`]: recurring,
+      [`GET ${g}/join-requests`]: [wantsToJoin],
+      [`GET ${g}/invites`]: { links: [inviteLink] },
+      [`GET ${g}/audit-logs`]: ({ url }) => page(done, url),
+      'POST /email/unsubscribe': { unsubscribed: 'REMINDERS' },
+    })
+  }
+
+  set(answers: Record<string, Answer>) {
+    for (const [request, answer] of Object.entries(answers))
+      this.answers.set(request, answer)
+  }
+
+  async listen(page: Page) {
+    await page.route(`${mockEnv.VITE_API_URL}/**`, async (route) => {
+      const request = route.request()
+      const url = new URL(request.url())
+      const name = `${request.method()} ${url.pathname.replace('/api/v1', '')}`
+      const headers = {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Headers': '*, Authorization',
+        'Access-Control-Allow-Methods': '*',
+      }
+      if (request.method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers })
+      if (request.method() !== 'GET') this.sent.push(name)
+      if (!this.answers.has(name)) {
+        this.unknown.push(name)
+        return route.fulfill({ status: 404, headers, json: {} })
+      }
+      const answer = this.answers.get(name)
+      const body =
+        typeof answer === 'function'
+          ? answer({ url, body: request.postData() })
+          : answer
+      return body === undefined
+        ? route.fulfill({ status: 204, headers })
+        : route.fulfill({ status: 200, headers, json: body })
+    })
+  }
+}
+
+const page = <Item>(items: Item[], url: URL) =>
+  pageOf(
+    items,
+    Number(url.searchParams.get('page') ?? 0),
+    Number(url.searchParams.get('size') ?? 20),
+  )
+
+export const expenses = [
+  expense('Groceries', [ama]),
+  expense('Electricity', [kofi], { groupAmount: 12000, category: 'Home' }),
+  expense('Taxi', [ama, esi], { groupAmount: 6000, expenseDate: '2026-12-24' }),
+]
+
+const notifications = [
+  notification('SETTLEMENT_INITIATED', 'Kofi says they paid you', {
+    resourceType: 'SETTLEMENT',
+    resourceId: settlement.id,
+  }),
+  notification('EXPENSE_ADDED', 'Kofi added Electricity', {
+    resourceType: 'EXPENSE',
+    resourceId: groceries.id,
+    read: true,
+  }),
+]
+
+const done = [
+  activity('GROUP_CREATED', ama),
+  activity('EXPENSE_CREATED', kofi, { after: { title: 'Electricity' } }),
+]
+
+/** Puts a session where the app looks for one, as if the person signed in. */
+export async function signIn(page: Page) {
+  const { VITE_OIDC_AUTHORITY, VITE_OIDC_CLIENT_ID } = mockEnv
+  await page.addInitScript(
+    ([key, user]) => sessionStorage.setItem(key!, user!),
+    [
+      `oidc.user:${VITE_OIDC_AUTHORITY}:${VITE_OIDC_CLIENT_ID}`,
+      JSON.stringify({
+        access_token: 'token',
+        token_type: 'Bearer',
+        scope: 'openid',
+        profile: { sub: 'user', iss: 'issuer', aud: 'client', exp: 0, iat: 0 },
+        expires_at: today.getTime() / 1000 + 86_400,
+      }),
+    ],
+  )
+}
+
+export const test = base.extend<{ api: FakeApi }>({
+  api: [
+    async ({ page }, use) => {
+      const api = new FakeApi()
+      await page.clock.setFixedTime(today)
+      await api.listen(page)
+      const problems: string[] = []
+      page.on('pageerror', (error) => problems.push(error.message))
+      await use(api)
+      expect(api.unknown, 'requests without an answer').toEqual([])
+      expect(problems, 'errors on the page').toEqual([])
+    },
+    { auto: true },
+  ],
+})
+
+export { expect }
