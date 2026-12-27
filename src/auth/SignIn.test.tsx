@@ -235,3 +235,23 @@ it('ends where the person was going, and never at Home first', async () => {
     await screen.findByRole('heading', { name: 'Account' }),
   ).toBeInTheDocument()
 })
+
+it('asks again for a new sign-up in a tab where an earlier one failed', async () => {
+  const signIn = vi
+    .spyOn(userManager, 'signinRedirect')
+    .mockImplementation(never)
+  vi.spyOn(userManager, 'signinCallback').mockRejectedValue(
+    new ErrorResponse({ error: 'temporarily_unavailable' }),
+  )
+  rememberSessionCheck(true)
+  const leave = open('/auth/callback?error=e&state=x')
+  await click('Create account')
+  leave()
+
+  openNewTab('/auth/callback?error=e&state=y')
+  await waitFor(() =>
+    expect(signIn).toHaveBeenLastCalledWith(
+      expect.objectContaining({ prompt: 'none' }),
+    ),
+  )
+})
