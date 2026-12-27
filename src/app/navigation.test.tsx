@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 
 import { group } from '@/test/data'
-import { mockGet } from '@/test/mockApi'
+import { mockGroup } from '@/test/mockGroup'
 import { openApp } from '@/test/openApp'
 
 it('names the page and moves focus to it on navigation', async () => {
-  mockGet('/api/v1/groups/{groupId}', group)
+  mockGroup()
   await openApp(`/groups/${group.id}`)
   await waitFor(() =>
     expect(document.title).toBe('Expenses, Flat 4B - FairShare'),

@@ -1,6 +1,7 @@
 import { Link, type RouteObject } from 'react-router'
 
 import { RequireAuth } from '@/auth/RequireAuth'
+import { GroupHomePage } from '@/groups/GroupHomePage'
 import { GroupLayout } from '@/groups/GroupLayout'
 import { GroupsPage } from '@/groups/GroupsPage'
 import { NewGroupPage } from '@/groups/NewGroupPage'
@@ -60,7 +61,11 @@ export const routes: RouteObject[] = [
             element: <GroupLayout />,
             children: [
               // Linked.
-              tab(group, 'Expenses', 'Group'),
+              {
+                path: group,
+                element: <GroupHomePage />,
+                handle: { title: 'Expenses', up: '/', tab: group },
+              },
               tab(`${group}/balances`, 'Balances'),
               page(`${group}/expenses/:expenseId`, 'Expense', {
                 up: group,

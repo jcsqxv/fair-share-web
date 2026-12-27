@@ -1,11 +1,14 @@
 import { Outlet, useParams } from 'react-router'
 
+import type { components } from '@/api/schema'
 import { usePageTitle } from '@/app/usePageTitle'
 import { usePlace } from '@/app/place'
 import { ErrorState } from '@/components/ErrorState'
 import { PageTitle } from '@/components/PageTitle'
+import { Avatar } from '@/components/ui/avatar'
 import { Notice } from '@/components/ui/notice'
 import { useGroup } from './useGroup'
+import { useMembers } from './useMembers'
 
 const currencyNames = new Intl.DisplayNames('en', { type: 'currency' })
 
@@ -30,7 +33,10 @@ export function GroupLayout() {
     <div className={canChange ? 'max-md:pb-20' : undefined}>
       <GroupTitle id={id} />
       {group.data?.status === 'ARCHIVED' && (
-        <Notice>This group is archived, so it’s read only.</Notice>
+        <Notice>
+          This group is archived, so it’s read only. Nothing can be added or
+          changed until an admin reactivates it.
+        </Notice>
       )}
       <Outlet />
     </div>
@@ -57,6 +63,7 @@ function GroupTitle({ id }: { id: string }) {
   const members = group.activeMembers.length
   return (
     <PageTitle
+      actions={<MemberShapes group={group} />}
       detail={
         <>
           {members} {members === 1 ? 'member' : 'members'}, in{' '}
@@ -66,5 +73,38 @@ function GroupTitle({ id }: { id: string }) {
     >
       {group.name}
     </PageTitle>
+  )
+}
+
+const MOST_SHAPES = 5
+
+function MemberShapes({
+  group,
+}: {
+  group: components['schemas']['GroupDetailDTO']
+}) {
+  const { shapes } = useMembers(group.id)
+  const others = group.activeMembers.length - MOST_SHAPES
+  return (
+    <ul aria-label="Members" className="flex gap-1 max-md:hidden">
+      {group.activeMembers
+        .slice(0, MOST_SHAPES)
+        .map(({ userId, displayName }) => (
+          <li key={userId} title={displayName}>
+            <Avatar
+              shape={shapes.get(userId)}
+              tone="quiet"
+              className="size-12"
+            />
+            <span className="sr-only">{displayName}</span>
+          </li>
+        ))}
+      {others > 0 && (
+        <li className="flex size-12 items-center justify-center bg-muted font-bold">
+          +{others}
+          <span className="sr-only">&nbsp;more</span>
+        </li>
+      )}
+    </ul>
   )
 }

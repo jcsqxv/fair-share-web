@@ -193,8 +193,7 @@
             "type" : "string"
           },
           "createdBy" : {
-            "format" : "uuid",
-            "type" : "string"
+            "$ref" : "#/components/schemas/UserSummaryDTO"
           },
           "deleted" : {
             "type" : "boolean"
@@ -435,8 +434,7 @@
             "type" : "string"
           },
           "createdBy" : {
-            "format" : "uuid",
-            "type" : "string"
+            "$ref" : "#/components/schemas/UserSummaryDTO"
           },
           "deleted" : {
             "type" : "boolean"
@@ -481,6 +479,10 @@
           "receiptUrl" : {
             "type" : [ "string", "null" ]
           },
+          "recurringExpenseId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
           "splitType" : {
             "enum" : [ "EQUAL", "EXACT" ],
             "type" : "string"
@@ -492,16 +494,21 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "yourGroupShare" : {
+            "description" : "Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.",
+            "format" : "int64",
+            "type" : "integer"
+          },
           "yourShare" : {
             "description" : "Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.",
             "format" : "int64",
             "type" : "integer"
           },
           "yourShareCurrency" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "createdAt", "createdBy", "deleted", "expenseDate", "groupAmount", "groupCurrency", "groupId", "id", "originalAmount", "originalCurrency", "payers", "splitType", "title", "updatedAt", "yourShare", "yourShareCurrency" ],
+        "required" : [ "createdAt", "createdBy", "deleted", "expenseDate", "groupAmount", "groupCurrency", "groupId", "id", "originalAmount", "originalCurrency", "payers", "splitType", "title", "updatedAt", "yourGroupShare", "yourShare" ],
         "type" : "object"
       },
       "GroupDetailDTO" : {
@@ -2927,6 +2934,86 @@
               }
             },
             "description" : "Created"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`."
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "No valid access token: `UNAUTHORIZED`."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not found, or not visible to this person: a `*_NOT_FOUND` code."
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          }
+        },
+        "tags" : [ "expense-controller" ]
+      }
+    },
+    "/api/v1/groups/{groupId}/expenses/categories" : {
+      "get" : {
+        "operationId" : "getCategories",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "groupId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "type" : "string"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
           },
           "400" : {
             "content" : {

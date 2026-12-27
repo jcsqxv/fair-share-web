@@ -15,14 +15,14 @@ it('draws the shape, turned, and hides it from screen readers', () => {
 })
 
 it('sets the person apart from everyone else', () => {
-  const { container, rerender } = render(<Avatar shape={turned} isYou />)
+  const { container, rerender } = render(<Avatar shape={turned} tone="you" />)
   expect(container.firstElementChild).toHaveClass('block-you')
   rerender(<Avatar shape={turned} />)
   expect(container.firstElementChild).toHaveClass('block-other')
 })
 
 it('keeps its place while the person is loading', () => {
-  const { container } = render(<Avatar shape={undefined} isYou />)
+  const { container } = render(<Avatar shape={undefined} tone="you" />)
   expect(container.firstElementChild).toHaveClass('block-you')
   expect(container.querySelector('path')).not.toBeInTheDocument()
 })

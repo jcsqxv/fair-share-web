@@ -48,6 +48,7 @@ describe.each<Theme>(['light', 'dark'])('%s theme', (theme) => {
     ['ink', 'other'],
     ['ink', 'other-shape'],
     ['ink', 'waiting'],
+    ['ink', 'waiting-shape'],
     ['ink', 'problem'],
     ['ink', 'problem-shape'],
     ['selected-foreground', 'selected'],
