@@ -8,6 +8,7 @@ function color(name: string, theme: Theme): string {
   const value = new RegExp(`--${name}: ([^;]+);`).exec(css)?.[1] ?? ''
   const alias = /^var\(--(.+)\)$/.exec(value)?.[1]
   if (alias) return color(alias, theme)
+  if (/^#\w{6}$/.test(value)) return value
   const pair = /^light-dark\((#\w{6}), (#\w{6})\)$/.exec(value)
   const found = pair?.[theme === 'light' ? 1 : 2]
   if (!found) throw new Error(`No colour found for --${name}`)
@@ -35,34 +36,41 @@ function contrast(a: string, b: string): number {
 describe.each<Theme>(['light', 'dark'])('%s theme', (theme) => {
   it.each([
     ['foreground', 'background'],
-    ['foreground', 'card'],
     ['foreground', 'muted'],
-    ['foreground', 'owed-soft'],
-    ['foreground', 'owe-soft'],
-    ['foreground', 'destructive-soft'],
+    ['foreground', 'settled'],
     ['muted-foreground', 'background'],
-    ['muted-foreground', 'card'],
     ['muted-foreground', 'muted'],
-    ['primary-foreground', 'primary'],
-    ['owed', 'background'],
-    ['owed', 'card'],
-    ['owed', 'owed-soft'],
-    ['owe', 'background'],
-    ['owe', 'card'],
-    ['owe', 'owe-soft'],
+    ['you-foreground', 'you'],
+    ['you-foreground', 'you-hover'],
+    ['you-foreground', 'you-pressed'],
+    ['you-foreground', 'you-shape'],
+    ['ink', 'you-foreground'],
+    ['ink', 'other'],
+    ['ink', 'other-shape'],
+    ['ink', 'waiting'],
+    ['ink', 'problem'],
+    ['ink', 'problem-shape'],
+    ['selected-foreground', 'selected'],
     ['destructive', 'background'],
-    ['destructive', 'card'],
-    ['destructive', 'destructive-soft'],
+    ['destructive-foreground', 'destructive'],
+    ['destructive-foreground', 'destructive-pressed'],
+    ['disabled-foreground', 'disabled'],
   ])('%s is readable on %s', (text, behind) => {
     expect(
       contrast(color(text, theme), color(behind, theme)),
     ).toBeGreaterThanOrEqual(4.5)
   })
 
-  // Control borders need 3:1 rather than the 4.5:1 of text.
-  it.each(['background', 'card'])('field borders show on %s', (behind) => {
+  // Lines and outlines need 3:1 rather than the 4.5:1 of text.
+  it.each([
+    ['input', 'background'],
+    ['input', 'muted'],
+    ['ring', 'background'],
+    ['ring', 'settled'],
+    ['placeholder', 'background'],
+  ])('%s shows on %s', (line, behind) => {
     expect(
-      contrast(color('input', theme), color(behind, theme)),
+      contrast(color(line, theme), color(behind, theme)),
     ).toBeGreaterThanOrEqual(3)
   })
 })

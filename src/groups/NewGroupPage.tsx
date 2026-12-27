@@ -116,7 +116,7 @@ export function NewGroupPage() {
           {maybeCreated ? (
             <Notice
               role="alert"
-              tone="warning"
+              tone="problem"
               action={
                 <Button asChild variant="outline">
                   <Link to="/">See your groups</Link>
@@ -128,7 +128,7 @@ export function NewGroupPage() {
             </Notice>
           ) : (
             failure.general.length > 0 && (
-              <Notice role="alert" tone="error">
+              <Notice role="alert" tone="problem">
                 {failure.general.join(' ')}
               </Notice>
             )

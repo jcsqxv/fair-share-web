@@ -9,6 +9,6 @@ it('styles its child instead of adding a button with asChild', () => {
       <a href="/groups">Groups</a>
     </Button>,
   )
-  expect(screen.getByRole('link', { name: 'Groups' })).toHaveClass('border')
+  expect(screen.getByRole('link', { name: 'Groups' })).toHaveClass('border-2')
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
 })

@@ -1,52 +1,37 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from 'cn'
-import {
-  CircleAlertIcon,
-  InfoIcon,
-  TriangleAlertIcon,
-  type LucideIcon,
-} from 'lucide-react'
 
 const noticeVariants = cva(
-  'flex flex-wrap items-center gap-3 rounded-xl px-4 py-3.5 text-foreground',
+  'flex flex-wrap items-center gap-x-5 gap-y-3 py-3.5 pr-5 pl-5 text-[1.0625rem] leading-snug font-medium md:pr-10 md:pl-10',
   {
     variants: {
       tone: {
-        info: 'bg-owed-soft [&>svg]:text-owed',
-        warning: 'bg-owe-soft [&>svg]:text-owe',
-        error: 'bg-destructive-soft [&>svg]:text-destructive',
+        info: 'bg-settled',
+        problem: 'block-problem',
       },
     },
+    defaultVariants: { tone: 'info' },
   },
 )
 
-type Tone = NonNullable<VariantProps<typeof noticeVariants>['tone']>
-
-const icons: Record<Tone, LucideIcon> = {
-  info: InfoIcon,
-  warning: TriangleAlertIcon,
-  error: CircleAlertIcon,
-}
-
-type NoticeProps = ComponentProps<'div'> & { tone?: Tone; action?: ReactNode }
+type NoticeProps = ComponentProps<'div'> &
+  VariantProps<typeof noticeVariants> & { action?: ReactNode }
 
 /** Add `role="alert"` when it appears in answer to something the person did. */
 export function Notice({
-  tone = 'info',
+  tone,
   action,
   className,
   children,
   ...props
 }: NoticeProps) {
-  const Icon = icons[tone]
   return (
     <div
       data-slot="notice"
       className={cn(noticeVariants({ tone }), className)}
       {...props}
     >
-      <Icon aria-hidden="true" className="size-5 shrink-0" />
       <div className="min-w-0 flex-[1_1_12rem]">{children}</div>
       {action}
     </div>

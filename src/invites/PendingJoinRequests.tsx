@@ -17,7 +17,7 @@ export function PendingJoinRequests() {
       {requests.isLoadingError && (
         <Notice
           role="alert"
-          tone="error"
+          tone="problem"
           action={
             <Button variant="outline" onClick={() => void requests.refetch()}>
               Try again
@@ -28,7 +28,7 @@ export function PendingJoinRequests() {
         </Notice>
       )}
       {withdraw.isError && (
-        <Notice role="alert" tone="error">
+        <Notice role="alert" tone="problem">
           {formErrors(withdraw.error, []).general.join(' ')}
         </Notice>
       )}

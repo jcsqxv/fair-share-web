@@ -36,7 +36,7 @@ export function SignIn() {
             : 'Add what you spend together, see who owes whom, and pay each other back with proof.'}
         </p>
         {auth.error && (
-          <Notice role="alert" tone="error">
+          <Notice role="alert" tone="problem">
             {describeSignInError(auth.error)}
           </Notice>
         )}

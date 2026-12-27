@@ -17,7 +17,7 @@ export function Avatar({ name, src, className }: AvatarProps) {
       data-slot="avatar"
       aria-hidden="true"
       className={cn(
-        'inline-flex size-9 shrink-0 overflow-hidden rounded-full bg-owed-soft text-sm font-semibold text-owed select-none',
+        'inline-flex size-10 shrink-0 overflow-hidden bg-you font-bold text-you-foreground select-none',
         className,
       )}
     >

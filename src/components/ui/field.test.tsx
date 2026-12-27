@@ -29,6 +29,6 @@ it('says when a field is optional', () => {
     </Field>,
   )
   expect(
-    screen.getByRole('textbox', { name: 'Category optional' }),
+    screen.getByRole('textbox', { name: 'Category (optional)' }),
   ).toBeInTheDocument()
 })

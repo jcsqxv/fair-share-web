@@ -1,27 +1,55 @@
 import { cn } from 'cn'
 
-/** The balance line, with money owed on one side and owing on the other. */
+/** The name with its mark: one share fitted into the square of the whole. */
 export function Logo({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-2 font-heading text-[1.375rem] font-bold tracking-tight',
+        'inline-flex items-center gap-2.5 text-[1.3125rem] font-black tracking-tight',
         className,
       )}
     >
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[1.2em]">
-        <rect x="11.2" y="1" width="1.6" height="22" className="fill-input" />
-        <rect
-          x="13"
-          y="4"
-          width="10"
-          height="6"
-          rx="1.5"
-          className="fill-owed"
-        />
-        <rect x="4" y="14" width="7" height="6" rx="1.5" className="fill-owe" />
-      </svg>
+      <LogoMark className="size-7" />
       FairShare
     </span>
+  )
+}
+
+/** The mark keeps its colours in the dark theme's own shades. */
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 100 100"
+      className={cn('block shrink-0', className)}
+    >
+      <rect width="100" height="100" className="fill-other" />
+      <path
+        d="M0 100V20.21A79.79 79.79 0 0 1 79.79 100Z"
+        className="fill-you"
+      />
+    </svg>
+  )
+}
+
+/** The mark come apart, for when something went wrong. */
+export function BrokenLogoMark({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="-6 -14 122 124"
+      className={cn('block overflow-visible', className)}
+    >
+      <path
+        d="M0 0H100V100H79.79A79.79 79.79 0 0 0 0 20.21Z"
+        transform="rotate(9 100 0) translate(6 -4)"
+        className="fill-problem-shape"
+      />
+      <path
+        d="M0 100V20.21A79.79 79.79 0 0 1 79.79 100Z"
+        transform="translate(-4 6)"
+        className="fill-ink"
+      />
+    </svg>
   )
 }

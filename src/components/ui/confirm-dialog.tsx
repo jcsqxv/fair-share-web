@@ -26,12 +26,12 @@ export function ConfirmDialog({
     <AlertDialog.Root>
       <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
-        <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-4 overflow-y-auto rounded-xl border bg-popover p-6 text-popover-foreground shadow-lg outline-none">
-          <AlertDialog.Title className="text-xl leading-tight">
+        <AlertDialog.Overlay className="fixed inset-0 z-50 bg-ink/70" />
+        <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-4 overflow-y-auto border-4 border-foreground bg-popover p-6 text-popover-foreground outline-none">
+          <AlertDialog.Title className="text-[1.75rem] leading-tight wrap-anywhere">
             {title}
           </AlertDialog.Title>
-          <AlertDialog.Description className="text-muted-foreground">
+          <AlertDialog.Description className="mb-2 text-[1.0625rem] text-muted-foreground">
             {description}
           </AlertDialog.Description>
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

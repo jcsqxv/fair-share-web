@@ -75,7 +75,7 @@ export function Layout() {
         {account.isLoadingError && (
           <Notice
             role="alert"
-            tone="error"
+            tone="problem"
             action={
               <Button variant="outline" onClick={() => void account.refetch()}>
                 Try again

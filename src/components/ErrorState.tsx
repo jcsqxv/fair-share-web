@@ -4,7 +4,8 @@ import { Link } from 'react-router'
 import { describeError } from '@/api/describeError'
 import { ApiError } from '@/api/errors'
 import { Button } from '@/components/ui/button'
-import { Card, CardTitle } from '@/components/ui/card'
+import { BrokenLogoMark } from './Logo'
+import { SplitPage } from './SplitPage'
 
 type ErrorStateProps = {
   error: Error
@@ -13,27 +14,40 @@ type ErrorStateProps = {
   onRetry: () => void
 }
 
+/** Fills the page, in place of what could not be loaded. */
 export function ErrorState({ error, what, onRetry }: ErrorStateProps) {
   const { title, message, canRetry } = describeError(error, what)
   const wait = useWait(error)
 
   return (
-    <Card className="items-start">
+    <SplitPage
+      art={<BrokenLogoMark className="w-full" />}
+      artClassName="block-problem"
+    >
       {/* The countdown stays outside, or it would be read out every second. */}
-      <div role="alert" className="flex flex-col gap-2">
-        <CardTitle>{title}</CardTitle>
-        <p className="text-muted-foreground">{message}</p>
+      <div role="alert">
+        <h1 className="text-[min(2.875rem,11.5vw)] leading-none wrap-anywhere md:text-[min(4.5rem,4.7vw)]">
+          {title}
+        </h1>
+        <p className="mt-4.5 mb-6.5 max-w-[38ch] text-lg text-muted-foreground md:text-xl">
+          {message}
+        </p>
       </div>
       {canRetry ? (
-        <Button variant="outline" disabled={wait > 0} onClick={onRetry}>
+        <Button
+          variant="strong"
+          className="min-h-13.5 self-start px-7"
+          disabled={wait > 0}
+          onClick={onRetry}
+        >
           {wait > 0 ? `Try again in ${clock(wait)}` : 'Try again'}
         </Button>
       ) : (
-        <Button asChild variant="outline">
+        <Button asChild variant="strong" className="min-h-13.5 self-start px-7">
           <Link to="/">Go to your groups</Link>
         </Button>
       )}
-    </Card>
+    </SplitPage>
   )
 }
 

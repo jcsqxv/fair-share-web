@@ -102,7 +102,7 @@ function GroupList({ groups, requests }: GroupListProps) {
         </section>
       )}
       {groups.isFetchNextPageError && (
-        <Notice role="alert" tone="error">
+        <Notice role="alert" tone="problem">
           Couldn’t load more groups. Try again.
         </Notice>
       )}
