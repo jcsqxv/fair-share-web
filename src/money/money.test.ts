@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatAmount, formatMoney, parseAmount, toAmountText } from './money'
+import {
+  formatAmount,
+  formatBalance,
+  formatMoney,
+  parseAmount,
+  toAmountText,
+} from './money'
 
 const MAX = 1_000_000_000_000
 
@@ -34,6 +40,31 @@ describe('formatting', () => {
 
   it('counts IQD in thousandths, like the API', () => {
     expect(formatAmount(12345, 'IQD')).toBe('12.345')
+  })
+})
+
+describe('balances in colour blocks', () => {
+  it.each([
+    [14000, 'GHS', '140'],
+    [6240, 'EUR', '62.40'],
+    [123456700, 'GHS', '1,234,567'],
+    [100, 'GHS', '1'],
+    [5, 'GHS', '0.05'],
+    // Never rounded, however close.
+    [13999, 'GHS', '139.99'],
+    [1500, 'JPY', '1,500'],
+    [5000, 'KWD', '5'],
+    [5010, 'KWD', '5.010'],
+    [MAX, 'GHS', '10,000,000,000'],
+  ])('shows %i of %s as %s', (minorUnits, currency, text) => {
+    expect(formatBalance(minorUnits, currency)).toBe(text)
+  })
+
+  it('shows decimals on every block when one beside it needs them', () => {
+    const beside = [14000, -6240]
+    expect(formatBalance(14000, 'GHS', beside)).toBe('140.00')
+    expect(formatBalance(6240, 'GHS', beside)).toBe('62.40')
+    expect(formatBalance(14000, 'GHS', [14000, -6200])).toBe('140')
   })
 })
 

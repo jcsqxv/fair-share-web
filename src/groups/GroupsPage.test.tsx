@@ -17,13 +17,29 @@ const card = (name: string) =>
 it('says which way each balance goes, in the group’s own currency', async () => {
   mockGet(url, pageOf(groups))
   await openApp('/')
-  expect(await card('Flat 4B')).toHaveTextContent('You are owedGHS 140.00')
+  expect(await card('Flat 4B')).toHaveTextContent('You are owedGHS 140')
   expect(await card('Lisbon trip')).toHaveTextContent('You oweEUR 62.40')
   const settled = await card('Office lunch')
-  expect(settled).toHaveTextContent('You’re settled up')
+  expect(settled).toHaveTextContent('You’re square')
   expect(settled).not.toHaveTextContent('0.00')
   expect(settled).toHaveTextContent('1 member,')
   expect(await card('Flat 4B')).toHaveAttribute('href', `/groups/${group.id}`)
+})
+
+it('shows decimals on every balance in a currency when one has them', async () => {
+  const [flat, trip] = groups
+  mockGet(
+    url,
+    pageOf([
+      { ...flat!, yourBalance: 14000 },
+      { ...flat!, id: 'other', name: 'Hiking club', yourBalance: -1250 },
+      { ...trip!, yourBalance: 5000 },
+    ]),
+  )
+  await openApp('/')
+  expect(await card('Flat 4B')).toHaveTextContent('You are owedGHS 140.00')
+  expect(await card('Hiking club')).toHaveTextContent('You oweGHS 12.50')
+  expect(await card('Lisbon trip')).toHaveTextContent(/You are owedEUR 50$/)
 })
 
 it('keeps archived groups apart', async () => {
@@ -76,7 +92,7 @@ it('says what to do without any groups', async () => {
   mockGet(url, pageOf([]))
   await openApp('/')
   expect(
-    await screen.findByRole('heading', { name: 'No groups yet' }),
+    await screen.findByRole('heading', { name: 'Make your first group' }),
   ).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'New group' })).toHaveAttribute(
     'href',

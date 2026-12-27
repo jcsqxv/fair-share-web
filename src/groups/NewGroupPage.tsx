@@ -9,8 +9,8 @@ import { formErrors } from '@/api/formErrors'
 import type { components } from '@/api/schema'
 import { today } from '@/app/dates'
 import { usePageTitle } from '@/app/usePageTitle'
+import { PageTitle } from '@/components/PageTitle'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
@@ -93,86 +93,116 @@ export function NewGroupPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-154 flex-col gap-5">
-      <h1 className="text-[1.75rem] leading-tight sm:text-[2.125rem]">
-        New group
-      </h1>
-      <Card>
-        {/* Our own checks explain more than the browser's. */}
-        <form
-          ref={form}
-          noValidate
-          onSubmit={submit}
-          className="flex flex-col gap-4.5"
-        >
-          {maybeCreated ? (
-            <Notice
-              role="alert"
-              tone="problem"
-              action={
-                <Button asChild variant="outline">
-                  <Link to="/">See your groups</Link>
-                </Button>
-              }
-            >
-              The connection dropped, so the group may or may not have been
-              created. Check your groups before you try again.
+    <>
+      <PageTitle>New group</PageTitle>
+      <Preview name={name.trim()} currency={currency} />
+      {/* Our own checks explain more than the browser's. */}
+      <form
+        ref={form}
+        noValidate
+        onSubmit={submit}
+        className="flex max-w-3xl flex-col gap-7 px-5 pt-7 md:px-10 md:pt-10 md:pb-16"
+      >
+        {maybeCreated ? (
+          <Notice
+            role="alert"
+            tone="problem"
+            className="md:px-5"
+            action={
+              <Button asChild variant="outline">
+                <Link to="/">See your groups</Link>
+              </Button>
+            }
+          >
+            The connection dropped, so the group may or may not have been
+            created. Check your groups before you try again.
+          </Notice>
+        ) : (
+          failure.general.length > 0 && (
+            <Notice role="alert" tone="problem" className="md:px-5">
+              {failure.general.join(' ')}
             </Notice>
-          ) : (
-            failure.general.length > 0 && (
-              <Notice role="alert" tone="problem">
-                {failure.general.join(' ')}
-              </Notice>
-            )
-          )}
-          <Field label="Name" help="Up to 80 characters" error={shown.name}>
-            {(control) => (
-              <Input
-                {...control}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                autoComplete="off"
-              />
-            )}
-          </Field>
-          <Field label="Description" optional error={shown.description}>
-            {(control) => (
-              <Textarea
-                {...control}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="What is this group for?"
-              />
-            )}
-          </Field>
-          <div className="grid items-start gap-4.5 sm:grid-cols-2">
-            <CurrencySelect
-              value={currency}
-              onValueChange={setCurrency}
-              error={shown.currency}
+          )
+        )}
+        <Field label="Name" help="Up to 80 characters" error={shown.name}>
+          {(control) => (
+            <Input
+              {...control}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              autoComplete="off"
             />
-            <Field label="End date" optional error={shown.endDate}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="date"
-                  value={endDate}
-                  onChange={(event) => setEndDate(event.target.value)}
-                />
-              )}
-            </Field>
-          </div>
-          <p className="rounded-xl bg-muted px-4 py-3.5">
-            The currency can’t be changed later. Expenses in other currencies
+          )}
+        </Field>
+        <Field label="Description" optional error={shown.description}>
+          {(control) => (
+            <Textarea
+              {...control}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="What is this group for?"
+            />
+          )}
+        </Field>
+        <div className="flex flex-col gap-3">
+          <CurrencySelect
+            value={currency}
+            onValueChange={setCurrency}
+            error={shown.currency}
+          />
+          <p className="text-[1.0625rem] text-pretty text-muted-foreground">
+            You can’t change the currency later. Expenses in other currencies
             are converted into it.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? 'Creating…' : 'Create group'}
-            </Button>
-          </div>
-        </form>
-      </Card>
+        </div>
+        <Field label="End date" optional error={shown.endDate}>
+          {(control) => (
+            <Input
+              {...control}
+              type="date"
+              value={endDate}
+              onChange={(event) => setEndDate(event.target.value)}
+            />
+          )}
+        </Field>
+        <div className="max-md:sticky max-md:bottom-0 max-md:-mx-5 max-md:border-t-4 max-md:border-foreground max-md:bg-background max-md:px-5 max-md:py-3">
+          <Button
+            type="submit"
+            className="max-md:w-full md:min-h-14 md:px-7 md:text-lg"
+            disabled={create.isPending}
+          >
+            {create.isPending ? 'Creating…' : 'Create group'}
+          </Button>
+        </div>
+      </form>
+    </>
+  )
+}
+
+/** How the group will look. Hidden, as it only repeats what is typed below. */
+function Preview({ name, currency }: { name: string; currency: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="relative flex min-h-37.5 flex-col justify-between gap-4 overflow-hidden block-you px-5 py-3.5 md:min-h-60 md:px-10 md:py-6.5"
+    >
+      <svg
+        viewBox="0 0 100 100"
+        className="absolute right-0 bottom-0 h-full fill-you-shape"
+      >
+        <path d="M0 100A100 100 0 0 1 100 0V100Z" />
+      </svg>
+      <span className="relative font-bold md:text-xl">Your new group</span>
+      <span className="relative">
+        <span
+          className={`line-clamp-2 pb-[0.1em] leading-none font-black tracking-[-0.04em] wrap-anywhere ${name.length > 16 ? 'text-3xl md:text-5xl' : 'text-[2.75rem] md:text-8xl'}`}
+        >
+          {name || 'Name it'}
+        </span>
+        <span className="mt-1.5 block font-semibold md:text-[1.1875rem]">
+          {currency ? `in ${currency}` : '\u00A0'}
+        </span>
+      </span>
     </div>
   )
 }
