@@ -27,9 +27,9 @@ export function SignIn({ returnTo, opening, onOpen }: SignInProps) {
   return (
     <div className="flex min-h-svh flex-col">
       <LogoBar />
-      <main className="grid flex-1 max-md:content-start md:grid-cols-[minmax(0,6fr)_5fr]">
+      <main className="grid flex-1 max-md:grid-rows-[1fr_auto] md:grid-cols-[minmax(0,6fr)_5fr]">
         <Tiles />
-        <div className="max-w-160 self-center px-5 pt-7.5 pb-9 md:py-10 md:px-[clamp(1.25rem,6vw,5.625rem)]">
+        <div className="max-w-160 self-end px-5 pt-7.5 pb-9 md:py-10 md:px-[clamp(1.25rem,6vw,5.625rem)]">
           <h1 className="text-[clamp(2.75rem,6.4vw,5rem)] leading-[1.1]">
             {invited ? (
               'You’ve been invited to a group'
@@ -91,7 +91,7 @@ function Tiles() {
   return (
     <div
       aria-hidden="true"
-      className="grid h-24 grid-cols-4 gap-1 md:order-1 md:h-auto md:grid-cols-2 md:pl-1"
+      className="grid min-h-24 grid-cols-2 gap-1 md:order-1 md:pl-1"
     >
       {tiles.map(({ shape, className, fill }) => (
         <div key={shape} className={`relative overflow-hidden ${className}`}>
