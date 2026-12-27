@@ -72,3 +72,48 @@ export function memberBalances(
 /** The payments made to a person. The API also lists the ones they made. */
 export const claimsOn = (payments: readonly Settlement[], userId: string) =>
   payments.filter(({ recipient }) => recipient.id === userId)
+
+/** A payment of the plan with what was recorded for it, or only the latter. */
+export type PlannedPayment = {
+  payerId: string
+  recipientId: string
+  amount: number
+  recorded: Settlement | undefined
+}
+
+/**
+ * The plan's payments with those recorded for them, the person's own first,
+ * and the recorded ones that no longer belong to it. The API keeps to one
+ * waiting payment for each payer and recipient.
+ */
+export function matchPlan(
+  plan: readonly Payment[],
+  recorded: readonly Settlement[],
+  userId: string,
+): { planned: PlannedPayment[]; others: PlannedPayment[] } {
+  const planned = plan.map((payment) => ({
+    payerId: payment.payerUserId,
+    recipientId: payment.recipientUserId,
+    amount: payment.amount,
+    recorded: recorded.find(
+      ({ payer, recipient }) =>
+        payer.id === payment.payerUserId &&
+        recipient.id === payment.recipientUserId,
+    ),
+  }))
+  const others = recorded
+    .filter((one) => !planned.some((payment) => payment.recorded === one))
+    .map((one) => ({
+      payerId: one.payer.id,
+      recipientId: one.recipient.id,
+      amount: one.amount,
+      recorded: one,
+    }))
+  const rank = ({ payerId, recipientId }: PlannedPayment) =>
+    payerId === userId ? 0 : recipientId === userId ? 1 : 2
+  const byRank = (a: PlannedPayment, b: PlannedPayment) => rank(a) - rank(b)
+  return {
+    planned: planned.toSorted(byRank),
+    others: others.toSorted(byRank),
+  }
+}

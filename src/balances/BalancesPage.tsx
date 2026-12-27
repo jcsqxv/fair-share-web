@@ -5,13 +5,16 @@ import { ColourKey } from '@/components/ColourKey'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { LogoMark } from '@/components/Logo'
+import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { peopleFor } from '@/expenses/draft'
 import { useGroup } from '@/groups/useGroup'
 import { useMembers } from '@/groups/useMembers'
 import { BeforePlan } from './BeforePlan'
+import { OtherPayments, PaymentPlan } from './PaymentPlan'
 import { MemberBalances, OtherMembers } from './MemberBalances'
-import { memberBalances } from './standing'
-import { useBalances } from './useBalances'
+import { claimsOn, matchPlan, memberBalances } from './standing'
+import { useBalances, usePending } from './useBalances'
 
 /** Everyone's balance, and the payments that would settle them. */
 export function BalancesPage() {
@@ -20,6 +23,7 @@ export function BalancesPage() {
   const { group } = useGroup(id)
   const { shapes } = useMembers(id)
   const balances = useBalances(id)
+  const pending = usePending(id)
 
   if (balances.isLoadingError) {
     return (
@@ -43,8 +47,18 @@ export function BalancesPage() {
       { userId: debt.toUserId, displayName: debt.toDisplayName },
     ]),
   )
+  const recorded = pending.data ?? []
+  const { planned, others } = matchPlan(simplified, recorded, you)
   const all = { balances: memberBalances(raw, people), currency, shapes }
   const byId = new Map(people.map((person) => [person.userId, person]))
+  const payments = {
+    groupId: id,
+    currency,
+    people: byId,
+    shapes,
+    knowsRecorded: pending.data !== undefined,
+    isArchived: group.data.status === 'ARCHIVED',
+  }
   const isSettled = simplified.length === 0
   return (
     <>
@@ -53,16 +67,36 @@ export function BalancesPage() {
         <AllSquare groupName={group.data.name} />
       ) : (
         <>
-          <MemberBalances {...all} />
+          <MemberBalances {...all} claims={claimsOn(recorded, you)} />
           <ColourKey />
         </>
       )}
+      {pending.isLoadingError && (
+        <Notice
+          role="alert"
+          tone="problem"
+          className="mt-1"
+          action={
+            <Button variant="outline" onClick={() => void pending.refetch()}>
+              Try again
+            </Button>
+          }
+        >
+          Couldn’t check which payments are recorded.
+        </Notice>
+      )}
       <div className="flex flex-col gap-10 px-5 pt-7.5 pb-10 empty:hidden md:flex-row md:items-start md:gap-16 md:px-10 md:pt-11 md:pb-16">
-        {!isSettled && (
-          <div className="flex min-w-0 flex-col gap-10 empty:hidden md:flex-2">
-            <OtherMembers {...all} />
-          </div>
-        )}
+        <div className="flex min-w-0 flex-col gap-10 empty:hidden md:flex-2">
+          {!isSettled && (
+            <PaymentPlan
+              {...payments}
+              groupName={group.data.name}
+              payments={planned}
+            />
+          )}
+          <OtherPayments {...payments} payments={others} />
+          {!isSettled && <OtherMembers {...all} />}
+        </div>
         <div className="flex min-w-0 flex-col gap-10 empty:hidden md:flex-1">
           <BeforePlan balances={balances.data} people={byId} shapes={shapes} />
         </div>

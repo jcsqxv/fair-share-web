@@ -1,4 +1,5 @@
 import type { Shape } from '@/account/shapes'
+import type { components } from '@/api/schema'
 import { Section } from '@/components/Section'
 import { ShapeArt } from '@/components/ShapeArt'
 import { Avatar } from '@/components/ui/avatar'
@@ -6,6 +7,8 @@ import { BlockAmount } from '@/money/BlockAmount'
 import { formatMoney } from '@/money/money'
 import { MOST_PEOPLE, PeopleBlocks } from './PeopleBlocks'
 import type { MemberBalance } from './standing'
+
+type Settlement = components['schemas']['SettlementDTO']
 
 type MemberBalancesProps = {
   balances: readonly MemberBalance[]
@@ -21,7 +24,8 @@ export function MemberBalances({
   balances,
   currency,
   shapes,
-}: MemberBalancesProps) {
+  claims,
+}: MemberBalancesProps & { claims: readonly Settlement[] }) {
   const you = balances.find(({ person }) => person.isYou)
   const others = balances.filter(({ person }) => !person.isYou)
   const shown = others.slice(0, MOST_PEOPLE)
@@ -33,6 +37,9 @@ export function MemberBalances({
       currency={currency}
       beside={beside}
       shape={shapes.get(balance.userId)}
+      paid={claims
+        .filter(({ payer }) => payer.id === balance.userId)
+        .reduce((sum, claim) => sum + claim.amount, 0)}
     />
   )
   return (
@@ -62,6 +69,8 @@ type BalanceBlockProps = {
   currency: string
   beside: readonly number[]
   shape: Shape | undefined
+  /** What they say they've paid the person, still to be confirmed. */
+  paid: number
 }
 
 function BalanceBlock({
@@ -69,14 +78,18 @@ function BalanceBlock({
   currency,
   beside,
   shape,
+  paid,
 }: BalanceBlockProps) {
   const { isYou, short, left } = person
+  const saysPaid = amount < 0 && paid > 0
   const [block, fill] =
     amount === 0
       ? ['bg-settled', 'fill-muted']
       : isYou
         ? ['block-you', 'fill-you-shape']
-        : ['block-other', 'fill-other-shape']
+        : saysPaid
+          ? ['block-waiting', 'fill-waiting-shape']
+          : ['block-other', 'fill-other-shape']
   return (
     <div
       className={`relative flex size-full flex-col justify-between gap-3 overflow-hidden px-4 pt-3 pb-3.5 md:px-6 md:pt-5 md:pb-6 ${isYou ? 'max-md:pl-5 md:px-10 md:pt-8 md:pb-8.5' : ''} ${block}`}
@@ -100,7 +113,11 @@ function BalanceBlock({
           <>
             {left ? `${short} (left)` : short}
             <span className="block text-[0.9375rem] font-medium md:text-base">
-              {standing(amount)}
+              {!saysPaid
+                ? standing(amount)
+                : paid === -amount
+                  ? 'Says paid'
+                  : `Says paid ${formatMoney(paid, currency)}`}
             </span>
           </>
         )}
