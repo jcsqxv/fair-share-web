@@ -13,6 +13,7 @@ import { RequireCurrencies } from '@/money/RequireCurrencies'
 import { NotFound } from '@/pages/NotFound'
 import { Placeholder, TabPlaceholder } from '@/pages/Placeholder'
 import { Layout } from './Layout'
+import { Moved } from './Moved'
 import type { Place } from './place'
 
 const page = (
@@ -27,11 +28,19 @@ const page = (
 
 const group = '/groups/:id'
 
-const tab = (path: string, title: string, heading = title): RouteObject => ({
+const tab = (
+  path: string,
+  title: string,
+  element = <TabPlaceholder title={title} />,
+): RouteObject => ({
   path,
-  element: <TabPlaceholder title={heading} />,
-  handle: { title, up: '/', tab: path } satisfies Place,
+  element,
+  handle: { title, up: '/', isTab: true } satisfies Place,
 })
+
+/** An address that messages or bookmarks may still have. */
+const moved = (from: string, title: string, to: string): RouteObject =>
+  tab(from, title, <Moved to={to} />)
 
 // Invite links and emails from the API point at the paths marked "linked", so
 // renaming one breaks messages people already have.
@@ -53,7 +62,7 @@ export const routes: RouteObject[] = [
               {
                 path: '/',
                 element: <GroupsPage />,
-                handle: { title: 'Your groups' } satisfies Place,
+                handle: { title: 'Home' } satisfies Place,
               },
             ],
           },
@@ -71,55 +80,40 @@ export const routes: RouteObject[] = [
             element: <GroupLayout />,
             children: [
               // Linked.
-              {
-                path: group,
-                element: <GroupHomePage />,
-                handle: { title: 'Expenses', up: '/', tab: group },
-              },
-              {
-                path: `${group}/balances`,
-                element: <BalancesPage />,
-                handle: {
-                  title: 'Balances',
-                  up: '/',
-                  tab: `${group}/balances`,
-                },
-              },
+              tab(group, 'Expenses', <GroupHomePage />),
+              tab(`${group}/balances`, 'Balances', <BalancesPage />),
               {
                 path: `${group}/expenses/:expenseId`,
                 element: <ExpensePage />,
-                handle: { title: 'Expense', up: group, tab: group },
+                handle: { title: 'Expense', up: group },
               },
               page(`${group}/settlements/:settlementId`, 'Settlement', {
-                up: `${group}/settlements`,
-                tab: `${group}/settlements`,
+                up: `${group}/balances`,
               }),
               page(
                 `${group}/recurring-expenses/:recurringId`,
                 'Recurring expense',
-                {
-                  up: `${group}/recurring-expenses`,
-                  tab: `${group}/recurring-expenses`,
-                },
+                { up: group },
               ),
-              page(`${group}/join-requests`, 'Join requests', {
-                up: `${group}/members`,
-                tab: `${group}/members`,
-              }),
+              moved(`${group}/join-requests`, 'People', '/people'),
               // Not linked.
-              tab(`${group}/settlements`, 'Settlements'),
-              tab(
-                `${group}/recurring-expenses`,
-                'Recurring',
-                'Recurring expenses',
-              ),
-              tab(`${group}/members`, 'Members'),
-              tab(`${group}/activity`, 'Activity'),
+              tab(`${group}/people`, 'People'),
               tab(`${group}/settings`, 'Settings'),
+              page(`${group}/activity`, 'Activity', {
+                up: `${group}/settings`,
+              }),
+              moved(`${group}/settlements`, 'Balances', '/balances'),
+              moved(`${group}/recurring-expenses`, 'Expenses', ''),
+              moved(`${group}/members`, 'People', '/people'),
               {
                 path: `${group}/expenses/new`,
                 element: <AddExpensePage />,
-                handle: { title: 'Add an expense', up: group, task: true },
+                handle: {
+                  title: 'Add an expense',
+                  up: group,
+                  task: true,
+                  barTitle: (name) => `Add to ${name}`,
+                } satisfies Place,
               },
               {
                 path: `${group}/expenses/:expenseId/edit`,
@@ -128,14 +122,15 @@ export const routes: RouteObject[] = [
                   title: 'Edit expense',
                   up: `${group}/expenses/:expenseId`,
                   task: true,
-                },
+                  barTitle: (_, name) => `Edit ${name}`,
+                } satisfies Place,
               },
               page(`${group}/settle`, 'Settle up', {
                 up: `${group}/balances`,
                 task: true,
               }),
               page(`${group}/recurring-expenses/new`, 'New recurring expense', {
-                up: `${group}/recurring-expenses`,
+                up: group,
                 task: true,
               }),
               page(

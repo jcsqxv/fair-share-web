@@ -38,7 +38,7 @@ describe('routes', () => {
     ['/groups/1/expenses/2', 'Groceries'],
     ['/groups/1/settlements/2', 'Settlement'],
     ['/groups/1/recurring-expenses/2', 'Recurring expense'],
-    ['/groups/1/join-requests', 'Join requests'],
+    ['/groups/1/join-requests', 'People'],
   ])('serves %s, which the API links to', async (path, title) => {
     await userManager.storeUser(testUser('token'))
     mockGet('/api/v1/account', account)
@@ -47,9 +47,7 @@ describe('routes', () => {
     expect(
       await screen.findByRole('heading', { name: title }),
     ).toBeInTheDocument()
-    expect(
-      await screen.findByRole('navigation', { name: 'You are here' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('banner')).toBeInTheDocument()
   })
 
   it('serves /unsubscribe without signing in', async () => {

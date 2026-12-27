@@ -79,7 +79,7 @@ it('names the expense in the top bar, and above its form', async () => {
   )
   await userEvent.click(screen.getByRole('link', { name: 'Edit' }))
   await screen.findByRole('heading', { name: 'Edit expense' })
-  expect(here()).toHaveTextContent('Groceries/Edit expense')
+  expect(screen.getByRole('banner')).toHaveTextContent('Edit Groceries')
 })
 
 it('says that nobody owes anybody when each paid their own', async () => {

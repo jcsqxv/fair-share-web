@@ -110,7 +110,7 @@ export function NewGroupPage() {
             className="md:px-5"
             action={
               <Button asChild variant="outline">
-                <Link to="/">See your groups</Link>
+                <Link to="/">Go to Home</Link>
               </Button>
             }
           >

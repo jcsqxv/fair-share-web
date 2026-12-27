@@ -33,7 +33,7 @@ export function ErrorState({ error, what, onRetry }: ErrorStateProps) {
         </Button>
       ) : (
         <Button asChild size="lg" className="max-md:w-full">
-          <Link to="/">Go to your groups</Link>
+          <Link to="/">Go to Home</Link>
         </Button>
       )}
     </PlainPage>

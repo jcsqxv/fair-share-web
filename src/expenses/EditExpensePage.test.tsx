@@ -189,7 +189,7 @@ it.each([
   mockGet('/api/v1/groups/{groupId}', inGroup)
   await openApp(page)
   await screen.findByRole('heading', { name: 'Groceries' })
-  await screen.findByText('Flat 4B')
+  await screen.findAllByText('Flat 4B')
   expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
 

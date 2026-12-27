@@ -16,7 +16,7 @@ export function NotFound() {
           message="The link may be wrong, or the page may have moved."
         >
           <Button asChild size="lg" className="max-md:w-full">
-            <Link to="/">Go to your groups</Link>
+            <Link to="/">Go to Home</Link>
           </Button>
         </PlainPage>
       </main>

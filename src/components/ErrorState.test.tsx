@@ -32,9 +32,10 @@ it.each([
 ])('leads back to the groups after $code', (error, title) => {
   show(apiError(error))
   expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
-  expect(
-    screen.getByRole('link', { name: 'Go to your groups' }),
-  ).toHaveAttribute('href', '/')
+  expect(screen.getByRole('link', { name: 'Go to Home' })).toHaveAttribute(
+    'href',
+    '/',
+  )
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
 })
 

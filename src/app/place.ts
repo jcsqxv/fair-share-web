@@ -5,22 +5,22 @@ export type Place = {
   title: string
   /** The page one level up, as a route path. Only home has none. */
   up?: string
-  /** Something to finish or cancel, which gets the dark bar. */
+  /** Something to finish or cancel, which gets a bar with only Cancel. */
   task?: boolean
-  /** The path of the group tab this page is, or belongs to. */
-  tab?: string
+  /** What that bar says, when it's more than the title. */
+  barTitle?: (group: string, expense: string) => string
+  /** One of a group's tabs, rather than a page inside. */
+  isTab?: boolean
 }
 
 /** The open page's place, with the address of the page above it filled in. */
 export function usePlace() {
-  const { handle, params = {}, pathname = '' } = useMatches().at(-1) ?? {}
+  const { handle, params = {} } = useMatches().at(-1) ?? {}
   const place = (handle ?? { title: '' }) as Place
-  const tab = place.tab && generatePath(place.tab, params)
   return {
     ...place,
     up: place.up && generatePath(place.up, params),
-    tab,
-    isTab: tab === pathname.replace(/\/$/, ''),
+    isTab: place.isTab ?? false,
     groupId: params.id,
     expenseId: params.expenseId,
   }
