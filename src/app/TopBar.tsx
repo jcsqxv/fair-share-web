@@ -47,8 +47,10 @@ function GroupTopBar({ place, id }: { id: string; place: Place }) {
 function MainBar({ place, group }: BarProps) {
   const { before } = useVisited()
   const above = group && !place.isTab ? [home, group] : [home]
-  // Such as Balances, for a payment opened there.
-  if (
+  if (place.isInTab && place.up) {
+    above.push({ label: upLabel(place.up, group), to: place.up })
+  } else if (
+    // Such as Balances, for a payment opened there.
     before?.isTab &&
     before.groupId === place.groupId &&
     before.path !== group?.to &&

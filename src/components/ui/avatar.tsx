@@ -6,14 +6,16 @@ import { ShapeArt } from '@/components/ShapeArt'
 type AvatarProps = {
   /** Missing while the person is still loading. */
   shape: Shape | undefined
-  /** The signed-in person, someone else, or grey for anyone. */
-  tone?: 'you' | 'other' | 'quiet'
+  /** The signed-in person, someone else, how a payment stands, or grey. */
+  tone?: keyof typeof tones
   className?: string
 }
 
 const tones = {
   you: 'bg-you-icon text-on-icon',
   other: 'bg-other-icon text-on-icon',
+  waiting: 'bg-waiting-icon text-on-icon',
+  problem: 'bg-problem-icon text-on-icon',
   quiet: 'bg-settled-icon text-ink',
 }
 

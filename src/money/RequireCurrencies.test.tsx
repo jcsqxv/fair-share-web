@@ -27,7 +27,7 @@ beforeEach(() => {
   mockGroup()
   mockGet(
     '/api/v1/groups/{groupId}/balances',
-    balancesOf([debt(kofi, ama, 5000), debt(esi, ama, 9000)]),
+    balancesOf([debt(kofi, ama, 5050), debt(esi, ama, 9000)]),
   )
   // A first visit.
   localStorage.clear()
@@ -40,12 +40,12 @@ const visitBefore = (list = currencies) => {
   rememberDecimals(list)
   forgetDecimals()
 }
-const before = () => screen.findByRole('region', { name: 'Before the plan' })
+const amounts = () => screen.findByRole('region', { name: 'To settle' })
 
 it('counts amounts the way the API says, whatever that is', async () => {
   mockGet(url, only('GHS', 3))
   await openApp(`${home}/balances`)
-  expect(await before()).toHaveTextContent('GHS 5.000')
+  expect(await amounts()).toHaveTextContent('GHS 5.050')
 })
 
 it('waits for the list on a first visit', async () => {
@@ -66,7 +66,7 @@ it('waits for the list on a first visit', async () => {
   ).toBeVisible()
   expect(document.body).not.toHaveTextContent(/GHS\s*\d/)
   answer()
-  expect(await before()).toHaveTextContent('GHS 50.00')
+  expect(await amounts()).toHaveTextContent('GHS 50.50')
 })
 
 it('says so when the list cannot be loaded, and tries again', async () => {
@@ -77,14 +77,14 @@ it('says so when the list cannot be loaded, and tries again', async () => {
 
   mockGet(url, currencies)
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-  expect(await before()).toHaveTextContent('GHS 50.00')
+  expect(await amounts()).toHaveTextContent('GHS 50.50')
 })
 
 it('goes on with what an earlier visit saved', async () => {
   visitBefore()
   mockGetError(url, errors.rateLimited)
   await openApp(`${home}/balances`)
-  expect(await before()).toHaveTextContent('GHS 50.00')
+  expect(await amounts()).toHaveTextContent('GHS 50.50')
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
@@ -93,7 +93,7 @@ it('puts a newer answer in place of what was saved', async () => {
   mockGet(url, only('GHS', 0))
   await openApp(`${home}/balances`)
   await waitFor(async () =>
-    expect(await before()).toHaveTextContent('GHS 5,000'),
+    expect(await amounts()).toHaveTextContent('GHS 5,050'),
   )
 })
 
@@ -101,13 +101,13 @@ it('keeps a currency the API no longer lists', async () => {
   visitBefore()
   mockGet(url, only('USD', 2))
   await openApp(`${home}/balances`)
-  expect(await before()).toHaveTextContent('GHS 50.00')
+  expect(await amounts()).toHaveTextContent('GHS 50.50')
 })
 
 it('shows no amount in a currency it never heard of', async () => {
   mockGet(url, only('USD', 2))
   await openApp(`${home}/balances`)
-  expect(await before()).toHaveTextContent('GHS amount unavailable')
+  expect(await amounts()).toHaveTextContent('GHS amount unavailable')
   expect(document.body).not.toHaveTextContent('50')
 })
 
@@ -122,7 +122,7 @@ it.each([
   localStorage.setItem(localStorage.key(0)!, saved)
   mockGet(url, currencies)
   await openApp(`${home}/balances`)
-  expect(await before()).toHaveTextContent('GHS 50.00')
+  expect(await amounts()).toHaveTextContent('GHS 50.50')
 })
 
 it('works when the browser keeps nothing', async () => {
@@ -135,7 +135,7 @@ it('works when the browser keeps nothing', async () => {
     setItem: refuse,
   })
   await openApp(`${home}/balances`)
-  expect(await before()).toHaveTextContent('GHS 50.00')
+  expect(await amounts()).toHaveTextContent('GHS 50.50')
 })
 
 it.each(['/account', '/notifications', '/join/abc'])(

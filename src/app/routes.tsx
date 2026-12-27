@@ -2,6 +2,7 @@ import { Link, type RouteObject } from 'react-router'
 
 import { RequireAuth } from '@/auth/RequireAuth'
 import { BalancesPage } from '@/balances/BalancesPage'
+import { WorkedOutPage } from '@/balances/WorkedOutPage'
 import { AddExpensePage } from '@/expenses/AddExpensePage'
 import { EditExpensePage } from '@/expenses/EditExpensePage'
 import { ExpensePage } from '@/expenses/ExpensePage'
@@ -97,6 +98,15 @@ export const routes: RouteObject[] = [
               ),
               moved(`${group}/join-requests`, 'People', '/people'),
               // Not linked.
+              {
+                path: `${group}/balances/worked-out`,
+                element: <WorkedOutPage />,
+                handle: {
+                  title: 'How it was worked out',
+                  up: `${group}/balances`,
+                  isInTab: true,
+                } satisfies Place,
+              },
               tab(`${group}/people`, 'People'),
               tab(`${group}/settings`, 'Settings'),
               page(`${group}/activity`, 'Activity', {

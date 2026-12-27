@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { ChevronRightIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
 import type { Shape } from '@/account/shapes'
@@ -10,15 +9,16 @@ import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
 import { useMembers } from '@/groups/useMembers'
 import { BlockAmount } from '@/money/BlockAmount'
-import { formatBalance } from '@/money/money'
+import { ActionWord } from './ActionWord'
+import { art, block, ownSize, pressed, row } from './blocks'
+import { OwnBlock } from './OwnBlock'
+import { paymentState, type PaymentState } from './paymentState'
 import { openPayment, plannedWith, type PersonalBalance } from './standing'
 import { useBalances, useOwnPayments } from './useBalances'
 
 /** With more people, the last block is for everyone who has none. */
 const MOST_BLOCKS = 3
 
-const blocks = 'flex flex-wrap gap-1 md:min-h-55 md:flex-nowrap'
-const ownSize = 'min-h-37.5 min-w-0 grow basis-full md:grow-[1.6] md:basis-0'
 const personSize =
   'min-h-32.5 min-w-0 grow basis-[calc(50%-0.25rem)] md:basis-0'
 
@@ -50,7 +50,7 @@ export function GroupStanding({ groupId }: { groupId: string }) {
     return (
       <div role="status">
         <span className="sr-only">Loading the balances…</span>
-        <div className={blocks} aria-hidden="true">
+        <div className={row} aria-hidden="true">
           <div className={`bg-settled ${ownSize}`} />
           <div className={`bg-muted ${personSize}`} />
           <div className={`bg-muted ${personSize}`} />
@@ -93,45 +93,35 @@ export function GroupStanding({ groupId }: { groupId: string }) {
   const toBalances = `/groups/${groupId}/balances`
   /** What a block says and leads to, for each way things can stand. */
   const describe = (person: PersonalBalance): Standing => {
-    const youOwe = person.amount < 0
-    const payment = paymentWith(person)
+    const youPay = person.amount < 0
+    // Until then, the person could be told to pay twice.
     if (!payments.data) {
-      return { label: youOwe ? 'You owe' : 'Owes you', to: toBalances }
-    }
-    if (!payment) {
-      if (!youOwe) return { label: 'Not paid', to: toBalances }
-      return canChange
-        ? {
-            label: 'You haven’t paid',
-            action: 'Pay',
-            to: `/groups/${groupId}/settle?to=${person.userId}`,
-          }
-        : { label: 'You haven’t paid', to: toBalances }
-    }
-    const to = `/groups/${groupId}/settlements/${payment.id}`
-    if (payment.status === 'DISPUTED') {
       return {
-        label: 'Didn’t arrive',
-        tone: 'problem',
-        action: youOwe && canChange ? 'Fix' : undefined,
-        to,
+        label: youPay ? 'You owe' : 'Owes you',
+        tone: 'other',
+        to: toBalances,
       }
     }
-    if (youOwe) return { label: 'Waiting for an answer', tone: 'waiting', to }
-    return {
-      label:
-        payment.amount === person.amount
-          ? 'Says it’s paid'
-          : `Says ${formatBalance(payment.amount, currency)} is paid`,
-      tone: 'waiting',
-      action: canChange ? 'Check' : undefined,
-      to,
-    }
+    const payment = paymentWith(person)
+    const state = paymentState({
+      amount: Math.abs(person.amount),
+      currency,
+      payment,
+      youPay,
+      youReceive: !youPay,
+      canChange,
+    })
+    const to = payment
+      ? `/groups/${groupId}/settlements/${payment.id}`
+      : state.action === 'Pay'
+        ? `/groups/${groupId}/settle?to=${person.userId}`
+        : toBalances
+    return { ...state, to }
   }
 
   return (
     <section aria-label="Balances">
-      <div className={blocks}>
+      <div className={row}>
         <OwnBlock
           total={total}
           currency={currency}
@@ -153,6 +143,7 @@ export function GroupStanding({ groupId }: { groupId: string }) {
           <PersonBlock
             name={`${rest.length} more`}
             label={restAmount < 0 ? 'You owe them' : 'Not paid'}
+            tone="other"
             to={toBalances}
           >
             {amountOf(restAmount)}
@@ -177,67 +168,13 @@ export function GroupStanding({ groupId }: { groupId: string }) {
   )
 }
 
-const block =
-  'relative flex flex-col justify-between gap-3.5 overflow-hidden px-4 py-3.5 md:px-6 md:py-5'
-const pressed = 'pressable -outline-offset-6'
-const art = 'absolute right-0 bottom-0 aspect-square h-[72%]'
-
-type OwnBlockProps = {
-  total: number
-  currency: string
-  beside: readonly number[]
-  shape: Shape | undefined
-  to: string
-}
-
-function OwnBlock({ total, currency, beside, shape, to }: OwnBlockProps) {
-  const content = (
-    <>
-      {shape && (
-        <ShapeArt
-          shape={shape}
-          className={`${art} ${total > 0 ? 'fill-you-shape' : total < 0 ? 'fill-other-shape' : 'fill-settled-shape'}`}
-        />
-      )}
-      <span className="relative text-[1.1875rem] font-medium">
-        {total > 0 ? 'You are owed' : total < 0 ? 'You owe' : 'You’re square'}
-      </span>{' '}
-      <span className="relative">
-        <BlockAmount
-          minorUnits={Math.abs(total)}
-          currency={currency}
-          beside={beside}
-          size="own"
-        />
-      </span>
-    </>
-  )
-  const look = `${block} ${ownSize} max-md:pl-5 md:pl-10`
-  // Nothing to look into, so nothing to press.
-  if (total === 0) return <div className={`${look} bg-settled`}>{content}</div>
-  return (
-    <Link
-      to={to}
-      className={`${look} ${pressed} ${total > 0 ? 'block-you' : 'block-other'}`}
-    >
-      {content}
-    </Link>
-  )
-}
-
 const tones = {
   other: { block: 'block-other', art: 'fill-other-shape' },
   waiting: { block: 'block-waiting', art: 'fill-waiting-shape' },
   problem: { block: 'block-problem', art: 'fill-problem-shape' },
 }
 
-type Standing = {
-  label: string
-  tone?: keyof typeof tones
-  /** What the person can do about it, in a word. */
-  action?: string | undefined
-  to: string
-}
+type Standing = PaymentState & { to: string }
 
 type PersonBlockProps = Standing & {
   name: string
@@ -251,7 +188,7 @@ function PersonBlock({
   name,
   shape,
   label,
-  tone = 'other',
+  tone,
   action,
   to,
   children,
@@ -269,16 +206,7 @@ function PersonBlock({
           <span className="min-w-0 text-[1.1875rem] leading-snug font-medium">
             {name}
           </span>{' '}
-          {action && (
-            <span className="inline-flex shrink-0 items-center gap-0.75 leading-snug font-bold text-ink md:text-[1.0625rem]">
-              {action}
-              <ChevronRightIcon
-                aria-hidden="true"
-                strokeWidth={2.75}
-                className="size-4.5"
-              />
-            </span>
-          )}
+          {action && <ActionWord>{action}</ActionWord>}
         </span>{' '}
         {label}
       </span>{' '}

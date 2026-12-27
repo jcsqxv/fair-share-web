@@ -125,6 +125,34 @@ export const flatBalances = balancesOf(
   [pays(kofi, ama, 5000), pays(esi, ama, 9000)],
 )
 
+const totalsOf = (
+  { userId, displayName, status }: Person,
+  figures: Pick<Schemas['MemberTotalsDTO'], 'paid' | 'share'> &
+    Partial<Schemas['MemberTotalsDTO']>,
+): Schemas['MemberTotalsDTO'] => {
+  const { paid, share, sent = 0, received = 0 } = figures
+  return {
+    userId,
+    displayName,
+    status,
+    sent,
+    received,
+    balance: paid - share + sent - received,
+    ...figures,
+  }
+}
+
+/** How the balances of `flatBalances` came about, once some was paid back. */
+export const flatTotals: Schemas['BalanceTotalsDTO'] = {
+  groupId: group.id,
+  currency: group.currency,
+  members: [
+    totalsOf(kofi, { paid: 10000, share: 105400, sent: 90400 }),
+    totalsOf(ama, { paid: 276000, share: 97000, received: 165000 }),
+    totalsOf(esi, { paid: 21800, share: 105400, sent: 74600 }),
+  ],
+}
+
 /** A payment from Kofi to `account`, waiting for an answer. */
 export const settlement: Schemas['SettlementDTO'] = {
   id: '77777777-7777-4777-8777-777777777777',
