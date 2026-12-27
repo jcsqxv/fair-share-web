@@ -9,6 +9,7 @@ import {
 
 import type { Shape } from '@/account/shapes'
 import type { components } from '@/api/schema'
+import { PhotoField } from '@/components/PhotoField'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
@@ -37,7 +38,10 @@ type ExpenseFormProps = {
   error: Error | null
   /** Takes the place of the message for `error`. */
   notice?: ReactNode
-  onSave: (body: components['schemas']['ExpenseRequest']) => void
+  onSave: (
+    body: components['schemas']['ExpenseRequest'],
+    receipt: File | undefined,
+  ) => void
 }
 
 export function ExpenseForm({
@@ -53,6 +57,7 @@ export function ExpenseForm({
   onSave,
 }: ExpenseFormProps) {
   const [draft, setDraft] = useState(start)
+  const [receipt, setReceipt] = useState<File>()
   const [found, setFound] = useState<FieldErrors>({})
   const change = (changes: Partial<Draft>) =>
     setDraft((before) => ({ ...before, ...changes }))
@@ -81,7 +86,7 @@ export function ExpenseForm({
     const missing = findMissing(draft)
     setFound(missing)
     if (Object.keys(missing).length > 0) return
-    onSave(toRequest(draft, people, sums))
+    onSave(toRequest(draft, people, sums), receipt)
   }
 
   const pickPayers = (next: Draft['paidBy']) =>
@@ -280,6 +285,12 @@ export function ExpenseForm({
               problem={problemIn('shares', sums)}
             />
           )}
+          <PhotoField
+            label="Receipt"
+            optional
+            photo={receipt}
+            onPhotoChange={setReceipt}
+          />
           <Field label="Notes" optional error={wrong.notes}>
             {(control) => (
               <Textarea

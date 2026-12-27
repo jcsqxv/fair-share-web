@@ -1,5 +1,6 @@
 import {
   useMutation,
+  useMutationState,
   useQuery,
   useQueryClient,
   type QueryClient,
@@ -73,4 +74,50 @@ export function useAddExpense(
       onAdded(expense)
     },
   })
+}
+
+const receiptKey = ['receipt']
+
+type Receipt = { groupId: string; expenseId: string; photo: File }
+
+/**
+ * Sends a receipt, replacing the one there may be. It carries on when the page
+ * it started on closes: `useSentReceipt` tells the next one how it went.
+ */
+export function useSendReceipt() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationKey: receiptKey,
+    networkMode: 'always',
+    // Keeps a photo that failed for as long as someone may try it again.
+    gcTime: 30 * 60_000,
+    mutationFn: ({ groupId, expenseId, photo }: Receipt) => {
+      const form = new FormData()
+      form.append('file', photo)
+      return unwrap(
+        api.POST('/api/v1/groups/{groupId}/expenses/{expenseId}/receipt', {
+          params: { path: { groupId, expenseId } },
+          // The generated types have text where a file goes.
+          body: { file: photo.name },
+          bodySerializer: () => form,
+        }),
+      )
+    },
+    onSuccess: (expense, { groupId, expenseId }) => {
+      queryClient.setQueryData(detailKey(groupId, expenseId), expense)
+      reload(queryClient, groupId)
+    },
+  })
+}
+
+/** The last receipt sent for an expense since the app was opened. */
+export function useSentReceipt(expenseId: string) {
+  return useMutationState({
+    filters: { mutationKey: receiptKey },
+    select: ({ state }) => ({
+      status: state.status,
+      error: state.error,
+      receipt: state.variables as Receipt | undefined,
+    }),
+  }).findLast(({ receipt }) => receipt?.expenseId === expenseId)
 }

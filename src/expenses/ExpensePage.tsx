@@ -7,6 +7,7 @@ import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
 import { formatMoney } from '@/money/money'
+import { ReceiptNotice } from './ReceiptNotice'
 import { useExpense } from './useExpense'
 import { whoPaid } from './whoPaid'
 
@@ -32,6 +33,7 @@ export function ExpensePage() {
     expense.data
   return (
     <>
+      <ReceiptNotice expenseId={expenseId} />
       <PageTitle
         detail={[category, formatDate(expenseDate)].filter(Boolean).join(', ')}
       >

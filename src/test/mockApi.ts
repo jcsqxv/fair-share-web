@@ -72,7 +72,7 @@ export function mockPost<Path extends PostPath>(
       const text = await request.text()
       sent.push({
         path: new URL(request.url).pathname,
-        body: text ? JSON.parse(text) : undefined,
+        body: readBody(request, text),
         key: request.headers.get('Idempotency-Key'),
       })
       if (answer === 'no connection') return HttpResponse.error()
@@ -82,6 +82,15 @@ export function mockPost<Path extends PostPath>(
     }),
   )
   return sent
+}
+
+/** JSON as it is, and a form as the content type of each of its parts. */
+function readBody(request: Request, text: string): unknown {
+  if (!text) return undefined
+  const isForm = request.headers.get('Content-Type')?.startsWith('multipart/')
+  if (!isForm) return JSON.parse(text)
+  const parts = text.matchAll(/name="(\w+)"[^\n]*\n(?:Content-Type: (\S+))?/g)
+  return Object.fromEntries([...parts].map(([, name, type]) => [name, type]))
 }
 
 const isError = (answer: unknown): answer is MockError =>
