@@ -37,7 +37,7 @@ describe('routes', () => {
     ['/groups/1/balances', 'Balances'],
     ['/groups/1/expenses/2', 'Groceries'],
     ['/groups/1/settlements/2', 'Did this arrive from Kofi?'],
-    ['/groups/1/recurring-expenses/2', 'Recurring expense'],
+    ['/groups/1/recurring-expenses/2', 'Rent'],
     ['/groups/1/join-requests', 'People'],
   ])('serves %s, which the API links to', async (path, title) => {
     await userManager.storeUser(testUser('token'))

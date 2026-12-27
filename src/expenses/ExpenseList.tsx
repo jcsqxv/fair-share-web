@@ -10,6 +10,9 @@ import { Notice } from '@/components/ui/notice'
 import { Select } from '@/components/ui/select'
 import { useGroup } from '@/groups/useGroup'
 import { useMembers } from '@/groups/useMembers'
+import { matching } from '@/recurring/matching'
+import { RecurringSection } from '@/recurring/RecurringSection'
+import { useRecurringList } from '@/recurring/useRecurring'
 import { ExpenseFilters } from './ExpenseFilters'
 import { ExpenseRow } from './ExpenseRow'
 import { countFilters, isSort, sorts, type Sort } from './filters'
@@ -22,6 +25,9 @@ type Expense = components['schemas']['ExpenseSummaryDTO']
 export function ExpenseList({ groupId }: { groupId: string }) {
   const { filters, change } = useFilters(groupId)
   const list = useExpenses(groupId, filters)
+  const recurring = useRecurringList(groupId)
+  const repeating = matching(recurring.data ?? [], filters)
+  const groupCurrency = useGroup(groupId).group.data?.currency
 
   const panel = useId()
   const [open, setOpen] = useState(false)
@@ -42,7 +48,7 @@ export function ExpenseList({ groupId }: { groupId: string }) {
   // Not while the answer to a filter just cleared is still on screen. With the
   // filters open, they stay to be changed.
   const isEmpty = list.data?.total === 0 && !list.isPlaceholderData
-  if (isEmpty && on === 0 && !open) {
+  if (isEmpty && on === 0 && !open && recurring.data?.length === 0) {
     return <NoExpenses groupId={groupId} />
   }
   return (
@@ -88,7 +94,13 @@ export function ExpenseList({ groupId }: { groupId: string }) {
           onClear={clear}
         />
       )}
-      {list.isPending && <LoadingRows />}
+      <RecurringSection
+        groupId={groupId}
+        groupCurrency={groupCurrency}
+        list={recurring}
+        shown={repeating}
+      />
+      {(list.isPending || (isEmpty && recurring.isPending)) && <LoadingRows />}
       {list.isLoadingError && (
         <Notice
           role="alert"
@@ -103,7 +115,7 @@ export function ExpenseList({ groupId }: { groupId: string }) {
           Couldn’t load the expenses.
         </Notice>
       )}
-      {list.data?.total === 0 && on > 0 && (
+      {list.data?.total === 0 && on > 0 && repeating.length === 0 && (
         <EmptyState
           title="No expenses match"
           className="mt-6 min-h-0"

@@ -6,6 +6,8 @@ export const fields = [
   'amount',
   'currency',
   'expenseDate',
+  'startDate',
+  'endDate',
   'category',
   'notes',
 ] as const
@@ -35,6 +37,12 @@ export function describeSaveError(
     }
     if (error.code === 'SPLIT_AMOUNT_MISMATCH') {
       return say('The shares don’t add up to the amount.')
+    }
+    // Someone left while the form was open.
+    if (/ not an active member /.test(error.message)) {
+      return say(
+        'Someone on it isn’t in the group any more. Reload the page to go on without them.',
+      )
     }
     if (error.status < 500) {
       const { fields: found, general } = formErrors(error, fields)

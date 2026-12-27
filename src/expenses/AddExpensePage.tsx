@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
 import { useMembers } from '@/groups/useMembers'
+import { toRecurring } from '@/recurring/requests'
+import { useAddRecurring } from '@/recurring/useRecurring'
 import { newDraft, peopleFor } from './draft'
 import { ExpenseForm } from './ExpenseForm'
 import { useAddExpense } from './useExpense'
@@ -41,8 +43,16 @@ export function AddExpensePage() {
     })
     void navigate(`/groups/${id}/expenses/${expense.id}`, { replace: true })
   })
+  const addRecurring = useAddRecurring(id, (recurring) => {
+    void navigate(`/groups/${id}/recurring-expenses/${recurring.id}`, {
+      replace: true,
+    })
+  })
+  // Only what was tried last counts, if someone changed their mind.
+  const saving = addRecurring.isIdle ? add : addRecurring
   const savedEarlier =
-    add.error instanceof ApiError && add.error.code === 'IDEMPOTENCY_KEY_REUSED'
+    saving.error instanceof ApiError &&
+    saving.error.code === 'IDEMPOTENCY_KEY_REUSED'
 
   if (!group.data || !you) return <Loading label="Loading the group…" />
   if (!canChange) {
@@ -74,8 +84,8 @@ export function AddExpensePage() {
         people={people}
         shapes={shapes}
         isNew
-        isSaving={add.isPending || add.isSuccess}
-        error={add.error}
+        isSaving={saving.isPending || saving.isSuccess}
+        error={saving.error}
         notice={
           savedEarlier && (
             <>
@@ -101,10 +111,19 @@ export function AddExpensePage() {
             </>
           )
         }
-        onSave={(body, chosen) => {
+        onSave={(body, chosen, repeat) => {
           photos.current = chosen
           key.current ||= crypto.randomUUID()
-          add.mutate({ body, idempotencyKey: key.current })
+          const idempotencyKey = key.current
+          if (repeat) {
+            addRecurring.mutate({
+              body: toRecurring(body, repeat),
+              idempotencyKey,
+            })
+          } else {
+            addRecurring.reset()
+            add.mutate({ body, idempotencyKey })
+          }
         }}
       />
     </>

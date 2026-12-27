@@ -7,18 +7,27 @@ import { ShowMore } from '@/components/ShowMore'
 import { Avatar } from '@/components/ui/avatar'
 import { formatAmount } from '@/money/money'
 import { changesOf, describeChange } from './changes'
+import type { Tense } from './describePaid'
 import type { Person } from './draft'
 
 const STEP = 8
 
+type Expense = components['schemas']['ExpenseDetailDTO']
+
 type ExpenseChangesProps = {
-  expense: components['schemas']['ExpenseDetailDTO']
+  title?: string
+  expense: Pick<Expense, 'groupCurrency'> &
+    Partial<Pick<Expense, 'deleted'>> &
+    Parameters<typeof changesOf>[0]
+  tense?: Tense
   people: readonly Person[]
   shapes: ReadonlyMap<string, Shape>
 }
 
 /** What each person gets back or owes because of an expense, and why. */
 export function ExpenseChanges({
+  title = 'What it changes',
+  tense,
   expense,
   people,
   shapes,
@@ -28,7 +37,7 @@ export function ExpenseChanges({
   const changes = changesOf(expense, people)
   const shown = changes.slice(0, most)
   return (
-    <Section title="What it changes">
+    <Section title={title}>
       <ul className="border-b">
         {shown.map((change) => {
           const { userId, short, isYou, left } = change.person
@@ -37,7 +46,7 @@ export function ExpenseChanges({
                 label: left ? `${short} (left)` : short,
                 reason: 'It doesn’t count',
               }
-            : describeChange(change, groupCurrency)
+            : describeChange(change, groupCurrency, tense)
           const amount = formatAmount(
             deleted ? 0 : Math.abs(change.net),
             groupCurrency,

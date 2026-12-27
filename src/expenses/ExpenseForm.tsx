@@ -8,7 +8,7 @@ import {
 
 import type { Shape } from '@/account/shapes'
 import type { components } from '@/api/schema'
-import { nameDate, today } from '@/app/dates'
+import { formatDate, nameDate, onDate, today } from '@/app/dates'
 import { FormRow } from '@/components/FormRow'
 import { PhotosField } from '@/components/PhotosField'
 import { Avatar } from '@/components/ui/avatar'
@@ -21,6 +21,14 @@ import { AmountBlock } from '@/money/AmountBlock'
 import { CurrencySelect } from '@/money/CurrencySelect'
 import { formatAmount, formatMoney, MAX_AMOUNT } from '@/money/money'
 import { refuseTooLarge } from '@/money/refuseTooLarge'
+import type { Repeat } from '@/recurring/requests'
+import {
+  describeSchedule,
+  dueFrom,
+  LAST_DAY,
+  scheduleFrom,
+  todayInUtc,
+} from '@/recurring/schedule'
 import { toRequest, workOut, type Draft, type Person } from './draft'
 import { EqualRows, ExactRows, PayerRows } from './PeopleRows'
 import { describeSaveError, type FieldErrors } from './saveError'
@@ -35,6 +43,8 @@ type ExpenseFormProps = {
   people: readonly Person[]
   shapes: ReadonlyMap<string, Shape>
   isNew: boolean
+  /** Whether it's one that repeats that is being changed. */
+  isRecurring?: boolean
   /** How many photos it has already. */
   savedPhotos?: number
   isSaving: boolean
@@ -44,6 +54,8 @@ type ExpenseFormProps = {
   onSave: (
     body: components['schemas']['ExpenseRequest'],
     photos: readonly File[],
+    /** Missing for an expense that is added once. */
+    repeat?: Repeat,
   ) => void
 }
 
@@ -53,6 +65,11 @@ const CATEGORIES = ['Food', 'Home', 'Transport', 'Fun', 'Other']
 const MOST_BUTTONS = 5
 const MOST_AVATARS = 5
 const SEVERAL = 'several'
+const often = [
+  { value: '', label: 'Never' },
+  { value: 'WEEKLY', label: 'Every week' },
+  { value: 'MONTHLY', label: 'Every month' },
+] as const
 const names = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 
 export function ExpenseForm({
@@ -62,6 +79,7 @@ export function ExpenseForm({
   people,
   shapes,
   isNew,
+  isRecurring = false,
   savedPhotos = 0,
   isSaving,
   error,
@@ -81,12 +99,13 @@ export function ExpenseForm({
     setChanged((before) => new Set([...before, ...Object.keys(changes)]))
   }
 
-  const { currency, paidBy, split } = draft
+  const { currency, paidBy, split, repeats } = draft
   const sums = workOut(draft, people)
   const { problems } = sums
 
   const failure = describeSaveError(error, groupCurrency, isNew)
-  const missing = findMissing(draft)
+  const first = firstDate(draft)
+  const missing = findMissing(draft, first)
   const wrongIn = (field: keyof FieldErrors, key: keyof Draft) =>
     (tries > 0 ? missing[field] : undefined) ??
     (changed.has(key) ? undefined : failure.fields[field])
@@ -99,7 +118,9 @@ export function ExpenseForm({
     (showsAmount ? problems.amount?.text : undefined) ??
     wrongIn('amount', 'amount') ??
     wrongIn('currency', 'currency')
-  const wrongDate = wrongIn('expenseDate', 'date')
+  const wrongDate =
+    wrongIn('expenseDate', 'date') ?? wrongIn('startDate', 'date')
+  const wrongEnd = wrongIn('endDate', 'endDate')
   const wrongCategory = wrongIn('category', 'category')
   const wrongNote = wrongIn('notes', 'notes')
 
@@ -128,7 +149,10 @@ export function ExpenseForm({
     setTries(tries + 1)
     if (Object.keys({ ...problems, ...missing }).length > 0) return
     setChanged(new Set())
-    onSave(toRequest(draft, people, sums), photos)
+    const body = toRequest(draft, people, sums)
+    if (repeats)
+      onSave(body, [], { frequency: repeats, endDate: draft.endDate })
+    else onSave(body, photos)
   }
 
   const on = (ids: { has: (userId: string) => boolean }) =>
@@ -138,6 +162,17 @@ export function ExpenseForm({
   const included = on(new Set(draft.included))
   const most = formatMoney(MAX_AMOUNT, currency)
   const photoCount = savedPhotos + photos.length
+
+  function repeat(value: Draft['repeats']) {
+    const { date } = draft
+    // One that repeats starts today or later, and any other is from the past.
+    const [earliest, latest] = [todayInUtc(), today()]
+    change({
+      repeats: value,
+      ...(value && date < earliest && { date: earliest }),
+      ...(!value && date > latest && { date: latest }),
+    })
+  }
 
   return (
     <form
@@ -196,6 +231,11 @@ export function ExpenseForm({
               {notice || failure.general}
             </Notice>
           )}
+          {isRecurring && (
+            <p className="text-muted-foreground">
+              Changes only apply to the expenses it adds from now on.
+            </p>
+          )}
           <Field label="What for?" error={wrongIn('title', 'title')}>
             {(control) => (
               <Input
@@ -212,7 +252,9 @@ export function ExpenseForm({
               value={
                 payers.length > 0
                   ? names.format(payers.map(label))
-                  : 'Several people'
+                  : paidBy === 'one'
+                    ? 'Nobody yet'
+                    : 'Several people'
               }
               art={<Shapes people={payers} shapes={shapes} />}
               hasProblem={Boolean(problems.payments)}
@@ -262,6 +304,11 @@ export function ExpenseForm({
                     onChange={(payer) => change({ payer })}
                   />
                 )
+              )}
+              {paidBy === 'one' && problems.payments && (
+                <p role="status" className="mt-3 font-medium text-problem-text">
+                  {problems.payments.text}
+                </p>
               )}
             </FormRow>
             <FormRow
@@ -330,38 +377,99 @@ export function ExpenseForm({
               )}
             </FormRow>
             <FormRow
-              label="Date"
+              label={isRecurring ? 'Next one' : 'Date'}
               value={draft.date ? nameDate(draft.date) : 'None'}
               hasProblem={Boolean(wrongDate)}
             >
-              <Field label="Date" isLabelHidden error={wrongDate}>
+              <Field
+                label={isRecurring ? 'Next one' : 'Date'}
+                isLabelHidden
+                error={wrongDate}
+              >
                 {(control) => (
                   <Input
                     {...control}
                     type="date"
-                    max={today()}
+                    min={repeats ? todayInUtc() : undefined}
+                    max={repeats ? undefined : today()}
                     value={draft.date}
                     onChange={(event) => change({ date: event.target.value })}
                   />
                 )}
               </Field>
             </FormRow>
-            <FormRow
-              label="Photos"
-              value={
-                photoCount === 0
-                  ? 'None'
-                  : photoCount === 1
-                    ? '1 photo'
-                    : `${photoCount} photos`
-              }
-            >
-              <PhotosField
-                photos={photos}
-                onPhotosChange={setPhotos}
-                saved={savedPhotos}
-              />
-            </FormRow>
+            {(isNew || isRecurring) && (
+              <FormRow
+                label="Recurring"
+                value={
+                  repeats && draft.date
+                    ? describeSchedule(repeats, draft.date)
+                    : (often.find(({ value }) => value === repeats)?.label ??
+                      '')
+                }
+                hasProblem={Boolean(wrongEnd)}
+              >
+                <Segmented
+                  legend="Recurring"
+                  isLegendHidden
+                  options={isRecurring ? often.slice(1) : often}
+                  value={repeats}
+                  onValueChange={repeat}
+                />
+                {repeats && (
+                  <>
+                    <Field
+                      label="Stop after, optional"
+                      error={wrongEnd}
+                      className="mt-4"
+                    >
+                      {(control) => (
+                        <Input
+                          {...control}
+                          type="date"
+                          min={first}
+                          value={draft.endDate}
+                          onChange={(event) =>
+                            change({ endDate: event.target.value })
+                          }
+                        />
+                      )}
+                    </Field>
+                    <p role="status" className="mt-3 text-muted-foreground">
+                      {first && describeFirst(first, isNew)}
+                      {repeats === 'MONTHLY' &&
+                        Number(draft.date.slice(8)) > LAST_DAY &&
+                        ' Some months are shorter, so it uses the 28th.'}
+                    </p>
+                  </>
+                )}
+              </FormRow>
+            )}
+            {!isRecurring && (
+              <FormRow
+                label="Photos"
+                value={
+                  repeats || photoCount === 0
+                    ? 'None'
+                    : photoCount === 1
+                      ? '1 photo'
+                      : `${photoCount} photos`
+                }
+              >
+                {repeats ? (
+                  <p className="text-muted-foreground">
+                    Each expense gets its own photos, once it’s added.
+                    {photos.length > 0 && ' The ones you chose won’t be saved.'}
+                  </p>
+                ) : (
+                  <PhotosField
+                    photos={photos}
+                    onPhotosChange={setPhotos}
+                    saved={savedPhotos}
+                  />
+                )}
+              </FormRow>
+            )}
             <FormRow
               label="Category"
               value={draft.category || 'None'}
@@ -437,14 +545,37 @@ function Shapes({ people, shapes }: ShapesProps) {
 const isEmpty = (texts: Readonly<Record<string, string>>) =>
   Object.values(texts).every((text) => !text.trim())
 
+/** The first date it's added on. None for an expense that is added once. */
+const firstDate = ({ repeats, date }: Draft) =>
+  repeats && date
+    ? dueFrom({ ...scheduleFrom(repeats, date), endDate: null }, date)
+    : undefined
+
+/** A job adds them at night, so today's comes later than someone may expect. */
+const describeFirst = (first: string, isNew: boolean) =>
+  !isNew
+    ? `Next ${onDate(first)}.`
+    : first <= todayInUtc()
+      ? 'The first one is for today, and is added by tomorrow morning.'
+      : `The first one is added ${onDate(first)}.`
+
 /** What the sums don't cover. The API has the same limits. */
-function findMissing({ title, date, category, notes }: Draft): FieldErrors {
+function findMissing(
+  { title, date, repeats, endDate, category, notes }: Draft,
+  first: string | undefined,
+): FieldErrors {
   const found: FieldErrors = {}
   if (!title.trim()) found.title = 'Say what it was for'
   else if (title.trim().length > 120) {
     found.title = 'Use at most 120 characters'
   }
   if (!date) found.expenseDate = 'Choose a date'
+  else if (repeats) {
+    if (date < todayInUtc()) found.expenseDate = 'Choose today or a later date'
+    if (endDate && first && endDate < first) {
+      found.endDate = `Choose ${formatDate(first)} or later, or none`
+    }
+  }
   // Compared in UTC, as the API does, where it can already be tomorrow.
   else if (date > dayInUtc({ days: 1 })) {
     found.expenseDate = 'Choose today or an earlier date'

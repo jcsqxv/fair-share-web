@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useAccount } from '@/account/useAccount'
 import { ApiError } from '@/api/errors'
 import type { components } from '@/api/schema'
-import { dateInText, formatDate, nameDate } from '@/app/dates'
+import { dateInText, dayInText, formatDate, nameDate } from '@/app/dates'
 import { usePageTitle } from '@/app/usePageTitle'
 import { useVisited } from '@/app/visited'
 import { usePeople } from '@/balances/usePeople'
@@ -17,6 +17,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
 import { formatMoney } from '@/money/money'
+import { describePaid } from './describePaid'
 import { peopleFor } from './draft'
 import { ExpenseChanges } from './ExpenseChanges'
 import { ExpensePhotos } from './ExpensePhotos'
@@ -137,9 +138,16 @@ export function ExpensePage() {
       </PageTitle>
       <ExpenseTotal
         {...all}
-        deletedBy={
-          deletedBy ? nameOf(deletedBy.id, deletedBy.displayName) : undefined
+        note={
+          deleted
+            ? describeDeleted(
+                expense.data,
+                deletedBy && nameOf(deletedBy.id, deletedBy.displayName),
+              )
+            : describePaid(expense.data, people)
         }
+        isQuiet={deleted}
+        hasShare={!deleted}
       />
       <div className="grid gap-x-14 gap-y-10 px-5 pt-7.5 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
         <ExpenseChanges {...all} />
@@ -181,6 +189,15 @@ function describeFailure(error: Error | null, unclear: string) {
     ? error.message
     : unclear
 }
+
+/** `by` is missing for those deleted before the API kept it. */
+const describeDeleted = (
+  { deletedAt }: Expense,
+  by: string | null | undefined,
+) =>
+  by
+    ? `Deleted by ${by}${deletedAt ? ` ${dayInText(deletedAt)}` : ''}, so it doesn’t count`
+    : 'Deleted, so it doesn’t count'
 
 type OriginProps = { expense: Expense; by: string; limits: string | undefined }
 

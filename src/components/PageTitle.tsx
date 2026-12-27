@@ -21,7 +21,7 @@ export function PageTitle({ children, detail, actions }: PageTitleProps) {
           </div>
         )}
       </div>
-      {actions && <div className="shrink-0 md:pt-1">{actions}</div>}
+      {actions && <div className="max-w-full shrink-0 md:pt-1">{actions}</div>}
     </div>
   )
 }

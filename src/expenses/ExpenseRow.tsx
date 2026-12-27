@@ -1,10 +1,9 @@
-import { Link } from 'react-router'
-
 import type { Shape } from '@/account/shapes'
 import type { components } from '@/api/schema'
 import { nameDate } from '@/app/dates'
-import { Avatar } from '@/components/ui/avatar'
+import { isLongAmount } from '@/money/isLongAmount'
 import { formatAmount, formatMoney } from '@/money/money'
+import { EntryRow } from './EntryRow'
 import { payersInOrder, whoPaid } from './whoPaid'
 
 type Expense = components['schemas']['ExpenseSummaryDTO']
@@ -29,8 +28,6 @@ export function ExpenseRow({
     expense
   const payer = payersInOrder(expense.payers, you)[0]?.userId
   const amount = formatAmount(groupAmount, groupCurrency)
-  // Beside one this long, a phone has no room left for the name.
-  const isLong = amount.length > 10
   const facts = expense.deleted
     ? ['Deleted, doesn’t count']
     : [
@@ -40,37 +37,25 @@ export function ExpenseRow({
         expense.recurringExpenseId && 'recurring',
       ].filter(Boolean)
   return (
-    <li className="border-t">
-      <Link
-        to={`/groups/${expense.groupId}/expenses/${expense.id}`}
-        className={`flex min-h-19 pressable items-center gap-x-4 gap-y-1.5 py-2.5 ${isLong ? 'max-md:flex-wrap' : ''}`}
-      >
-        <Avatar
-          shape={payer === undefined ? undefined : shapes.get(payer)}
-          tone={expense.deleted ? 'quiet' : payer === you ? 'you' : 'other'}
-          className="size-11"
-        />
-        <span className="min-w-0 flex-1 wrap-anywhere">
-          <span
-            className={`block text-lg leading-[1.3] font-medium ${expense.deleted ? 'line-through' : ''}`}
-          >
-            {expense.title}
-          </span>{' '}
-          <span className="block text-muted-foreground">
-            {facts.join(', ')}
-            {showDate && `. ${nameDate(expense.expenseDate)}`}
-          </span>
-        </span>{' '}
-        <span
-          className={`shrink-0 text-right ${isLong ? 'max-md:basis-full max-md:pl-15 max-md:text-left' : ''}`}
-        >
-          <span className="block text-xl leading-[1.3] font-medium whitespace-nowrap">
-            {amount}
-          </span>{' '}
-          {!expense.deleted && <Share expense={expense} isLong={isLong} />}
-        </span>
-      </Link>
-    </li>
+    <EntryRow
+      to={`/groups/${expense.groupId}/expenses/${expense.id}`}
+      avatar={{
+        shape: payer === undefined ? undefined : shapes.get(payer),
+        tone: expense.deleted ? 'quiet' : payer === you ? 'you' : 'other',
+      }}
+      title={expense.deleted ? <s>{expense.title}</s> : expense.title}
+      detail={
+        <>
+          {facts.join(', ')}
+          {showDate && `. ${nameDate(expense.expenseDate)}`}
+        </>
+      }
+      amount={amount}
+    >
+      {!expense.deleted && (
+        <Share expense={expense} isLong={isLongAmount(amount)} />
+      )}
+    </EntryRow>
   )
 }
 

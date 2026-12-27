@@ -37,7 +37,7 @@ it.each([
   [`${home}/balances`, 'Home/Flat 4B', '/'],
   [`${home}/expenses/1`, 'Home/Flat 4B/Groceries', home],
   [`${home}/settlements/1`, 'Home/Flat 4B/Kofi’s payment', `${home}/balances`],
-  [`${home}/recurring-expenses/1`, 'Home/Flat 4B/Recurring expense', home],
+  [`${home}/recurring-expenses/1`, 'Home/Flat 4B/Rent', home],
   [`${home}/people`, 'Home/Flat 4B', '/'],
   [`${home}/activity`, 'Home/Flat 4B/Activity', `${home}/settings`],
   ['/account', 'Home/Account', '/'],
@@ -77,10 +77,9 @@ it.each([
   [`${home}/expenses/new`, 'Add to Flat 4B', home],
   [`${home}/expenses/1/edit`, 'Edit Groceries', `${home}/expenses/1`],
   [`${home}/settle`, 'Settle up', `${home}/balances`],
-  [`${home}/recurring-expenses/new`, 'New recurring expense', home],
   [
     `${home}/recurring-expenses/1/edit`,
-    'Edit recurring expense',
+    'Edit Rent',
     `${home}/recurring-expenses/1`,
   ],
 ])('offers only Cancel during the task at %s', async (path, text, up) => {

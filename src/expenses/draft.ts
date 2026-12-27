@@ -28,6 +28,10 @@ export type Draft = {
   amount: string
   currency: string
   date: string
+  /** How often, from that date on. Empty for an expense that is added once. */
+  repeats: Schemas['RecurringExpenseDTO']['frequency'] | ''
+  /** The last day it can be added on. It goes on without one. */
+  endDate: string
   category: string
   notes: string
   paidBy: 'one' | 'several'
@@ -108,6 +112,8 @@ export function newDraft(
     amount: '',
     currency,
     date,
+    repeats: '',
+    endDate: '',
     category: 'Other',
     notes: '',
     paidBy: 'one',
@@ -124,7 +130,18 @@ export function newDraft(
 
 /** A saved expense, back in the form. */
 export function draftOf(
-  expense: Schemas['ExpenseDetailDTO'],
+  expense: Pick<
+    Schemas['ExpenseDetailDTO'],
+    | 'title'
+    | 'originalAmount'
+    | 'originalCurrency'
+    | 'groupAmount'
+    | 'payers'
+    | 'splitType'
+    | 'expenseDate'
+    | 'category'
+    | 'notes'
+  > & { splits: Schemas['ExpenseDetailDTO']['payers'] },
   people: readonly Person[],
 ): Draft {
   const { payers, splits, originalCurrency: currency } = expense
@@ -177,6 +194,8 @@ export function draftOf(
     amount: toAmountText(expense.originalAmount, currency),
     currency,
     date: expense.expenseDate,
+    repeats: '',
+    endDate: '',
     category: expense.category ?? '',
     notes: expense.notes ?? '',
     paidBy: payers.length === 1 ? 'one' : 'several',
@@ -230,6 +249,11 @@ export function workOut(draft: Draft, people: readonly Person[]): Sums {
   }
 
   const paid = payments && fillIn(payments, total, currency)
+  // They left the group, and nobody took over yet.
+  const isPayerGone =
+    draft.paidBy === 'one' &&
+    people.every(({ userId }) => userId !== draft.payer)
+  if (isPayerGone) problems.payments = { text: 'Choose who paid' }
   const shares = exact ? fillIn(exact, total, currency) : splitEqually()
   if (total > 0) {
     if (paid?.problem) problems.payments = paid.problem
@@ -238,7 +262,9 @@ export function workOut(draft: Draft, people: readonly Person[]): Sums {
   return {
     total,
     addedUpFrom,
-    paid: paid?.amounts ?? new Map(total > 0 ? [[draft.payer, total]] : []),
+    paid:
+      paid?.amounts ??
+      new Map(total > 0 && !isPayerGone ? [[draft.payer, total]] : []),
     shares: shares.amounts,
     rest: { payments: paid?.rest ?? [], shares: shares.rest },
     problems,

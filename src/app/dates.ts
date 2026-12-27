@@ -75,10 +75,15 @@ export function dateInText(date: string): string {
   return /^\d/.test(name) ? name : name.toLowerCase()
 }
 
+/** A calendar date, after what happens then: "today" or "on 1 December". */
+export function onDate(date: string): string {
+  const name = dateInText(date)
+  return /^\d/.test(name) ? `on ${name}` : name
+}
+
 /** The day of a moment, after what happened then: "today" or "on 1 December". */
 export function dayInText(instant: string): string {
-  const name = dateInText(toDateText(new Date(instant)))
-  return /^\d/.test(name) ? `on ${name}` : name
+  return onDate(toDateText(new Date(instant)))
 }
 
 // Not toISOString, which gives the date in UTC.

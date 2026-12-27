@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { useExpense } from '@/expenses/useExpense'
 import { tabLabel } from '@/groups/tabs'
 import { useGroup } from '@/groups/useGroup'
+import { useRecurring } from '@/recurring/useRecurring'
 import { usePaymentName } from '@/settlements/usePayment'
 import { usePlace } from './place'
 import { useHasScrolled } from './useHasScrolled'
@@ -33,10 +34,11 @@ function GroupTopBar({ place, id }: { id: string; place: Place }) {
   const { group, isUnavailable } = useGroup(id)
   const name = (!isUnavailable && group.data?.name) || 'A group'
   const expense = useExpense(id, place.expenseId).data?.title
+  const recurring = useRecurring(id, place.recurringId).data?.title
   const payment = usePaymentName(id, place.paymentId)
-  const title = expense ?? payment
+  const title = expense ?? recurring ?? payment
   if (place.task) {
-    return <FormBar place={place} group={name} expense={expense} />
+    return <FormBar place={place} group={name} expense={expense ?? recurring} />
   }
   return (
     <MainBar
