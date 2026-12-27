@@ -33,7 +33,9 @@ type ExpenseFormProps = {
   start: Draft
   people: readonly Person[]
   shapes: ReadonlyMap<string, Shape>
-  saveLabel: string
+  isNew: boolean
+  /** Whether a new photo would replace one. */
+  hasReceipt?: boolean
   isSaving: boolean
   error: Error | null
   /** Takes the place of the message for `error`. */
@@ -50,7 +52,8 @@ export function ExpenseForm({
   start,
   people,
   shapes,
-  saveLabel,
+  isNew,
+  hasReceipt = false,
   isSaving,
   error,
   notice,
@@ -66,7 +69,7 @@ export function ExpenseForm({
   const sums = workOut(draft, people)
   const { problem } = sums
 
-  const failure = describeSaveError(error, groupCurrency)
+  const failure = describeSaveError(error, groupCurrency, isNew)
   const wrong: FieldErrors = { ...failure.fields, ...found }
 
   const categories = useCategories(groupId).data ?? []
@@ -290,6 +293,7 @@ export function ExpenseForm({
             optional
             photo={receipt}
             onPhotoChange={setReceipt}
+            help={`JPEG, PNG or WebP, up to 5 MB${hasReceipt ? '. It replaces the one there is' : ''}`}
           />
           <Field label="Notes" optional error={wrong.notes}>
             {(control) => (
@@ -308,7 +312,7 @@ export function ExpenseForm({
           people={people}
           sums={sums}
           shape={shapes.get(people.find(({ isYou }) => isYou)?.userId ?? '')}
-          saveLabel={saveLabel}
+          saveLabel={isNew ? 'Save expense' : 'Save changes'}
           isSaving={isSaving}
         />
       </div>

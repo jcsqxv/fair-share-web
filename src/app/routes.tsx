@@ -2,6 +2,7 @@ import { Link, type RouteObject } from 'react-router'
 
 import { RequireAuth } from '@/auth/RequireAuth'
 import { AddExpensePage } from '@/expenses/AddExpensePage'
+import { EditExpensePage } from '@/expenses/EditExpensePage'
 import { ExpensePage } from '@/expenses/ExpensePage'
 import { GroupHomePage } from '@/groups/GroupHomePage'
 import { GroupLayout } from '@/groups/GroupLayout'
@@ -105,10 +106,15 @@ export const routes: RouteObject[] = [
                 element: <AddExpensePage />,
                 handle: { title: 'Add an expense', up: group, task: true },
               },
-              page(`${group}/expenses/:expenseId/edit`, 'Edit expense', {
-                up: `${group}/expenses/:expenseId`,
-                task: true,
-              }),
+              {
+                path: `${group}/expenses/:expenseId/edit`,
+                element: <EditExpensePage />,
+                handle: {
+                  title: 'Edit expense',
+                  up: `${group}/expenses/:expenseId`,
+                  task: true,
+                },
+              },
               page(`${group}/settle`, 'Settle up', {
                 up: `${group}/balances`,
                 task: true,

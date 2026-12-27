@@ -10,7 +10,7 @@ const MOST_BYTES = 5 * 1024 * 1024
 type PhotoFieldProps = {
   label: string
   optional?: boolean
-  help?: string
+  help: string
   photo: File | undefined
   onPhotoChange: (photo: File | undefined) => void
 }
@@ -19,7 +19,7 @@ type PhotoFieldProps = {
 export function PhotoField({
   label,
   optional = false,
-  help = 'JPEG, PNG or WebP, up to 5 MB',
+  help,
   photo,
   onPhotoChange,
 }: PhotoFieldProps) {

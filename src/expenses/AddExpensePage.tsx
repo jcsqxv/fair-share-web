@@ -73,7 +73,7 @@ export function AddExpensePage() {
         start={newDraft(people, you, currency, today())}
         people={people}
         shapes={shapes}
-        saveLabel="Save expense"
+        isNew
         isSaving={add.isPending || add.isSuccess}
         error={add.error}
         notice={

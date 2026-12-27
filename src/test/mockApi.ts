@@ -10,21 +10,30 @@ type GetBody<Path extends keyof paths> = paths[Path] extends {
   ? Body
   : never
 
-type PostBody<Path extends keyof paths> = paths[Path] extends {
-  post: { responses: infer Responses }
-}
-  ? Responses[keyof Responses & (200 | 201 | 202)] extends {
-      content: { 'application/json': infer Body }
-    }
-    ? Body
+type SendMethod = 'post' | 'put' | 'delete'
+
+type SendBody<Path extends keyof paths, Method extends SendMethod> =
+  paths[Path] extends Record<Method, { responses: infer Responses }>
+    ? Responses[keyof Responses & (200 | 201 | 202)] extends {
+        content: { 'application/json': infer Body }
+      }
+      ? Body
+      : never
     : never
-  : never
 
 /** A request as it arrived. */
 type Sent = { path: string; body: unknown; key: string | null }
 
-type PostPath = {
-  [Path in keyof paths]: [PostBody<Path>] extends [never] ? never : Path
+type SendPath<Method extends SendMethod> = {
+  [Path in keyof paths]: [SendBody<Path, Method>] extends [never] ? never : Path
+}[keyof paths]
+
+type DeletePath = {
+  [Path in keyof paths]: paths[Path] extends {
+    delete: { responses: { 204: object } }
+  }
+    ? Path
+    : never
 }[keyof paths]
 
 type GetPath = {
@@ -44,13 +53,16 @@ export function mockGet<Path extends GetPath>(
   body: NoInfer<GetBody<Path>> | ((url: URL) => NoInfer<GetBody<Path>>),
 ) {
   server.use(
-    http.get(address(path), ({ request }) =>
-      HttpResponse.json<object>(
+    http.get(address(path), ({ request }) => {
+      const url = new URL(request.url)
+      // Not an expense's id. Without an answer, the next handler gets a turn.
+      if (path.endsWith('}') && url.pathname.endsWith('/categories')) return
+      return HttpResponse.json<object>(
         typeof body === 'function'
-          ? (body as (url: URL) => object)(new URL(request.url))
+          ? (body as (url: URL) => object)(url)
           : (body as object),
-      ),
-    ),
+      )
+    }),
   )
 }
 
@@ -62,13 +74,27 @@ export function mockGetError(path: GetPath, error: MockError) {
  * Answers a POST with a body the API sends there, an error or no answer at all.
  * Gives back the requests as they arrive.
  */
-export function mockPost<Path extends PostPath>(
+export const mockPost = <Path extends SendPath<'post'>>(
   path: Path,
-  answer: NoInfer<PostBody<Path>> | MockError | 'no connection',
-): Sent[] {
+  answer: NoInfer<SendBody<Path, 'post'>> | MockError | 'no connection',
+) => mockSend('post', path, answer)
+
+/** The same for a PUT. */
+export const mockPut = <Path extends SendPath<'put'>>(
+  path: Path,
+  answer: NoInfer<SendBody<Path, 'put'>> | MockError | 'no connection',
+) => mockSend('put', path, answer)
+
+/** The same for a DELETE, which the API answers without a body. */
+export const mockDelete = (
+  path: DeletePath,
+  answer: 'deleted' | MockError | 'no connection',
+) => mockSend('delete', path, answer)
+
+function mockSend(method: SendMethod, path: string, answer: unknown): Sent[] {
   const sent: Sent[] = []
   server.use(
-    http.post(address(path), async ({ request }) => {
+    http[method](address(path), async ({ request }) => {
       const text = await request.text()
       sent.push({
         path: new URL(request.url).pathname,
@@ -76,6 +102,7 @@ export function mockPost<Path extends PostPath>(
         key: request.headers.get('Idempotency-Key'),
       })
       if (answer === 'no connection') return HttpResponse.error()
+      if (answer === 'deleted') return new HttpResponse(null, { status: 204 })
       return isError(answer)
         ? errorResponse(answer)
         : HttpResponse.json(answer as object)

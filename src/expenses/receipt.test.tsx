@@ -69,7 +69,7 @@ it('keeps the expense when the receipt fails, and tries the photo again', async 
   expect(added).toHaveLength(1)
 })
 
-it('passes on why the API refused the photo', async () => {
+it('waits for the API to accept requests again', async () => {
   mockPost(url, groceries)
   mockPost(receiptUrl, errors.rateLimited)
   await fill()
@@ -106,4 +106,22 @@ it('can leave the photo out again', async () => {
   await save()
   await screen.findByRole('heading', { name: 'Groceries' })
   expect(sent).toHaveLength(0)
+})
+
+it('offers another photo when the API refused this one', async () => {
+  mockPost(url, groceries)
+  mockPost(receiptUrl, {
+    status: 400,
+    code: 'INVALID_FILE',
+    message: 'The file is not an image.',
+    details: [],
+  })
+  await fill()
+  await user.upload(field(), photo())
+  await save()
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('The file is not an image.')
+  expect(
+    within(alert).getByRole('link', { name: 'Choose another' }),
+  ).toHaveAttribute('href', `/groups/${group.id}/expenses/groceries/edit`)
 })

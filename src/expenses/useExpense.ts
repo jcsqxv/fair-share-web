@@ -6,8 +6,11 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 
+import { useAccount } from '@/account/useAccount'
 import { api, unwrap } from '@/api/client'
+import { ApiError } from '@/api/errors'
 import type { components } from '@/api/schema'
+import { useGroup } from '@/groups/useGroup'
 
 type Schemas = components['schemas']
 type Expense = Schemas['ExpenseDetailDTO']
@@ -30,6 +33,18 @@ export function useExpense(groupId: string, expenseId: string) {
         }),
       ),
   })
+}
+
+/** Whether the person may edit and delete it: its creator, or an admin. */
+export function useCanChange(groupId: string, expense: Expense | undefined) {
+  const you = useAccount().data?.id
+  const { isAdmin, canChange } = useGroup(groupId)
+  return (
+    canChange &&
+    expense !== undefined &&
+    !expense.deleted &&
+    (isAdmin || expense.createdBy.id === you)
+  )
 }
 
 /** Reloads what an expense changes: the lists, everyone's balances, itself. */
@@ -73,6 +88,55 @@ export function useAddExpense(
       queryClient.setQueryData(detailKey(groupId, expense.id), expense)
       onAdded(expense)
     },
+  })
+}
+
+export function useEditExpense(
+  groupId: string,
+  expenseId: string,
+  onSaved: () => void,
+) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: (body: Schemas['ExpenseRequest']) =>
+      unwrap(
+        api.PUT('/api/v1/groups/{groupId}/expenses/{expenseId}', {
+          params: { path: { groupId, expenseId } },
+          body,
+        }),
+      ),
+    onSettled: () => reload(queryClient, groupId),
+    onSuccess: (expense) => {
+      queryClient.setQueryData(detailKey(groupId, expenseId), expense)
+      onSaved()
+    },
+  })
+}
+
+export function useDeleteExpense(
+  groupId: string,
+  expenseId: string,
+  onDeleted: () => void,
+) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: async () => {
+      try {
+        await unwrap(
+          api.DELETE('/api/v1/groups/{groupId}/expenses/{expenseId}', {
+            params: { path: { groupId, expenseId } },
+          }),
+        )
+      } catch (error) {
+        // Already gone, perhaps from a try whose answer never came back.
+        if (!(error instanceof ApiError && error.code === 'EXPENSE_NOT_FOUND'))
+          throw error
+      }
+    },
+    onSettled: () => reload(queryClient, groupId),
+    onSuccess: onDeleted,
   })
 }
 

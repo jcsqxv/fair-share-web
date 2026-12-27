@@ -16,6 +16,7 @@ export type FieldErrors = Partial<Record<(typeof fields)[number], string>>
 export function describeSaveError(
   error: Error | null,
   groupCurrency: string,
+  isNew: boolean,
 ): { fields: FieldErrors; general: string } {
   const say = (general: string) => ({ fields: {}, general })
   if (!error) return say('')
@@ -29,6 +30,9 @@ export function describeSaveError(
     if (error.code === 'ARCHIVED_GROUP') {
       return say('This group has been archived, so nothing can be saved in it.')
     }
+    if (error.code === 'EXPENSE_NOT_FOUND') {
+      return say('This expense has been deleted, so it can’t be changed.')
+    }
     if (error.code === 'SPLIT_AMOUNT_MISMATCH') {
       return say('The shares don’t add up to the amount.')
     }
@@ -38,6 +42,6 @@ export function describeSaveError(
     }
   }
   return say(
-    'We can’t tell whether it was saved. Save it again to be sure. It won’t be added twice.',
+    `We can’t tell whether it was saved. Save it again to be sure.${isNew ? ' It won’t be added twice.' : ''}`,
   )
 }
