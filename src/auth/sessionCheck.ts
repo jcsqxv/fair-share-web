@@ -26,7 +26,7 @@ export function skipSessionCheck() {
   sessionStorage.setItem(OPENED, 'yes')
 }
 
-/** A later interruption is a new one. */
+/** After signing in, or on starting again: a later interruption is a new one. */
 export function forgetFailedCheck() {
   sessionStorage.removeItem(FAILED)
 }

@@ -42,6 +42,8 @@ export function RequireAuth() {
 
   const open = (form: Form) => {
     setOpening(form)
+    // A new attempt, which may be overtaken by another tab in turn.
+    forgetFailedCheck()
     rememberDestination(returnTo)
     void signinRedirect({
       state: { returnTo },
