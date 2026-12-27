@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 
 import type { Shape } from '@/account/shapes'
@@ -11,12 +10,11 @@ import { Notice } from '@/components/ui/notice'
 import { useMembers } from '@/groups/useMembers'
 import { BlockAmount } from '@/money/BlockAmount'
 import { formatMoney } from '@/money/money'
+import { MOST_PEOPLE, PeopleBlocks } from './PeopleBlocks'
 import { plannedWith, type PersonalBalance } from './standing'
 import { useBalances, useClaims } from './useBalances'
 
 type Settlement = components['schemas']['SettlementDTO']
-
-const MOST_PEOPLE = 5
 
 /** Where the person stands in a group, and with each of the others. */
 export function GroupStanding({ groupId }: { groupId: string }) {
@@ -88,30 +86,22 @@ export function GroupStanding({ groupId }: { groupId: string }) {
         />
         {people.length > 0 && (
           <div className="flex min-w-0 grow basis-full flex-col gap-1 md:min-h-125 md:basis-0">
-            <ul
-              style={{ '--rows': rowHeights(people) } as CSSProperties}
-              className="grid grow auto-rows-[minmax(7rem,1fr)] grid-cols-6 gap-1 md:auto-rows-auto md:grid-rows-(--rows)"
-            >
-              {people.map((person, index) => (
-                <li
-                  key={person.userId}
-                  className={`min-w-0 ${width(index, people.length)}`}
-                >
-                  <PersonBlock
-                    person={person}
-                    currency={currency}
-                    beside={beside}
-                    shape={shapes.get(person.userId)}
-                    paid={paidBy(person)}
-                    review={
-                      inBlock && person.userId === first?.payer.id
-                        ? `/groups/${groupId}/settlements/${first.id}`
-                        : undefined
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
+            <PeopleBlocks people={people}>
+              {(person) => (
+                <PersonBlock
+                  person={person}
+                  currency={currency}
+                  beside={beside}
+                  shape={shapes.get(person.userId)}
+                  paid={paidBy(person)}
+                  review={
+                    inBlock && person.userId === first?.payer.id
+                      ? `/groups/${groupId}/settlements/${first.id}`
+                      : undefined
+                  }
+                />
+              )}
+            </PeopleBlocks>
             {rest.length > 0 && (
               <RestOfPeople groupId={groupId} rest={rest} currency={currency} />
             )}
@@ -135,37 +125,6 @@ export function GroupStanding({ groupId }: { groupId: string }) {
       )}
     </section>
   )
-}
-
-// How many people go beside each other, in the first row and in the second.
-const rowSizes = [[], [1], [1, 1], [1, 2], [2, 2], [2, 3]]
-
-/** Rows as tall as what is owed in them, within reason. */
-function rowHeights(people: readonly PersonalBalance[]): string {
-  const [firstRow = 0] = rowSizes[people.length]!
-  const sum = (some: readonly PersonalBalance[]) =>
-    some.reduce((total, { amount }) => total + Math.abs(amount), 0)
-  const top = sum(people.slice(0, firstRow))
-  // Without limits, a tiny debt beside a huge one makes the page endless.
-  const share = Math.min(
-    70,
-    Math.max(30, Math.round((100 * top) / sum(people))),
-  )
-  return people.length === 1
-    ? '1fr'
-    : `minmax(8.125rem, ${share}fr) minmax(8.125rem, ${100 - share}fr)`
-}
-
-/** Out of six columns. A phone has room for two people at most. */
-function width(index: number, count: number): string {
-  const [firstRow = 0, secondRow = 0] = rowSizes[count]!
-  const inRow = index < firstRow ? firstRow : secondRow
-  const onPhone =
-    count < 3 || (count % 2 === 1 && index === count - 1)
-      ? 'col-span-6'
-      : 'col-span-3'
-  const onDesktop = { 1: 'md:col-span-6', 2: 'md:col-span-3' }[inRow]
-  return `${onPhone} ${onDesktop ?? 'md:col-span-2'}`
 }
 
 type OwnBlockProps = {
