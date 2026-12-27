@@ -10,7 +10,7 @@ type GetBody<Path extends keyof paths> = paths[Path] extends {
   ? Body
   : never
 
-type SendMethod = 'post' | 'put' | 'delete'
+type SendMethod = 'post' | 'put' | 'patch' | 'delete'
 
 type SendBody<Path extends keyof paths, Method extends SendMethod> =
   paths[Path] extends Record<Method, { responses: infer Responses }>
@@ -87,6 +87,12 @@ export const mockPut = <Path extends SendPath<'put'>>(
   path: Path,
   answer: NoInfer<SendBody<Path, 'put'>> | MockError | 'no connection',
 ) => mockSend('put', path, answer)
+
+/** The same for a PATCH. */
+export const mockPatch = <Path extends SendPath<'patch'>>(
+  path: Path,
+  answer: NoInfer<SendBody<Path, 'patch'>> | MockError | 'no connection',
+) => mockSend('patch', path, answer)
 
 /** The same for a DELETE, which the API answers without a body. */
 export const mockDelete = (

@@ -62,11 +62,7 @@ export function nameDay(instant: string): string {
 
 /** A moment, where the person is: "Today, 11:20" or "1 December, 14:05". */
 export function nameMoment(instant: string): string {
-  const time = new Intl.DateTimeFormat('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(instant))
-  return `${nameDay(instant)}, ${time}`
+  return `${nameDay(instant)}, ${timeOf(instant)}`
 }
 
 /** A calendar date inside a sentence: "today", "yesterday" or "1 December". */
@@ -85,6 +81,17 @@ export function onDate(date: string): string {
 export function dayInText(instant: string): string {
   return onDate(toDateText(new Date(instant)))
 }
+
+/** A moment inside a sentence: "today at 20:00" or "on 2 January at 09:15". */
+export function momentInText(instant: string): string {
+  return `${dayInText(instant)} at ${timeOf(instant)}`
+}
+
+const timeOf = (instant: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(instant))
 
 // Not toISOString, which gives the date in UTC.
 const toDateText = (moment: Date) =>

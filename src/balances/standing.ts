@@ -41,7 +41,7 @@ export function plannedWith(
 }
 
 /** What each person is owed in all, below 0 when they owe. */
-function netBalances(raw: readonly RawBalance[]): Map<string, number> {
+export function netBalances(raw: readonly RawBalance[]): Map<string, number> {
   const net = new Map<string, number>()
   const add = (userId: string, amount: number) =>
     net.set(userId, (net.get(userId) ?? 0) + amount)

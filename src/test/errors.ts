@@ -137,6 +137,18 @@ export const errors = {
       'Group member with ID 22222222-2222-4222-8222-222222222222 already exists',
     details: [],
   },
+  unsettledBalance: {
+    status: 400,
+    code: 'UNSETTLED_BALANCE',
+    message: 'Member has an unsettled balance of -9000',
+    details: [],
+  },
+  pendingSettlements: {
+    status: 400,
+    code: 'PENDING_SETTLEMENTS',
+    message: 'This member has 1 pending settlement.',
+    details: [],
+  },
   alreadyDecided: {
     status: 400,
     code: 'INVALID_STATE_TRANSITION',

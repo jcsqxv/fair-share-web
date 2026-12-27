@@ -24,5 +24,7 @@ export function mockGroup() {
   mockGet('/api/v1/groups/{groupId}/expenses/categories', [])
   mockGet('/api/v1/groups/{groupId}/recurring-expenses', pageOf([]))
   mockGet('/api/v1/groups/{groupId}/recurring-expenses/{id}', recurring)
+  mockGet('/api/v1/groups/{groupId}/join-requests', [])
+  mockGet('/api/v1/groups/{groupId}/invites', { links: [] })
   mockGet('/api/v1/currencies/supported', currencies)
 }

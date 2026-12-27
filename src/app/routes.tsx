@@ -11,6 +11,7 @@ import { GroupHomePage } from '@/groups/GroupHomePage'
 import { GroupLayout } from '@/groups/GroupLayout'
 import { GroupsPage } from '@/groups/GroupsPage'
 import { NewGroupPage } from '@/groups/NewGroupPage'
+import { PeoplePage } from '@/groups/PeoplePage'
 import { InvitePage } from '@/invites/InvitePage'
 import { JoinPage } from '@/invites/JoinPage'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
@@ -124,7 +125,7 @@ export const routes: RouteObject[] = [
                   isInTab: true,
                 } satisfies Place,
               },
-              tab(`${group}/people`, 'People'),
+              tab(`${group}/people`, 'People', <PeoplePage />),
               tab(`${group}/settings`, 'Settings'),
               page(`${group}/activity`, 'Activity', {
                 up: `${group}/settings`,
