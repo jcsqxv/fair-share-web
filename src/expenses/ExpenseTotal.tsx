@@ -3,21 +3,31 @@ import type { CSSProperties } from 'react'
 import type { Shape } from '@/account/shapes'
 import { useAccount } from '@/account/useAccount'
 import type { components } from '@/api/schema'
-import { dayInText } from '@/app/dates'
 import { ShapeArt } from '@/components/ShapeArt'
 import { BlockAmount } from '@/money/BlockAmount'
 import { formatAmount, formatMoney } from '@/money/money'
-import { describePaid } from './describePaid'
 import type { Person } from './draft'
 
-type Expense = components['schemas']['ExpenseDetailDTO']
+type Schemas = components['schemas']
+type Expense = Pick<
+  Schemas['ExpenseDetailDTO'],
+  'groupAmount' | 'groupCurrency' | 'payers'
+> & {
+  splits: readonly Pick<
+    Schemas['ExpenseSplitDTO'],
+    'userId' | 'groupAmount' | 'targetAmount' | 'targetCurrency'
+  >[]
+}
 
 type ExpenseTotalProps = {
   expense: Expense
   people: readonly Person[]
   shapes: ReadonlyMap<string, Shape>
-  /** Who deleted it, if that's known: "you" or a name. */
-  deletedBy: string | undefined
+  /** Who paid, or why it doesn't count. */
+  note: string
+  /** Grey, for one that doesn't count for now. */
+  isQuiet?: boolean
+  hasShare?: boolean
 }
 
 /** What it cost, who paid and the person's share, coloured by who paid. */
@@ -25,13 +35,15 @@ export function ExpenseTotal({
   expense,
   people,
   shapes,
-  deletedBy,
+  note,
+  isQuiet = false,
+  hasShare = true,
 }: ExpenseTotalProps) {
-  const { groupAmount, groupCurrency, payers, deleted, deletedAt } = expense
+  const { groupAmount, groupCurrency, payers } = expense
   const you = people.find(({ isYou }) => isYou)?.userId
   const own = payers.find(({ userId }) => userId === you)?.groupAmount ?? 0
-  const isShared = !deleted && own > 0 && own < groupAmount
-  const [block, art] = deleted
+  const isShared = !isQuiet && own > 0 && own < groupAmount
+  const [block, art] = isQuiet
     ? ['bg-settled', 'fill-settled-shape']
     : own > 0
       ? ['block-you', 'fill-you-shape']
@@ -63,14 +75,10 @@ export function ExpenseTotal({
             size="total"
           />
           <p className="mt-3.5 leading-snug font-medium wrap-anywhere">
-            {deleted
-              ? deletedBy
-                ? `Deleted by ${deletedBy}${deletedAt ? ` ${dayInText(deletedAt)}` : ''}, so it doesn’t count`
-                : 'Deleted, so it doesn’t count'
-              : describePaid(expense, people)}
+            {note}
           </p>
         </div>
-        {!deleted && <YourShare expense={expense} you={you} />}
+        {hasShare && <YourShare expense={expense} you={you} />}
       </div>
     </section>
   )

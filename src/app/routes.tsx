@@ -13,6 +13,8 @@ import { NewGroupPage } from '@/groups/NewGroupPage'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
 import { NotFound } from '@/pages/NotFound'
 import { Placeholder, TabPlaceholder } from '@/pages/Placeholder'
+import { EditRecurringPage } from '@/recurring/EditRecurringPage'
+import { RecurringPage } from '@/recurring/RecurringPage'
 import { PaymentPage } from '@/settlements/PaymentPage'
 import { PayPage } from '@/settlements/PayPage'
 import { PayTitle } from '@/settlements/PayTitle'
@@ -96,11 +98,11 @@ export const routes: RouteObject[] = [
                 element: <PaymentPage />,
                 handle: { title: 'Payment', up: `${group}/balances` },
               },
-              page(
-                `${group}/recurring-expenses/:recurringId`,
-                'Recurring expense',
-                { up: group },
-              ),
+              {
+                path: `${group}/recurring-expenses/:recurringId`,
+                element: <RecurringPage />,
+                handle: { title: 'Recurring expense', up: group },
+              },
               moved(`${group}/join-requests`, 'People', '/people'),
               // Not linked.
               {
@@ -150,15 +152,21 @@ export const routes: RouteObject[] = [
                   barTitle: () => <PayTitle />,
                 } satisfies Place,
               },
-              page(`${group}/recurring-expenses/new`, 'New recurring expense', {
-                up: group,
-                task: true,
-              }),
-              page(
-                `${group}/recurring-expenses/:recurringId/edit`,
-                'Edit recurring expense',
-                { up: `${group}/recurring-expenses/:recurringId`, task: true },
+              moved(
+                `${group}/recurring-expenses/new`,
+                'Add an expense',
+                '/expenses/new',
               ),
+              {
+                path: `${group}/recurring-expenses/:recurringId/edit`,
+                element: <EditRecurringPage />,
+                handle: {
+                  title: 'Edit recurring expense',
+                  up: `${group}/recurring-expenses/:recurringId`,
+                  task: true,
+                  barTitle: (_, name) => `Edit ${name}`,
+                } satisfies Place,
+              },
             ],
           },
         ],

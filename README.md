@@ -88,6 +88,7 @@ CI fails if they don't match. Don't edit `schema.d.ts` by hand.
 | `src/account`       | The signed-in person's account, and people's shapes        |
 | `src/groups`        | Groups list, new group, and a group's frame and first page |
 | `src/balances`      | Who owes whom, and payments waiting for an answer          |
+| `src/recurring`     | What repeats: its list, its page, and the dates it is due  |
 | `src/settlements`   | Recording a payment, and the page where it's answered      |
 | `src/invites`       | Joining a group, and requests to join                      |
 | `src/money`         | Amounts in minor units, and the amount and currency fields |

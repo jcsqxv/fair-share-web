@@ -1,8 +1,12 @@
 import type { components } from '@/api/schema'
 import { formatAmount } from '@/money/money'
+import { verbs, type Tense } from './describePaid'
 import type { Person } from './draft'
 
-type Expense = components['schemas']['ExpenseDetailDTO']
+type Part = Pick<
+  components['schemas']['ExpensePayerDTO'],
+  'userId' | 'groupAmount'
+>
 
 export type Change = {
   person: Person
@@ -14,13 +18,11 @@ export type Change = {
 
 /** What an expense changes for everyone in it: the person first, then payers. */
 export function changesOf(
-  { payers, splits }: Pick<Expense, 'payers' | 'splits'>,
+  { payers, splits }: { payers: readonly Part[]; splits: readonly Part[] },
   people: readonly Person[],
 ): Change[] {
-  const amountIn = (
-    parts: readonly { userId: string; groupAmount: number }[],
-    id: string,
-  ) => parts.find(({ userId }) => userId === id)?.groupAmount ?? 0
+  const amountIn = (parts: readonly Part[], id: string) =>
+    parts.find(({ userId }) => userId === id)?.groupAmount ?? 0
   return people
     .map((person) => {
       const paid = amountIn(payers, person.userId)
@@ -38,6 +40,7 @@ export function changesOf(
 export function describeChange(
   { person: { short, isYou, left }, paid, share, net }: Change,
   currency: string,
+  tense: Tense = 'paid',
 ): { label: string; reason: string } {
   const name = left ? `${short} (left)` : short
   const own = isYou ? 'your' : 'their'
@@ -54,15 +57,16 @@ export function describeChange(
         : isYou
           ? 'are even'
           : 'is even'
+  const pay = verbs[tense][isYou ? 'you' : 'other']
   const reason =
     paid === 0
-      ? 'paid nothing towards this'
+      ? `${pay} nothing towards this`
       : share === 0
-        ? `paid ${money(paid)}, all for others`
+        ? `${pay} ${money(paid)}, all for others`
         : net > 0
-          ? `paid ${money(paid)}, and ${money(share)} was ${own} own part`
+          ? `${pay} ${money(paid)}, and ${money(share)} ${verbs[tense].is} ${own} own part`
           : net < 0
-            ? `paid ${money(paid)} of ${own} ${money(share)} part`
-            : `paid exactly ${own} own part`
+            ? `${pay} ${money(paid)} of ${own} ${money(share)} part`
+            : `${pay} exactly ${own} own part`
   return { label: `${name} ${verb}`, reason: `${short} ${reason}` }
 }

@@ -300,6 +300,34 @@ export const groceries = expenseDetail('Groceries', {
   ],
 })
 
+const user = ({ userId, displayName }: Person) => ({ id: userId, displayName })
+
+/** The rent, which `account` pays on the 1st and everyone shares. */
+export const recurring: Schemas['RecurringExpenseDTO'] = {
+  id: '88888888-8888-4888-8888-888888888888',
+  groupId: group.id,
+  title: 'Rent',
+  amount: 240000,
+  currency: 'GHS',
+  payers: [{ user: user(ama), amount: null }],
+  eachPaidOwnShare: false,
+  splitType: 'EQUAL',
+  splits: [ama, kofi, esi].map((one) => ({ user: user(one), amount: null })),
+  category: 'Home',
+  notes: null,
+  frequency: 'MONTHLY',
+  dayOfMonth: 1,
+  startDate: '2026-02-01',
+  endDate: null,
+  nextDueDate: '2027-01-01',
+  status: 'ACTIVE',
+  pausedReason: null,
+  pausedMembers: [],
+  createdBy: user(ama),
+  createdAt: '2026-01-15T09:00:00Z',
+  updatedAt: '2026-01-15T09:00:00Z',
+}
+
 /** With none, two and three decimals, and two the browser gets wrong. */
 export const currencies: Schemas['Currency'][] = [
   { code: 'EUR', decimals: 2, name: 'Euro', endDate: '2026-12-25' },
