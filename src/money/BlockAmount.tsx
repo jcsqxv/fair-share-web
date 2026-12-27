@@ -3,8 +3,10 @@ import type { CSSProperties } from 'react'
 import { formatBalance } from './money'
 
 type BlockAmountProps = {
-  /** Without a sign: the words beside it say which way it goes. */
+  /** Never below 0: the words beside it say which way it goes. */
   minorUnits: number
+  /** Says so once more, as in a list of who is owed and who owes. */
+  sign?: '+' | '−' | undefined
   currency: string
   /** The other balances shown next to it in the same currency. */
   beside?: readonly number[]
@@ -26,6 +28,7 @@ const sizes = {
 /** A balance as large as its block of colour allows, on one line. */
 export function BlockAmount({
   minorUnits,
+  sign,
   currency,
   beside,
   size = 'medium',
@@ -35,7 +38,10 @@ export function BlockAmount({
   const digits = amount.replace(/\D/g, '').length
   // Roughly how wide the text is, in its own font size.
   const width =
-    (hideCurrency ? 0 : 1.05) + 0.66 * digits + 0.36 * (amount.length - digits)
+    (sign ? 0.4 : 0) +
+    (hideCurrency ? 0 : 1.05) +
+    0.66 * digits +
+    0.36 * (amount.length - digits)
   return (
     <span className="@container block">
       <span
@@ -51,6 +57,11 @@ export function BlockAmount({
         >
           {currency}&nbsp;
         </span>
+        {sign && (
+          <span className="mr-[0.15em] inline-block align-[0.75em] text-[0.44em] leading-none font-extrabold tracking-normal">
+            {sign}
+          </span>
+        )}
         {amount}
       </span>
     </span>

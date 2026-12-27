@@ -74,9 +74,32 @@ export const debt = (
   amount,
 })
 
-/** Balances as `account` gets them, with the totals worked out. */
+/** A payment of the plan that settles everyone. */
+export const pays = (
+  payer: Person,
+  recipient: Person,
+  amount: number,
+): Schemas['SimplifiedPaymentDTO'] => ({
+  payerUserId: payer.userId,
+  payerDisplayName: payer.displayName,
+  recipientUserId: recipient.userId,
+  recipientDisplayName: recipient.displayName,
+  amount,
+})
+
+/**
+ * Balances as `account` gets them, with the totals worked out. The plan is to
+ * pay each debt as it is, unless another one is given.
+ */
 export function balancesOf(
   raw: Schemas['RawBalanceDTO'][],
+  simplified: Schemas['SimplifiedPaymentDTO'][] = raw.map((one) => ({
+    payerUserId: one.fromUserId,
+    payerDisplayName: one.fromDisplayName,
+    recipientUserId: one.toUserId,
+    recipientDisplayName: one.toDisplayName,
+    amount: one.amount,
+  })),
 ): Schemas['BalanceSummaryDTO'] {
   const sum = (side: 'fromUserId' | 'toUserId') =>
     raw
@@ -87,11 +110,20 @@ export function balancesOf(
     groupId: group.id,
     currency: group.currency,
     raw,
-    simplified: [],
+    simplified,
     totalOwed: Math.max(net, 0),
     totalOwing: Math.max(-net, 0),
   }
 }
+
+/**
+ * The three people of the API's guide to testing by hand: groceries for 300.00
+ * and electricity for 120.00, with the figures the guide gives.
+ */
+export const flatBalances = balancesOf(
+  [debt(kofi, ama, 6000), debt(esi, ama, 8000), debt(esi, kofi, 1000)],
+  [pays(kofi, ama, 5000), pays(esi, ama, 9000)],
+)
 
 /** A payment from Kofi to `account`, waiting for an answer. */
 export const settlement: Schemas['SettlementDTO'] = {

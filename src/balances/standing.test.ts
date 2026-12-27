@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { ama, debt, esi, kofi, settlement, yaw } from '@/test/data'
-import { claimsOn, personalBalances } from './standing'
+import { ama, esi, kofi, pays, settlement, yaw } from '@/test/data'
+import { claimsOn, plannedWith } from './standing'
 
-describe('what each person owes', () => {
+describe('what the plan has for the person', () => {
   it('counts what others owe as positive, largest first', () => {
     expect(
-      personalBalances(
-        [debt(kofi, ama, 5000), debt(ama, yaw, 7000), debt(esi, ama, 9000)],
+      plannedWith(
+        [pays(kofi, ama, 5000), pays(ama, yaw, 7000), pays(esi, ama, 9000)],
         ama.userId,
       ),
     ).toEqual([
@@ -17,8 +17,8 @@ describe('what each person owes', () => {
     ])
   })
 
-  it('leaves out what others owe each other', () => {
-    expect(personalBalances([debt(kofi, esi, 5000)], ama.userId)).toEqual([])
+  it('leaves out what others pay each other', () => {
+    expect(plannedWith([pays(kofi, esi, 5000)], ama.userId)).toEqual([])
   })
 })
 

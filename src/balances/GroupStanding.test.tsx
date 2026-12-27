@@ -6,9 +6,11 @@ import {
   balancesOf,
   debt,
   esi,
+  flatBalances,
   group,
   kofi,
   pageOf,
+  pays,
   settlement,
   yaw,
 } from '@/test/data'
@@ -29,12 +31,10 @@ const open = async () => {
 }
 
 it('shows what is owed to the person, and by whom', async () => {
-  mockGet(
-    balancesUrl,
-    balancesOf([debt(kofi, ama, 5000), debt(esi, ama, 9000)]),
-  )
+  mockGet(balancesUrl, flatBalances)
   const region = await open()
   expect(region).toHaveTextContent('You are owedGHS 140From 2 people')
+  // What each can settle, not the 60 and 80 from before the plan.
   expect(region).toHaveTextContent('Kofi MensahOwes youGHS 50')
   expect(region).toHaveTextContent('Esi BoatengOwes youGHS 90')
 })
@@ -46,16 +46,28 @@ it('shows what the person owes, and to whom', async () => {
   expect(region).toHaveTextContent('Kofi MensahYou oweGHS 62.40')
 })
 
-it('says which way each one goes when they differ', async () => {
+it('leaves out whoever the plan pays through somebody else', async () => {
   mockGet(
     balancesUrl,
-    balancesOf([debt(kofi, ama, 9000), debt(ama, esi, 2550)]),
+    balancesOf(
+      [debt(kofi, ama, 9000), debt(ama, esi, 2550)],
+      [pays(kofi, ama, 6450), pays(kofi, esi, 2550)],
+    ),
   )
   const region = await open()
-  // Decimals on every block, as one of them needs them.
-  expect(region).toHaveTextContent('You are owedGHS 64.50Altogether')
+  expect(region).toHaveTextContent('You are owedGHS 64.50From Kofi Mensah')
+  expect(region).toHaveTextContent('Kofi MensahOwes youGHS 64.50')
+  expect(region).not.toHaveTextContent('Esi Boateng')
+})
+
+it('shows decimals on every block when one of them needs them', async () => {
+  mockGet(
+    balancesUrl,
+    balancesOf([debt(kofi, ama, 9000), debt(esi, ama, 2550)]),
+  )
+  const region = await open()
   expect(region).toHaveTextContent('Kofi MensahOwes youGHS 90.00')
-  expect(region).toHaveTextContent('Esi BoatengYou oweGHS 25.50')
+  expect(region).toHaveTextContent('Esi BoatengOwes youGHS 25.50')
 })
 
 it('says so when nobody owes anything', async () => {
@@ -64,15 +76,17 @@ it('says so when nobody owes anything', async () => {
   expect(region).not.toHaveTextContent('GHS')
 })
 
-it('still shows people whose debts even out', async () => {
+it('says so too when the person’s debts even out', async () => {
   mockGet(
     balancesUrl,
-    balancesOf([debt(kofi, ama, 5000), debt(ama, esi, 5000)]),
+    balancesOf(
+      [debt(kofi, ama, 5000), debt(ama, esi, 5000)],
+      [pays(kofi, esi, 5000)],
+    ),
   )
   const region = await open()
-  expect(region).toHaveTextContent('You’re square overall')
-  expect(region).toHaveTextContent('Kofi MensahOwes youGHS 50')
-  expect(region).toHaveTextContent('Esi BoatengYou oweGHS 50')
+  expect(region).toHaveTextContent('You’re square')
+  expect(within(region).queryAllByRole('listitem')).toHaveLength(0)
 })
 
 it('keeps at most five people, and the rest in one line', async () => {
