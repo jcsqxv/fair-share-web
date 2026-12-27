@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { ArrowLeftIcon, BellIcon, LogOutIcon, XIcon } from 'lucide-react'
 import { useAuth } from 'react-oidc-context'
-import { Link, useNavigate, useNavigationType } from 'react-router'
+import { Link } from 'react-router'
 
 import { shapeOf } from '@/account/shapes'
 import { useAccount } from '@/account/useAccount'
@@ -13,6 +13,7 @@ import { tabLabel } from '@/groups/tabs'
 import { useGroup } from '@/groups/useGroup'
 import { usePlace } from './place'
 import { useHasScrolled } from './useHasScrolled'
+import { useVisited, useVisitName } from './visited'
 
 type Crumb = { label: string; to: string }
 type Place = ReturnType<typeof usePlace>
@@ -44,9 +45,28 @@ function GroupTopBar({ place, id }: { id: string; place: Place }) {
 
 /** On a phone, the way back takes the logo's place and the trail is left out. */
 function MainBar({ place, group }: BarProps) {
+  const { before } = useVisited()
   const above = group && !place.isTab ? [home, group] : [home]
+  // Such as Balances, for a payment opened there.
+  if (
+    before?.isTab &&
+    before.groupId === place.groupId &&
+    before.path !== group?.to &&
+    !place.isTab
+  ) {
+    above.push(before)
+  }
   const here = place.isTab && group ? group.label : place.title
-  const back = place.up && { to: place.up, label: upLabel(place.up, group) }
+  const isGroupHome = place.isTab && place.title === 'Expenses'
+  useVisitName(isGroupHome ? here : place.title)
+
+  // Left before its name arrived, a group would still be without one.
+  const last = before?.path === group?.to ? group : before
+  const back =
+    place.up &&
+    (last && before
+      ? { to: before.to, label: last.label }
+      : { to: place.up, label: upLabel(place.up, group) })
   return (
     <header className="sticky top-0 z-10 bg-background">
       <div className="flex h-16 items-center gap-1.5 border-b px-5 md:gap-3 md:px-10">
@@ -86,9 +106,13 @@ type BackLinkProps = {
 }
 
 function BackLink({ back, className, children }: BackLinkProps) {
+  const { onClick } = useBack()
   return (
     <Link
       to={back.to}
+      // Going up takes this page's place, or "Back" there would return here.
+      replace
+      onClick={onClick}
       aria-label={`Back to ${back.label}`}
       className={className}
     >
@@ -144,7 +168,10 @@ function Trail({ above, here, children }: TrailProps) {
     >
       {children}
       {above.map(({ label, to }) => (
-        <span key={to} className="flex min-w-8 items-center gap-3">
+        <span
+          key={to}
+          className="flex min-w-8 items-center gap-3 first-of-type:shrink-0"
+        >
           <Link
             to={to}
             className="truncate py-2.5 -outline-offset-3 hover:underline"
@@ -167,10 +194,7 @@ type FormBarProps = { place: Place; group?: string; expense?: string }
 
 /** Nothing but the way out, so that a form isn't left by accident. */
 function FormBar({ place, group = '', expense = 'expense' }: FormBarProps) {
-  const navigate = useNavigate()
-  // Only after a link inside the app is the page before this one ours. After
-  // signing in it is Keycloak's, and an opened address may have none.
-  const cameFromHere = useNavigationType() === 'PUSH'
+  const { onClick } = useBack()
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b bg-background px-5 text-[1.0625rem] md:px-10">
       <span className="truncate font-bold">
@@ -180,17 +204,27 @@ function FormBar({ place, group = '', expense = 'expense' }: FormBarProps) {
         to={place.up ?? '/'}
         replace
         className="inline-flex min-h-12 shrink-0 items-center gap-2 hover:underline"
-        onClick={(event) => {
-          if (!cameFromHere) return
-          event.preventDefault()
-          void navigate(-1)
-        }}
+        onClick={onClick}
       >
         <XIcon aria-hidden="true" className="size-4.5" strokeWidth={2.5} />
         Cancel
       </Link>
     </header>
   )
+}
+
+/** Makes a link go back to the page before. Without one, it goes where it says. */
+function useBack() {
+  const { before, goBack } = useVisited()
+  return {
+    onClick: (event: MouseEvent) => {
+      // Those keys open the link in a new tab or window.
+      const { metaKey, ctrlKey, shiftKey, altKey } = event
+      if (!before || metaKey || ctrlKey || shiftKey || altKey) return
+      event.preventDefault()
+      goBack()
+    },
+  }
 }
 
 function upLabel(up: string, group?: Crumb): string {

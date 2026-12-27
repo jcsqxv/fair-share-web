@@ -5,6 +5,7 @@ import { ApiError } from '@/api/errors'
 import type { components } from '@/api/schema'
 import { formatDate } from '@/app/dates'
 import { usePageTitle } from '@/app/usePageTitle'
+import { useVisited } from '@/app/visited'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
@@ -223,7 +224,9 @@ type ChangeExpenseProps = { groupId: string; expenseId: string; title: string }
 
 function ChangeExpense({ groupId, expenseId, title }: ChangeExpenseProps) {
   const navigate = useNavigate()
+  const { forget } = useVisited()
   const remove = useDeleteExpense(groupId, expenseId, () => {
+    forget(`/groups/${groupId}/expenses/${expenseId}`)
     void navigate(`/groups/${groupId}`, { replace: true })
   })
   const refusal =

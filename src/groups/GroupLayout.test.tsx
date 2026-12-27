@@ -82,10 +82,9 @@ it.each([
       path ? `${home}/${path}` : home,
     ),
   )
-  const tabs = await screen.findByRole('navigation', { name: 'Flat 4B' })
-  expect(within(tabs).getByRole('link', { current: 'page' })).toHaveTextContent(
-    tab,
-  )
+  expect(
+    await screen.findByRole('link', { name: tab, current: 'page' }),
+  ).toBeInTheDocument()
 })
 
 it('has tabs only on the tabs themselves', async () => {

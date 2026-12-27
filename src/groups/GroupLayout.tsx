@@ -74,7 +74,7 @@ function GroupTitle({ id }: { id: string }) {
   return (
     <PageTitle
       actions={
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-5 max-md:contents">
           <MemberShapes group={group} />
           {canChange && (
             <Button

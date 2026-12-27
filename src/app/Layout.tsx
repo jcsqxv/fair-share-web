@@ -6,6 +6,7 @@ import { describeError } from '@/api/describeError'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { TopBar } from './TopBar'
+import { VisitedProvider } from './VisitedProvider'
 
 export function Layout() {
   const account = useAccount()
@@ -23,29 +24,34 @@ export function Layout() {
   }, [pathname])
 
   return (
-    <div className="flex min-h-svh flex-col">
-      <ScrollRestoration />
-      <TopBar />
-      <main
-        ref={main}
-        tabIndex={-1}
-        className="flex min-w-0 flex-1 flex-col outline-none"
-      >
-        {account.isLoadingError && (
-          <Notice
-            role="alert"
-            tone="problem"
-            action={
-              <Button variant="outline" onClick={() => void account.refetch()}>
-                Try again
-              </Button>
-            }
-          >
-            {describeError(account.error, 'your account').title}
-          </Notice>
-        )}
-        <Outlet />
-      </main>
-    </div>
+    <VisitedProvider>
+      <div className="flex min-h-svh flex-col">
+        <ScrollRestoration />
+        <TopBar />
+        <main
+          ref={main}
+          tabIndex={-1}
+          className="flex min-w-0 flex-1 flex-col outline-none"
+        >
+          {account.isLoadingError && (
+            <Notice
+              role="alert"
+              tone="problem"
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => void account.refetch()}
+                >
+                  Try again
+                </Button>
+              }
+            >
+              {describeError(account.error, 'your account').title}
+            </Notice>
+          )}
+          <Outlet />
+        </main>
+      </div>
+    </VisitedProvider>
   )
 }

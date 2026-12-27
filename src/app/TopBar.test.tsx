@@ -53,18 +53,13 @@ it.each([
   )
 })
 
-it('names the page the arrow leads to', async () => {
-  const router = await openApp(`${home}/settlements/1`)
+it.each([
+  [`${home}/settlements/1`, 'Back to Balances'],
+  [`${home}/expenses/1`, 'Back to Flat 4B'],
+])('on %s, names the page the arrow leads to', async (path, name) => {
+  await openApp(path)
   await waitFor(() =>
-    expect(
-      screen.getAllByRole('link', { name: 'Back to Balances' }),
-    ).toHaveLength(2),
-  )
-  await router.navigate(`${home}/expenses/1`)
-  await waitFor(() =>
-    expect(
-      screen.getAllByRole('link', { name: 'Back to Flat 4B' }),
-    ).toHaveLength(2),
+    expect(screen.getAllByRole('link', { name })).toHaveLength(2),
   )
 })
 

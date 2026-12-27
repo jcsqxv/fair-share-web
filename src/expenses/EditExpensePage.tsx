@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
-import { Link, useNavigate, useNavigationType, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
 import { usePageTitle } from '@/app/usePageTitle'
+import { useVisited } from '@/app/visited'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
@@ -26,7 +27,7 @@ export function EditExpensePage() {
 
   const page = `/groups/${id}/expenses/${expenseId}`
   const navigate = useNavigate()
-  const cameFromPage = useNavigationType() === 'PUSH'
+  const { before, goBack } = useVisited()
   const receipt = useRef<File>(undefined)
   const sendReceipt = useSendPhoto()
   const edit = useEditExpense(id, expenseId, () => {
@@ -38,8 +39,8 @@ export function EditExpensePage() {
         withExpense: true,
       })
     }
-    // Otherwise "Back" on the expense would lead to the expense again.
-    void (cameFromPage ? navigate(-1) : navigate(page, { replace: true }))
+    if (before?.path === page) goBack()
+    else void navigate(page, { replace: true })
   })
 
   // Saving replaces the whole expense, so a copy from a while ago would undo
