@@ -1,19 +1,17 @@
 import type { MouseEvent, ReactNode } from 'react'
-import { ArrowLeftIcon, BellIcon, LogOutIcon, XIcon } from 'lucide-react'
-import { useAuth } from 'react-oidc-context'
+import { ArrowLeftIcon, BellIcon, XIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { shapeOf } from '@/account/shapes'
 import { useAccount } from '@/account/useAccount'
 import { Logo } from '@/components/Logo'
 import { Avatar } from '@/components/ui/avatar'
-import { Button } from '@/components/ui/button'
 import { useExpense } from '@/expenses/useExpense'
 import { tabLabel } from '@/groups/tabs'
 import { useGroup } from '@/groups/useGroup'
 import { useRecurring } from '@/recurring/useRecurring'
 import { usePaymentName } from '@/settlements/usePayment'
-import { usePlace } from './place'
+import { accountPlace, usePlace } from './place'
 import { useHasScrolled } from './useHasScrolled'
 import { useVisited, useVisitName } from './visited'
 
@@ -134,7 +132,6 @@ function BackLink({ back, className, children }: BackLinkProps) {
 }
 
 function Account() {
-  const auth = useAuth()
   const account = useAccount()
   return (
     <>
@@ -151,14 +148,6 @@ function Account() {
         <span className="sr-only">{account.data?.displayName ?? ''}</span>
         <span className="sr-only">Your account</span>
       </Link>
-      <Button
-        variant="outline"
-        className="min-h-11 max-md:w-11 max-md:border-0 max-md:px-0"
-        onClick={() => void auth.signoutRedirect()}
-      >
-        <LogOutIcon aria-hidden="true" className="md:hidden" />
-        <span className="max-md:sr-only">Sign out</span>
-      </Button>
     </>
   )
 }
@@ -235,6 +224,7 @@ function useBack() {
 }
 
 function upLabel(up: string, group?: Crumb): string {
+  if (up === '/account') return accountPlace.title
   if (up === home.to || !group) return home.label
   return up === group.to ? group.label : tabLabel(up, group.to)
 }

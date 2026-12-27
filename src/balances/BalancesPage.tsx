@@ -1,6 +1,5 @@
 import { useParams } from 'react-router'
 
-import { ColourKey } from '@/components/ColourKey'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { OwnBlock } from './OwnBlock'
@@ -39,7 +38,6 @@ export function BalancesPage() {
           to={`/groups/${id}/balances/worked-out`}
         />
       </section>
-      <ColourKey />
       <div
         key={id}
         className="grid gap-x-14 gap-y-10 px-5 pt-7.5 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"

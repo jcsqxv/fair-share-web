@@ -15,6 +15,14 @@ configure({ asyncUtilTimeout: 3000 })
 window.scrollTo = () => undefined
 Element.prototype.scrollIntoView = () => undefined
 
+// jsdom has no media queries. The tests see the app on a computer, unless they
+// say otherwise.
+window.matchMedia = (media) =>
+  Object.assign(new EventTarget(), {
+    media,
+    matches: media.includes('min-width'),
+  }) as MediaQueryList
+
 // Requests go through Node, and Vitest can't yet hand it a file from this
 // version of jsdom. Node's own classes need no handing over.
 const nodeForm = await new Response(new URLSearchParams()).formData()

@@ -1,0 +1,163 @@
+import { ChevronRightIcon } from 'lucide-react'
+import { Link } from 'react-router'
+
+import type { components } from '@/api/schema'
+import { appearances, useAppearance } from '@/app/appearance'
+import { useIsWide } from '@/app/useIsWide'
+import { usePageTitle } from '@/app/usePageTitle'
+import { signOut } from '@/auth/signOut'
+import { ErrorState } from '@/components/ErrorState'
+import { Loading } from '@/components/Loading'
+import { PageTitle } from '@/components/PageTitle'
+import { Section } from '@/components/Section'
+import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { RequireCurrencies } from '@/money/RequireCurrencies'
+import { AppearanceSection } from './AppearanceSection'
+import { ColoursSection } from './ColoursSection'
+import { DeleteSection } from './DeleteSection'
+import { EmailsSection } from './EmailsSection'
+import { ProfileSection } from './ProfileSection'
+import { sections, type SectionId } from './sections'
+import { useAccount } from './useAccount'
+import { useUnsettledGroups } from './useUnsettledGroups'
+
+type Account = components['schemas']['UserDetailDTO']
+
+/**
+ * The sections beside the open one. On a phone, each is a page of its own, and
+ * without one there is only the list.
+ */
+export function AccountPage({ section }: { section?: SectionId }) {
+  const account = useAccount()
+  const open = section ?? 'appearance'
+  const { title } = sections.find(({ id }) => id === open)!
+  usePageTitle(section ? `${title}, Your account` : 'Your account')
+
+  return (
+    <>
+      <div className={section && 'max-md:sr-only'}>
+        <PageTitle
+          actions={
+            <div className={section && 'max-md:hidden'}>
+              <SignOut />
+            </div>
+          }
+        >
+          Your account
+        </PageTitle>
+      </div>
+      {account.isLoadingError ? (
+        <ErrorState
+          error={account.error}
+          what="your account"
+          onRetry={() => void account.refetch()}
+        />
+      ) : !account.data ? (
+        <Loading label="Loading your account…" />
+      ) : (
+        <div className="grid items-start gap-x-[clamp(1.75rem,5vw,4rem)] px-5 pb-12 md:grid-cols-[minmax(17.5rem,5fr)_minmax(0,7fr)] md:px-10 md:pt-3">
+          <nav
+            aria-label="Your account"
+            className={`[scrollbar-width:thin] md:sticky md:top-34 md:max-h-[calc(100svh-9.25rem)] md:overflow-y-auto ${section ? 'max-md:hidden' : ''}`}
+          >
+            <SectionList account={account.data} open={open} />
+          </nav>
+          <Section
+            key={open}
+            title={title}
+            className={section ? 'max-md:pt-7.5' : 'max-md:hidden'}
+          >
+            <SectionBody section={open} account={account.data} />
+          </Section>
+        </div>
+      )}
+    </>
+  )
+}
+
+function SectionBody({
+  section,
+  account,
+}: {
+  section: SectionId
+  account: Account
+}) {
+  switch (section) {
+    case 'appearance':
+      return <AppearanceSection />
+    case 'profile':
+      return <ProfileSection account={account} />
+    case 'colours':
+      return <ColoursSection />
+    case 'emails':
+      return <EmailsSection account={account} />
+    case 'delete':
+      return (
+        <RequireCurrencies>
+          <DeleteSection account={account} />
+        </RequireCurrencies>
+      )
+  }
+}
+
+function SectionList({ account, open }: { account: Account; open: SectionId }) {
+  const isWide = useIsWide()
+  const appearance = useAppearance()
+  const unsettled = useUnsettledGroups()?.length ?? 0
+  const { activityEmails, reminderEmails } = account
+  const details: Record<SectionId, string> = {
+    appearance: appearances.find(({ value }) => value === appearance)!.label,
+    profile: `${account.displayName}, ${account.defaultCurrency}`,
+    colours: 'What they mean',
+    emails:
+      activityEmails && reminderEmails
+        ? 'Activity and reminders'
+        : activityEmails
+          ? 'Activity only'
+          : reminderEmails
+            ? 'Reminders only'
+            : 'Off',
+    delete:
+      unsettled > 0
+        ? `${unsettled} ${unsettled === 1 ? 'group' : 'groups'} to settle first`
+        : 'Can’t be undone',
+  }
+  return (
+    <ul className="border-b">
+      {sections.map(({ id, title }) => (
+        <li key={id} className="border-t">
+          <Link
+            to={`/account/${id}`}
+            // Beside the list they are one page to go back from.
+            replace={isWide}
+            preventScrollReset={isWide}
+            aria-current={isWide && id === open ? 'true' : undefined}
+            className="group flex min-h-19 pressable items-center gap-4 py-2.5 -outline-offset-3 md:px-4 md:aria-[current]:bg-muted md:aria-[current]:shadow-[inset_4px_0_0_var(--ink)]"
+          >
+            <span className="min-w-0 flex-1 wrap-anywhere">
+              <span className="block text-lg leading-[1.3] font-medium md:group-aria-[current]:font-bold">
+                {title}
+              </span>{' '}
+              <span className="block text-muted-foreground">{details[id]}</span>
+            </span>
+            <ChevronRightIcon aria-hidden="true" className="size-5 shrink-0" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function SignOut() {
+  return (
+    <ConfirmDialog
+      trigger={<Button variant="outline">Sign out</Button>}
+      title="Sign out?"
+      description="You’ll need to sign in again to see your groups."
+      confirmLabel="Sign out"
+      dismissLabel="Stay signed in"
+      onConfirm={() => void signOut('signed-out')}
+    />
+  )
+}
