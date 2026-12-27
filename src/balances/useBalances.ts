@@ -1,8 +1,14 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import { useAccount } from '@/account/useAccount'
 import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
+import { keepFirstPage } from '@/lists/keepFirstPage'
 
 type Settlement = components['schemas']['SettlementDTO']
 
@@ -45,19 +51,54 @@ export function useAllPayments(groupId: string) {
   })
 }
 
-/** Every payment recorded in a group, ten at a time, the newest first. */
-export function usePaymentList(groupId: string) {
-  return useInfiniteQuery({
-    queryKey: ['groups', groupId, 'settlements', 'list'],
-    queryFn: ({ pageParam }) =>
+type PaymentFilters = {
+  query: string
+  status: string
+  userId: string
+  sort: string
+}
+
+const paymentSorts: Record<string, string> = {
+  oldest: 'createdAt,asc',
+  largest: 'amount,desc',
+}
+
+/** The payments of a group that match, ten at a time, the newest first. */
+export function usePaymentList(
+  groupId: string,
+  { query, status, userId, sort }: PaymentFilters,
+) {
+  const queryClient = useQueryClient()
+  const order = paymentSorts[sort]
+  const queryKey = [
+    'groups',
+    groupId,
+    'settlements',
+    'list',
+    { query, status, userId, order },
+  ]
+  const list = useInfiniteQuery({
+    queryKey,
+    // The signal ends a search that another one overtakes.
+    queryFn: ({ pageParam, signal }) =>
       unwrap(
         api.GET('/api/v1/groups/{groupId}/settlements', {
+          signal,
           params: {
             path: { groupId },
-            query: { page: pageParam, size: 10 },
+            query: {
+              page: pageParam,
+              size: 10,
+              ...(query && { q: query }),
+              ...(status && { status: [status as Settlement['status']] }),
+              ...(userId && { userId }),
+              ...(order && { sort: [order] }),
+            },
           },
         }),
       ),
+    // The list stays while a change of filter loads.
+    placeholderData: keepPreviousData,
     initialPageParam: 0,
     getNextPageParam: ({ page }) =>
       page.number + 1 < page.totalPages ? page.number + 1 : undefined,
@@ -71,6 +112,7 @@ export function usePaymentList(groupId: string) {
       ],
     }),
   })
+  return { ...list, showLess: () => keepFirstPage(queryClient, queryKey) }
 }
 
 /** What each member paid, their part and what was paid back. */

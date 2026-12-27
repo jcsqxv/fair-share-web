@@ -1,26 +1,38 @@
+import { today } from '@/app/dates'
+import { isUuid, readQuery } from '@/lists/useChoices'
+
 /** The orders to choose from, and what the API calls each. */
 export const sorts = {
-  newest: { label: 'Newest first', query: 'expenseDate,desc' },
-  oldest: { label: 'Oldest first', query: 'expenseDate,asc' },
-  largest: { label: 'Largest first', query: 'groupAmount,desc' },
-  smallest: { label: 'Smallest first', query: 'groupAmount,asc' },
-  name: { label: 'Name, A to Z', query: 'title,asc' },
+  newest: { label: 'Newest', query: 'expenseDate,desc' },
+  oldest: { label: 'Oldest', query: 'expenseDate,asc' },
+  largest: { label: 'Largest', query: 'groupAmount,desc' },
 } as const
 
 export type Sort = keyof typeof sorts
 
 export const isSort = (text: string): text is Sort => Object.hasOwn(sorts, text)
 
+/** The days to choose from. The dates themselves are only for the last. */
+export const spans = {
+  this: 'This month',
+  last: 'Last month',
+  dates: 'Choose dates',
+} as const
+
+export type Span = keyof typeof spans
+
+export const isSpan = (text: string): text is Span => Object.hasOwn(spans, text)
+
 export type Filters = {
+  query?: string
   payer?: string
   category?: string
+  when?: Span
   from?: string
   to?: string
   deleted?: true
   sort: Sort
 }
-
-const uuid = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i
 
 /** Whether it's a day that exists, in a year that has been typed in full. */
 export function isDate(text: string): boolean {
@@ -37,28 +49,60 @@ export function readFilters(address: URLSearchParams): Filters {
     return text && isValid(text) ? { [name]: text } : {}
   }
   const sort = address.get('sort') ?? ''
+  const query = readQuery(address)
+  const dates = { ...read('from', isDate), ...read('to', isDate) }
+  const when = address.get('when') ?? ''
   return {
-    ...read('payer', (text) => uuid.test(text)),
+    ...(query && { query }),
+    ...read('payer', isUuid),
     ...read('category', (text) => text.trim() !== ''),
-    ...read('from', isDate),
-    ...read('to', isDate),
+    ...(when === 'this' || when === 'last'
+      ? { when }
+      : (when === 'dates' || Object.keys(dates).length > 0) && {
+          when: 'dates',
+          ...dates,
+        }),
     ...(address.get('deleted') === '1' && { deleted: true }),
     sort: isSort(sort) ? sort : 'newest',
   }
 }
 
 export function writeFilters(filters: Filters): URLSearchParams {
-  const { payer, category, from, to, deleted, sort } = filters
+  const { query, payer, category, when, from, to, deleted, sort } = filters
   const address = new URLSearchParams()
+  if (query) address.set('q', query)
   if (payer) address.set('payer', payer)
   if (category) address.set('category', category)
-  if (from) address.set('from', from)
-  if (to) address.set('to', to)
+  if (when) address.set('when', when)
+  if (when === 'dates' && from) address.set('from', from)
+  if (when === 'dates' && to) address.set('to', to)
   if (deleted) address.set('deleted', '1')
   if (sort !== 'newest') address.set('sort', sort)
   return address
 }
 
-/** How many are on. The order isn't one, as it hides nothing. */
-export const countFilters = (filters: Filters) =>
-  Object.values({ ...filters, sort: undefined }).filter(Boolean).length
+/** The first and last day they leave, by the calendar where the person is. */
+export function daysOf({ when, from, to }: Filters): {
+  from?: string
+  to?: string
+} {
+  if (when !== 'this' && when !== 'last') return { from, to }
+  const [year = 0, month = 0] = today().split('-').map(Number)
+  const day = (months: number, date: number) =>
+    new Date(Date.UTC(year, month - 1 + months, date))
+      .toISOString()
+      .slice(0, 10)
+  const months = when === 'this' ? 0 : -1
+  // Day 0 is the last one of the month before.
+  return { from: day(months, 1), to: day(months + 1, 0) }
+}
+
+/** How many are on, without the search. */
+export const countFilters = ({
+  payer,
+  category,
+  when,
+  deleted,
+  sort,
+}: Filters) =>
+  [payer, category, when, deleted, sort !== 'newest'].filter(Boolean).length

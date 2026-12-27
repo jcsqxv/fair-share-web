@@ -1,123 +1,139 @@
 import { useState, type ComponentProps } from 'react'
 
 import { useAccount } from '@/account/useAccount'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
 import { useMembers } from '@/groups/useMembers'
-import { countFilters, isDate, type Filters } from './filters'
+import { ListTools } from '@/lists/ListTools'
+import { peopleOptions } from '@/lists/peopleOptions'
+import {
+  countFilters,
+  isDate,
+  isSort,
+  isSpan,
+  sorts,
+  spans,
+  type Filters,
+} from './filters'
 import { useCategories } from './useExpenses'
 
 type ExpenseFiltersProps = {
-  id: string
   groupId: string
   filters: Filters
   onChange: (changes: Partial<Filters>) => void
   onClear: () => void
+  found: string | undefined
 }
 
 export function ExpenseFilters({
-  id,
   groupId,
   filters,
   onChange,
   onClear,
+  found,
 }: ExpenseFiltersProps) {
   const you = useAccount().data?.id
-  const { members } = useMembers(groupId)
-  const { payer, from, to, deleted } = filters
+  const { members, shapes } = useMembers(groupId)
+  const { query = '', payer = '', when = '', from, to, deleted, sort } = filters
   const { categories, category } = withChosen(
     useCategories(groupId).data ?? [],
     filters.category,
   )
-  const everyone = (members.data ?? []).toSorted(
-    (a, b) => Number(b.userId === you) - Number(a.userId === you),
-  )
-
   return (
-    <div id={id} className="mt-3.5 flex flex-col gap-4 bg-muted p-4 md:p-6">
-      <div className="grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
-        <Field label="Paid by">
-          {(control) => (
-            <Select
-              {...control}
-              className="bg-background"
-              value={payer ?? ''}
-              onChange={(event) =>
-                onChange({ payer: event.target.value || undefined })
-              }
-            >
-              <option value="">Anyone</option>
-              {everyone.map(({ userId, displayName, status }) => (
-                <option key={userId} value={userId}>
-                  {userId === you
-                    ? 'You'
-                    : status === 'ACTIVE'
-                      ? displayName
-                      : `${displayName} (left)`}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        {categories.length > 0 && (
-          <Field label="Category">
-            {(control) => (
-              <Select
-                {...control}
-                className="bg-background"
-                value={category}
-                onChange={(event) =>
-                  onChange({ category: event.target.value || undefined })
+    <ListTools
+      label="Search expenses or people"
+      query={query}
+      onQuery={(text) => onChange({ query: text || undefined })}
+      count={countFilters(filters)}
+      onClear={onClear}
+      found={found}
+      filters={[
+        {
+          label: 'Paid by',
+          options: peopleOptions(members.data ?? [], shapes, you),
+          value: payer,
+          onChange: (value) => onChange({ payer: value || undefined }),
+        },
+        ...(categories.length > 0
+          ? [
+              {
+                label: 'Category',
+                options: [
+                  { value: '', label: 'Any' },
+                  ...categories.map((name) => ({ value: name, label: name })),
+                ],
+                value: category,
+                onChange: (value: string) =>
+                  onChange({ category: value || undefined }),
+              },
+            ]
+          : []),
+        {
+          label: 'Date',
+          options: [
+            { value: '', label: 'Any time' },
+            ...Object.entries(spans).map(([value, label]) => ({
+              value,
+              label,
+            })),
+          ],
+          value: when,
+          onChange: (value) =>
+            onChange({
+              when: isSpan(value) ? value : undefined,
+              from: undefined,
+              to: undefined,
+            }),
+          children: when === 'dates' && (
+            <div className="mt-3 grid max-w-120 gap-4 sm:grid-cols-2">
+              <Field label="From">
+                {(control) => (
+                  <DateInput
+                    {...control}
+                    date={from}
+                    onDate={(date) => onChange({ from: date })}
+                  />
+                )}
+              </Field>
+              <Field
+                label="To"
+                error={
+                  from && to && to < from && 'This is before the first date'
                 }
               >
-                <option value="">Any</option>
-                {categories.map((name) => (
-                  <option key={name}>{name}</option>
-                ))}
-              </Select>
-            )}
-          </Field>
-        )}
-        <Field label="From">
-          {(control) => (
-            <DateInput
-              {...control}
-              date={from}
-              onDate={(date) => onChange({ from: date })}
-            />
-          )}
-        </Field>
-        <Field
-          label="To"
-          error={from && to && to < from && 'This is before the first date'}
-        >
-          {(control) => (
-            <DateInput
-              {...control}
-              date={to}
-              onDate={(date) => onChange({ to: date })}
-            />
-          )}
-        </Field>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Checkbox
-          label="Show deleted ones too"
-          checked={deleted ?? false}
-          onChange={(event) =>
-            onChange({ deleted: event.target.checked || undefined })
-          }
-        />
-        {countFilters(filters) > 0 && (
-          <Button variant="outline" onClick={onClear}>
-            Clear filters
-          </Button>
-        )}
-      </div>
-    </div>
+                {(control) => (
+                  <DateInput
+                    {...control}
+                    date={to}
+                    onDate={(date) => onChange({ to: date })}
+                  />
+                )}
+              </Field>
+            </div>
+          ),
+        },
+        {
+          label: 'Order',
+          options: Object.entries(sorts).map(([value, { label }]) => ({
+            value,
+            label,
+          })),
+          value: sort,
+          onChange: (value) => {
+            if (isSort(value)) onChange({ sort: value })
+          },
+        },
+        {
+          label: 'Deleted ones',
+          options: [
+            { value: '', label: 'Hide' },
+            { value: '1', label: 'Show' },
+          ],
+          value: deleted ? '1' : '',
+          onChange: (value) => onChange({ deleted: value ? true : undefined }),
+        },
+      ]}
+    />
   )
 }
 
@@ -151,7 +167,7 @@ function DateInput({ date = '', onDate, ...props }: DateInputProps) {
       {...props}
       type="date"
       max="9999-12-31"
-      className="bg-background"
+      className="h-12 bg-background"
       value={text}
       onChange={({ target: { value } }) => {
         setText(value)

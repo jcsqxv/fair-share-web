@@ -14,6 +14,10 @@ import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
+import { ListTools } from '@/lists/ListTools'
+import { useChoices } from '@/lists/useChoices'
+import { useMost } from '@/lists/useMost'
+import { describeFound, hasWords, LONG } from '@/lists/words'
 import { isLongAmount } from '@/money/isLongAmount'
 import { formatAmount, formatMoney } from '@/money/money'
 import { describeAdminError } from './describeAdminError'
@@ -25,23 +29,83 @@ type Member = Group['activeMembers'][number]
 
 const STEP = 12
 
+const filters = [
+  {
+    name: 'show',
+    label: 'Show',
+    options: [
+      { value: '', label: 'Everyone' },
+      { value: 'admins', label: 'Admins' },
+      { value: 'owes', label: 'Owes' },
+      { value: 'owed', label: 'Is owed' },
+      { value: 'square', label: 'Square' },
+    ],
+  },
+  {
+    name: 'sort',
+    label: 'Order',
+    options: [
+      { value: '', label: 'Name' },
+      { value: 'owes', label: 'Owes most' },
+      { value: 'owed', label: 'Is owed most' },
+    ],
+  },
+]
+
 /** Who is in a group now, the person first. Admins can open the others. */
 export function MemberList({ group }: { group: Group }) {
   const { you } = usePeople(group.id)
   const { isAdmin, canChange } = useGroup(group.id)
   const balances = useBalances(group.id)
-  const [most, setMost] = useState(STEP)
   const [open, setOpen] = useState<string>()
   const [report, tell] = useOutcome()
-  const members = group.activeMembers.toSorted(
-    (a, b) => Number(b.userId === you) - Number(a.userId === you),
-  )
   const net = balances.data && netBalances(balances.data.raw)
+  const { query, values, all, tools } = useChoices(filters)
+  const [most, setMost] = useMost(STEP, all)
+  const everyone = group.activeMembers
+  const hasTools = everyone.length >= LONG
+  const youFirst = (a: Member, b: Member) =>
+    Number(b.userId === you) - Number(a.userId === you)
+  const members = hasTools
+    ? everyone
+        .filter(({ userId, displayName, role }) => {
+          const balance = net?.get(userId) ?? 0
+          return (
+            hasWords(query, displayName, userId === you ? 'you' : null) &&
+            (!values.show ||
+              (values.show === 'admins'
+                ? role === 'ADMIN'
+                : // Nobody is left out before it's known.
+                  !net ||
+                  (values.show === 'owes'
+                    ? balance < 0
+                    : values.show === 'owed'
+                      ? balance > 0
+                      : balance === 0)))
+          )
+        })
+        .toSorted((a, b) => {
+          const more = (net?.get(a.userId) ?? 0) - (net?.get(b.userId) ?? 0)
+          return (
+            (values.sort === 'owes' ? more : 0) ||
+            (values.sort === 'owed' ? -more : 0) ||
+            (values.sort ? 0 : youFirst(a, b)) ||
+            a.displayName.localeCompare(b.displayName)
+          )
+        })
+    : everyone.toSorted(youFirst)
   const shown = members.slice(0, most)
   return (
     <Section
-      title={`${members.length} ${members.length === 1 ? 'member' : 'members'}`}
+      title={`${everyone.length} ${everyone.length === 1 ? 'member' : 'members'}`}
     >
+      {hasTools && (
+        <ListTools
+          label="Search members"
+          {...tools}
+          found={describeFound(members.length, ['member', 'members'], query)}
+        />
+      )}
       <Outcome report={report} />
       {balances.isLoadingError && (
         <Notice
@@ -57,7 +121,7 @@ export function MemberList({ group }: { group: Group }) {
           Couldn’t load who owes what.
         </Notice>
       )}
-      <ul className="border-b">
+      <ul className="border-b empty:hidden">
         {shown.map((member) => {
           const { userId } = member
           const row = {
@@ -88,7 +152,9 @@ export function MemberList({ group }: { group: Group }) {
       <ShowMore
         shown={shown.length}
         total={members.length}
+        first={STEP}
         onMore={() => setMost(most + STEP)}
+        onLess={() => setMost(STEP)}
       />
     </Section>
   )

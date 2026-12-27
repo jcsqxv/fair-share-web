@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -125,11 +125,17 @@ it('loads more a page at a time', async () => {
   await openApp(home)
   expect(await screen.findByText('20 of 21')).toBeVisible()
   await userEvent.click(screen.getByRole('button', { name: 'Show more' }))
-  expect(await screen.findByRole('link', { name: /^No 20 / })).toBeVisible()
-  expect(screen.getByText('21 expenses')).toBeVisible()
+  const added = await screen.findByRole('link', { name: /^No 20 / })
+  await waitFor(() => expect(added).toHaveFocus())
+  expect(screen.getByText('All 21')).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
   // The same day goes on, instead of starting again.
   expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1)
+
+  await userEvent.click(screen.getByRole('button', { name: 'Show less' }))
+  expect(await screen.findByText('20 of 21')).toBeVisible()
+  expect(screen.queryByRole('link', { name: /^No 20 / })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Show more' })).toHaveFocus()
 })
 
 it('keeps what is listed when the next page fails', async () => {

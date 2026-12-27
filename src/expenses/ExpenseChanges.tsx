@@ -81,7 +81,9 @@ export function ExpenseChanges({
       <ShowMore
         shown={shown.length}
         total={changes.length}
+        first={STEP}
         onMore={() => setMost(most + STEP)}
+        onLess={() => setMost(STEP)}
       />
     </Section>
   )

@@ -12,6 +12,10 @@ import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
+import { ListTools } from '@/lists/ListTools'
+import { useChoices } from '@/lists/useChoices'
+import { useMost } from '@/lists/useMost'
+import { describeFound, hasWords, LONG } from '@/lists/words'
 import { formatAmount } from '@/money/money'
 import { useBalances, useTotals } from './useBalances'
 import { usePeople } from './usePeople'
@@ -97,10 +101,17 @@ function Beside({ children }: { children: ReactNode }) {
 function Totals({ groupId }: { groupId: string }) {
   const { you, shapes } = usePeople(groupId)
   const totals = useTotals(groupId)
-  const [most, setMost] = useState(STEP)
-  const members = (totals.data?.members ?? []).toSorted(
-    (a, b) => Number(b.userId === you) - Number(a.userId === you),
-  )
+  const { query, all, tools } = useChoices()
+  const [most, setMost] = useMost(STEP, all)
+  const everyone = totals.data?.members ?? []
+  const hasTools = everyone.length >= LONG
+  const members = everyone
+    .filter(
+      ({ userId, displayName }) =>
+        !hasTools ||
+        hasWords(query, displayName, userId === you ? 'you' : null),
+    )
+    .toSorted((a, b) => Number(b.userId === you) - Number(a.userId === you))
   const shown = members.slice(0, most)
   return (
     <Section title="Where everyone stands">
@@ -118,8 +129,15 @@ function Totals({ groupId }: { groupId: string }) {
           Couldn’t load everyone’s figures.
         </Notice>
       )}
+      {hasTools && (
+        <ListTools
+          label="Search members"
+          {...tools}
+          found={describeFound(members.length, ['member', 'members'], query)}
+        />
+      )}
       {totals.data && (
-        <ul className="border-b">
+        <ul className="border-b empty:hidden">
           {shown.map((member) => (
             <MemberRow
               key={member.userId}
@@ -139,7 +157,9 @@ function Totals({ groupId }: { groupId: string }) {
       <ShowMore
         shown={shown.length}
         total={members.length}
+        first={STEP}
         onMore={() => setMost(most + STEP)}
+        onLess={() => setMost(STEP)}
       />
     </Section>
   )
@@ -249,7 +269,9 @@ function FewestPayments({ groupId, plan, currency }: FewestPaymentsProps) {
       <ShowMore
         shown={shown.length}
         total={plan.length}
+        first={STEP}
         onMore={() => setMost(most + STEP)}
+        onLess={() => setMost(STEP)}
       />
     </Section>
   )

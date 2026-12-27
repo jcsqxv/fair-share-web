@@ -76,7 +76,9 @@ export function ToSettle({ groupId, plan, currency }: ToSettleProps) {
       <ShowMore
         shown={shown.length}
         total={planned.length}
+        first={STEP}
         onMore={() => setMost(most + STEP)}
+        onLess={() => setMost(STEP)}
       />
       <Link
         to={`/groups/${groupId}/balances/worked-out`}

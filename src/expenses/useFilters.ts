@@ -14,12 +14,15 @@ export function useFilters(groupId: string) {
     delete filters.payer
   }
 
-  const change = (changes: Partial<Filters>) =>
-    setAddress(writeFilters({ ...filters, ...changes }), {
+  const replace = (next: Filters) =>
+    setAddress(writeFilters(next), {
       // "Back" leaves the page, instead of undoing one filter at a time.
       replace: true,
       preventScrollReset: true,
     })
 
-  return { filters, change }
+  const change = (changes: Partial<Filters>) =>
+    replace({ ...filters, ...changes })
+
+  return { filters, change, replace }
 }

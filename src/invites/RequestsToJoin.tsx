@@ -10,6 +10,9 @@ import { Notice } from '@/components/ui/notice'
 import { firstName } from '@/expenses/draft'
 import { describeAdminError } from '@/groups/describeAdminError'
 import { useGroup } from '@/groups/useGroup'
+import { ListTools } from '@/lists/ListTools'
+import { useChoices } from '@/lists/useChoices'
+import { describeFound, hasWords, LONG } from '@/lists/words'
 import {
   useAnswerRequest,
   useRequestsToJoin,
@@ -27,7 +30,13 @@ type RequestsToJoinProps = {
 export function RequestsToJoin({ groupId, only }: RequestsToJoinProps) {
   const { group, isAdmin, canChange } = useGroup(groupId)
   const requests = useRequestsToJoin(groupId)
-  const waiting = requests.data?.filter(({ id }) => !only || id === only)
+  const { query, tools } = useChoices([], 'asked')
+  const hasTools = !only && (requests.data?.length ?? 0) >= LONG
+  const waiting = requests.data?.filter(
+    ({ id, user }) =>
+      (!only || id === only) &&
+      (!hasTools || hasWords(query, user.displayName)),
+  )
   const [report, tell] = useOutcome()
   const answer = useAnswerRequest(groupId, ({ request, letIn }) =>
     tell(
@@ -63,6 +72,16 @@ export function RequestsToJoin({ groupId, only }: RequestsToJoinProps) {
         <Notice role="alert" tone="problem" className="mb-1 md:px-5">
           {describeAnswerError(answer.error, answer.variables)}
         </Notice>
+      )}
+      {hasTools && (
+        <ListTools
+          label="Search who wants to join"
+          {...tools}
+          found={
+            waiting &&
+            describeFound(waiting.length, ['person', 'people'], query)
+          }
+        />
       )}
       <ul className="mb-7 grid gap-1 empty:hidden">
         {waiting?.map((request) => (

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { Link } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
@@ -10,6 +10,11 @@ import { ShowMore } from '@/components/ShowMore'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { PendingJoinRequests } from '@/invites/PendingJoinRequests'
+import { ListTools } from '@/lists/ListTools'
+import { useChoices } from '@/lists/useChoices'
+import { useKept } from '@/lists/useKept'
+import { useMost } from '@/lists/useMost'
+import { describeFound, LONG } from '@/lists/words'
 import { GroupRow, GroupTiles } from './GroupTile'
 import { ToDoList } from './ToDoList'
 import { useGroups } from './useGroups'
@@ -18,6 +23,28 @@ import { useToDo } from './useToDo'
 const MOST_BLOCKS = 8
 const STEP = 12
 
+const filters = [
+  {
+    name: 'show',
+    label: 'Show',
+    options: [
+      { value: '', label: 'All' },
+      { value: 'owed', label: 'You are owed' },
+      { value: 'owe', label: 'You owe' },
+      { value: 'square', label: 'Square' },
+      { value: 'archived', label: 'Archived' },
+    ],
+  },
+  {
+    name: 'sort',
+    label: 'Order',
+    options: [
+      { value: '', label: 'Latest activity' },
+      { value: 'name', label: 'Name' },
+    ],
+  },
+]
+
 /** Home: what needs the person, then their groups. */
 export function GroupsPage() {
   usePageTitle('Home')
@@ -25,7 +52,11 @@ export function GroupsPage() {
   const groups = useGroups()
   const toDo = useToDo()
   const heading = useRef<HTMLHeadingElement>(null)
-  const [most, setMost] = useState(STEP)
+  const { query, values, all: chosen, tools } = useChoices(filters)
+  const [most, setMost] = useMost(STEP, chosen)
+  // Asked for only when there is a search box to clear it with.
+  const search = useGroups((groups.data?.length ?? 0) >= LONG ? query : '')
+  const found = useKept(search.data)
 
   if (groups.isLoadingError) {
     return (
@@ -37,7 +68,25 @@ export function GroupsPage() {
     )
   }
 
-  const all = groups.data ?? []
+  const hasTools = groups.data !== undefined && groups.data.length >= LONG
+  const isOn = hasTools && (query !== '' || tools.count > 0)
+  const show = hasTools ? values.show : ''
+  const all = (hasTools ? (found ?? []) : (groups.data ?? []))
+    .filter(
+      ({ status, yourBalance }) =>
+        !show ||
+        (show === 'archived'
+          ? status === 'ARCHIVED'
+          : status === 'ACTIVE' &&
+            (show === 'owed'
+              ? yourBalance > 0
+              : show === 'owe'
+                ? yourBalance < 0
+                : yourBalance === 0)),
+    )
+    .toSorted((a, b) =>
+      hasTools && values.sort === 'name' ? a.name.localeCompare(b.name) : 0,
+    )
   const active = all.filter(({ status }) => status === 'ACTIVE')
   const unsettled = active.filter(({ yourBalance }) => yourBalance !== 0)
   const rows = [
@@ -98,16 +147,47 @@ export function GroupsPage() {
           </div>
         </div>
       )}
+      {hasTools && (
+        <div className="px-5 pt-1.5 md:px-10">
+          <ListTools
+            label="Search groups or people"
+            {...tools}
+            found={
+              search.isPlaceholderData
+                ? 'Searching…'
+                : search.data &&
+                  describeFound(all.length, ['group', 'groups'], query)
+            }
+          />
+          {search.isError && !search.data && (
+            <Notice
+              role="alert"
+              tone="problem"
+              className="mb-3 md:px-5"
+              action={
+                <Button variant="outline" onClick={() => void search.refetch()}>
+                  Try again
+                </Button>
+              }
+            >
+              That didn’t work, so these are the groups from before.
+            </Notice>
+          )}
+        </div>
+      )}
       {groups.isPending && <Loading label="Loading your groups…" />}
       {unsettled.length > 0 && (
         <GroupTiles groups={unsettled.slice(0, MOST_BLOCKS)} />
       )}
       <div className="px-5 pt-7.5 pb-12 md:px-10">
         <ul className="border-b empty:hidden">
-          <PendingJoinRequests
-            // The row that had the button is gone.
-            onWithdrawn={() => heading.current?.focus()}
-          />
+          {/* The filters are about groups the person is in. */}
+          {!isOn && (
+            <PendingJoinRequests
+              // The row that had the button is gone.
+              onWithdrawn={() => heading.current?.focus()}
+            />
+          )}
           {shown.map((group) => (
             <GroupRow key={group.id} group={group} />
           ))}
@@ -115,7 +195,9 @@ export function GroupsPage() {
         <ShowMore
           shown={shown.length}
           total={rows.length}
+          first={STEP}
           onMore={() => setMost(most + STEP)}
+          onLess={() => setMost(STEP)}
         />
       </div>
     </>

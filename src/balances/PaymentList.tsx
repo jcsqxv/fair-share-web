@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 
+import { useAccount } from '@/account/useAccount'
 import type { components } from '@/api/schema'
 import { nameDate } from '@/app/dates'
 import { Section } from '@/components/Section'
@@ -7,6 +8,12 @@ import { ShowMore } from '@/components/ShowMore'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
+import { useMembers } from '@/groups/useMembers'
+import { ListTools } from '@/lists/ListTools'
+import { peopleOptions } from '@/lists/peopleOptions'
+import { useChoices } from '@/lists/useChoices'
+import { useKept } from '@/lists/useKept'
+import { describeFound } from '@/lists/words'
 import { formatAmount } from '@/money/money'
 import { usePaymentList } from './useBalances'
 import { usePeople } from './usePeople'
@@ -20,13 +27,64 @@ const states = {
   CANCELLED: { label: 'Cancelled', tone: 'quiet' },
 } as const
 
+const showFilter = {
+  name: 'show',
+  label: 'Show',
+  options: [
+    { value: '', label: 'All' },
+    ...Object.entries(states).map(([value, { label }]) => ({ value, label })),
+  ],
+}
+
+const orderFilter = {
+  name: 'sort',
+  label: 'Order',
+  options: [
+    { value: '', label: 'Newest' },
+    { value: 'oldest', label: 'Oldest' },
+    { value: 'largest', label: 'Largest' },
+  ],
+}
+
 /** Every payment recorded in a group, whatever came of it. */
 export function PaymentList({ groupId }: { groupId: string }) {
-  const list = usePaymentList(groupId)
-  const payments = list.data?.payments ?? []
+  const you = useAccount().data?.id
+  const { members, shapes } = useMembers(groupId)
+  const { query, values, tools } = useChoices([
+    showFilter,
+    {
+      name: 'person',
+      label: 'Person',
+      options: peopleOptions(members.data ?? [], shapes, you),
+      isLoading: members.isPending,
+    },
+    orderFilter,
+  ])
+  const list = usePaymentList(groupId, {
+    query,
+    status: values.show ?? '',
+    userId: values.person ?? '',
+    sort: values.sort ?? '',
+  })
+  const data = useKept(list.data)
+  const payments = data?.payments ?? []
+  const isOn = query !== '' || tools.count > 0
+  const isEmpty = list.data?.total === 0 && !list.isPlaceholderData
   return (
     <Section title="Payments">
-      {list.isPending && (
+      {(isOn || (data && !isEmpty)) && (
+        <ListTools
+          label="Search people or notes"
+          {...tools}
+          found={
+            list.isPlaceholderData
+              ? 'Searching…'
+              : list.data &&
+                describeFound(list.data.total, ['payment', 'payments'], query)
+          }
+        />
+      )}
+      {list.isPending && !data && (
         <div role="status">
           <span className="sr-only">Loading the payments…</span>
           <div aria-hidden="true" className="grid animate-waiting gap-1">
@@ -35,7 +93,7 @@ export function PaymentList({ groupId }: { groupId: string }) {
           </div>
         </div>
       )}
-      {list.isLoadingError && (
+      {list.isError && !list.data && (
         <Notice
           role="alert"
           tone="problem"
@@ -45,14 +103,19 @@ export function PaymentList({ groupId }: { groupId: string }) {
             </Button>
           }
         >
-          Couldn’t load the payments.
+          {data
+            ? 'That didn’t work, so these are the payments from before.'
+            : 'Couldn’t load the payments.'}
         </Notice>
       )}
-      {list.data?.total === 0 && (
+      {isEmpty && !isOn && (
         <p className="border-y py-6 text-muted-foreground">No payments yet.</p>
       )}
       {payments.length > 0 && (
-        <ul className="border-b">
+        <ul
+          aria-busy={list.isPlaceholderData}
+          className={`border-b ${list.isPlaceholderData ? 'opacity-60' : ''}`}
+        >
           {payments.map((payment) => (
             <PaymentRow key={payment.id} payment={payment} />
           ))}
@@ -63,12 +126,14 @@ export function PaymentList({ groupId }: { groupId: string }) {
           Couldn’t load more payments. Try again.
         </Notice>
       )}
-      {list.data && (
+      {list.data && !list.isPlaceholderData && (
         <ShowMore
           shown={payments.length}
           total={list.data.total}
           isLoading={list.isFetchingNextPage}
+          first={10}
           onMore={() => void list.fetchNextPage()}
+          onLess={list.showLess}
         />
       )}
     </Section>
