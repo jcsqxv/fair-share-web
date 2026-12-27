@@ -118,6 +118,25 @@ export const errors = {
     message: 'This settlement is confirmed, so it is no longer pending.',
     details: [],
   },
+  inviteNotFound: {
+    status: 404,
+    code: 'INVITE_NOT_FOUND',
+    message: 'This invite link is not valid.',
+    details: [],
+  },
+  inviteExpired: {
+    status: 400,
+    code: 'INVALID_INVITE',
+    message: 'This invite link has expired.',
+    details: [],
+  },
+  alreadyMember: {
+    status: 409,
+    code: 'MEMBER_ALREADY_EXISTS',
+    message:
+      'Group member with ID 22222222-2222-4222-8222-222222222222 already exists',
+    details: [],
+  },
   alreadyDecided: {
     status: 400,
     code: 'INVALID_STATE_TRANSITION',

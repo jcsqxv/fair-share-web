@@ -18,7 +18,17 @@ Element.prototype.scrollIntoView = () => undefined
 // Requests go through Node, and Vitest can't yet hand it a file from this
 // version of jsdom. Node's own classes need no handing over.
 const nodeForm = await new Response(new URLSearchParams()).formData()
-vi.stubGlobal('FormData', nodeForm.constructor)
+const NodeFormData = nodeForm.constructor as typeof FormData
+vi.stubGlobal(
+  'FormData',
+  // React reads the form when submitting it opens another page. Nothing here
+  // looks at what it finds, and Node's class refuses an element.
+  class extends NodeFormData {
+    constructor(_form?: HTMLFormElement) {
+      super()
+    }
+  },
+)
 vi.stubGlobal('File', NodeFile)
 vi.stubGlobal('Blob', NodeBlob)
 

@@ -11,6 +11,8 @@ import { GroupHomePage } from '@/groups/GroupHomePage'
 import { GroupLayout } from '@/groups/GroupLayout'
 import { GroupsPage } from '@/groups/GroupsPage'
 import { NewGroupPage } from '@/groups/NewGroupPage'
+import { InvitePage } from '@/invites/InvitePage'
+import { JoinPage } from '@/invites/JoinPage'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
 import { NotFound } from '@/pages/NotFound'
 import { Placeholder, TabPlaceholder } from '@/pages/Placeholder'
@@ -78,9 +80,17 @@ export const routes: RouteObject[] = [
             element: <NewGroupPage />,
             handle: { title: 'New group', up: '/', task: true } satisfies Place,
           },
-          page('/join', 'Join a group', { up: '/', task: true }),
+          {
+            path: '/join',
+            element: <JoinPage />,
+            handle: { title: 'Join a group', up: '/', task: true },
+          },
           // Linked.
-          page('/join/:code', 'Join a group', { up: '/', task: true }),
+          {
+            path: '/join/:code',
+            element: <InvitePage />,
+            handle: { title: 'Join a group', up: '/', task: true },
+          },
           {
             path: group,
             element: <GroupLayout />,
