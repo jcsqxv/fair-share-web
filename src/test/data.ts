@@ -450,3 +450,22 @@ export const inviteLink: Schemas['GroupInviteEntryDTO'] = {
   createdBy: user(ama),
   expiresAt: '2099-01-02T09:15:00Z',
 }
+
+/** Unread, about Flat 4B, and sent by the API's own rules for `type`. */
+export const notification = (
+  type: Schemas['NotificationDTO']['type'],
+  title: string,
+  changes: Partial<Schemas['NotificationDTO']> = {},
+): Schemas['NotificationDTO'] => ({
+  id: title.toLowerCase().replaceAll(' ', '-'),
+  type,
+  title,
+  body: null,
+  groupId: group.id,
+  resourceType: 'GROUP',
+  resourceId: group.id,
+  read: false,
+  createdAt: '2026-12-01T09:00:00Z',
+  readAt: null,
+  ...changes,
+})

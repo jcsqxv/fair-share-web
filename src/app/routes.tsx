@@ -19,6 +19,7 @@ import { SettingsPage } from '@/groups/SettingsPage'
 import { InvitePage } from '@/invites/InvitePage'
 import { JoinPage } from '@/invites/JoinPage'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
+import { NotificationsPage } from '@/notifications/NotificationsPage'
 import { NotFound } from '@/pages/NotFound'
 import { Placeholder } from '@/pages/Placeholder'
 import { EditRecurringPage } from '@/recurring/EditRecurringPage'
@@ -28,7 +29,7 @@ import { PayPage } from '@/settlements/PayPage'
 import { PayTitle } from '@/settlements/PayTitle'
 import { Layout } from './Layout'
 import { Moved } from './Moved'
-import { accountPlace, type Place } from './place'
+import { accountPlace, notificationsPlace, type Place } from './place'
 
 const page = (
   path: string,
@@ -74,7 +75,20 @@ export const routes: RouteObject[] = [
               },
             ],
           },
-          page('/notifications', 'Notifications', { up: '/' }),
+          {
+            path: '/notifications',
+            element: <NotificationsPage />,
+            handle: notificationsPlace,
+          },
+          {
+            path: '/notifications/:notificationId',
+            element: <NotificationsPage />,
+            handle: {
+              title: 'Notification',
+              up: '/notifications',
+              partOf: notificationsPlace,
+            } satisfies Place,
+          },
           {
             path: '/account',
             element: <AccountPage />,
@@ -83,7 +97,11 @@ export const routes: RouteObject[] = [
           ...sections.map(({ id, title }) => ({
             path: `/account/${id}`,
             element: <AccountPage section={id} />,
-            handle: { title, up: '/account', isSection: true } satisfies Place,
+            handle: {
+              title,
+              up: '/account',
+              partOf: accountPlace,
+            } satisfies Place,
           })),
           {
             path: '/groups/new',

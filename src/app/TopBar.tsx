@@ -9,9 +9,10 @@ import { Avatar } from '@/components/ui/avatar'
 import { useExpense } from '@/expenses/useExpense'
 import { tabLabel } from '@/groups/tabs'
 import { useGroup } from '@/groups/useGroup'
+import { useUnreadCount } from '@/notifications/useNotifications'
 import { useRecurring } from '@/recurring/useRecurring'
 import { usePaymentName } from '@/settlements/usePayment'
-import { accountPlace, usePlace } from './place'
+import { usePlace } from './place'
 import { useHasScrolled } from './useHasScrolled'
 import { useVisited, useVisitName } from './visited'
 
@@ -71,7 +72,10 @@ function MainBar({ place, group }: BarProps) {
     place.up &&
     (last && before
       ? { to: before.to, label: last.label }
-      : { to: place.up, label: upLabel(place.up, group) })
+      : {
+          to: place.up,
+          label: place.partOf?.title ?? upLabel(place.up, group),
+        })
   return (
     <header className="sticky top-0 z-10 bg-background">
       <div className="flex h-16 items-center gap-1.5 border-b px-5 md:gap-3 md:px-10">
@@ -133,14 +137,25 @@ function BackLink({ back, className, children }: BackLinkProps) {
 
 function Account() {
   const account = useAccount()
+  const unread = useUnreadCount()
   return (
     <>
       <Link
         to="/notifications"
-        className="inline-flex size-11 shrink-0 items-center justify-center hover:bg-muted"
+        className="relative inline-flex size-11 shrink-0 items-center justify-center hover:bg-muted"
       >
         <BellIcon aria-hidden="true" />
-        <span className="sr-only">Notifications</span>
+        <span className="sr-only">
+          Notifications{unread > 0 && `, ${unread} new`}
+        </span>
+        {unread > 0 && (
+          <span
+            aria-hidden="true"
+            className="absolute top-0.5 right-0.5 h-5 min-w-5 bg-waiting-icon px-1 text-center text-[0.8125rem] leading-5 font-medium text-on-icon"
+          >
+            {unread > 99 ? '99+' : unread}
+          </span>
+        )}
       </Link>
       <Link to="/account" className="inline-flex shrink-0">
         {/* Their usual shape, even in a group where it differs. */}
@@ -224,7 +239,6 @@ function useBack() {
 }
 
 function upLabel(up: string, group?: Crumb): string {
-  if (up === '/account') return accountPlace.title
   if (up === home.to || !group) return home.label
   return up === group.to ? group.label : tabLabel(up, group.to)
 }

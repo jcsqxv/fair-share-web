@@ -14,25 +14,29 @@ export type Place = {
   task?: boolean
   /** What that bar says, when it's more than the title. */
   barTitle?: (group: string, expense: string) => ReactNode
-  /** A section of the account page. Only a phone gives each its own page. */
-  isSection?: boolean
+  /**
+   * The page above, when they share it. Only a phone gives this one a page of
+   * its own.
+   */
+  partOf?: Place
   /** One of a group's tabs, rather than a page inside. */
   isTab?: boolean
 }
 
 export const accountPlace: Place = { title: 'Your account', up: '/' }
+export const notificationsPlace: Place = { title: 'Notifications', up: '/' }
 
 /** The open page's place, with the address of the page above it filled in. */
 export function usePlace() {
   const { handle, params = {} } = useMatches().at(-1) ?? {}
   const isWide = useIsWide()
   const own = (handle ?? { title: '' }) as Place
-  const isMerged = own.isSection && isWide
-  const place = isMerged ? accountPlace : own
+  const whole = isWide ? own.partOf : undefined
+  const place = whole ?? own
   return {
     ...place,
     /** The same for pages that count as one to go back from. */
-    spot: isMerged ? '/account' : undefined,
+    spot: whole && own.up,
     up: place.up && generatePath(place.up, params),
     isTab: place.isTab ?? false,
     groupId: params.id,
