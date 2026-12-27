@@ -1,26 +1,33 @@
+import type { ReactNode } from 'react'
+import { ChevronRightIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
 import type { Shape } from '@/account/shapes'
 import { useAccount } from '@/account/useAccount'
-import type { components } from '@/api/schema'
-import { LogoMark } from '@/components/Logo'
 import { ShapeArt } from '@/components/ShapeArt'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
+import { useGroup } from '@/groups/useGroup'
 import { useMembers } from '@/groups/useMembers'
 import { BlockAmount } from '@/money/BlockAmount'
-import { formatMoney } from '@/money/money'
-import { MOST_PEOPLE, PeopleBlocks } from './PeopleBlocks'
-import { plannedWith, type PersonalBalance } from './standing'
-import { useBalances, useClaims } from './useBalances'
+import { formatBalance } from '@/money/money'
+import { openPayment, plannedWith, type PersonalBalance } from './standing'
+import { useBalances, useOwnPayments } from './useBalances'
 
-type Settlement = components['schemas']['SettlementDTO']
+/** With more people, the last block is for everyone who has none. */
+const MOST_BLOCKS = 3
+
+const blocks = 'flex flex-wrap gap-1 md:min-h-55 md:flex-nowrap'
+const ownSize = 'min-h-37.5 min-w-0 grow basis-full md:grow-[1.6] md:basis-0'
+const personSize =
+  'min-h-32.5 min-w-0 grow basis-[calc(50%-0.25rem)] md:basis-0'
 
 /** Where the person stands in a group, and with each of the others. */
 export function GroupStanding({ groupId }: { groupId: string }) {
   const account = useAccount()
   const balances = useBalances(groupId)
-  const claims = useClaims(groupId)
+  const payments = useOwnPayments(groupId)
+  const { canChange } = useGroup(groupId)
   const { shapes } = useMembers(groupId)
   const you = account.data?.id
 
@@ -43,258 +50,239 @@ export function GroupStanding({ groupId }: { groupId: string }) {
     return (
       <div role="status">
         <span className="sr-only">Loading the balances…</span>
-        <div className="flex flex-wrap gap-1" aria-hidden="true">
-          <div className="h-59 grow basis-full bg-settled md:h-125 md:basis-0" />
-          <div className="h-59 grow basis-full bg-muted md:h-125 md:basis-0" />
+        <div className={blocks} aria-hidden="true">
+          <div className={`bg-settled ${ownSize}`} />
+          <div className={`bg-muted ${personSize}`} />
+          <div className={`bg-muted ${personSize}`} />
         </div>
       </div>
     )
   }
 
   const { currency, totalOwed, totalOwing, simplified } = balances.data
-  const waiting = claims.data ?? []
-  // Only for someone who owes: the block of someone owed has to say so.
-  const paidBy = ({ userId, amount }: PersonalBalance) =>
-    amount > 0 ? waiting.filter(({ payer }) => payer.id === userId) : []
-
-  // Whoever says they paid comes first, or they could be left out.
-  const everyone = plannedWith(simplified, you).toSorted(
-    (a, b) => Number(paidBy(b).length > 0) - Number(paidBy(a).length > 0),
-  )
-  const people = everyone.slice(0, MOST_PEOPLE)
-  const rest = everyone.slice(MOST_PEOPLE)
   const total = totalOwed - totalOwing
-  const beside = [total, ...people.map(({ amount }) => amount)]
+  const paymentWith = ({ userId, amount }: PersonalBalance) =>
+    amount < 0
+      ? openPayment(payments.data ?? [], you, userId)
+      : openPayment(payments.data ?? [], userId, you)
 
-  // One payment from someone shown fits in their block. Others need a line.
-  const [first] = waiting
-  const inBlock =
-    waiting.length === 1 &&
-    people.some(
-      ({ userId, amount }) => userId === first?.payer.id && amount > 0,
-    )
+  // Whoever has a payment to look at comes first, or they could be left out.
+  const everyone = plannedWith(simplified, you).toSorted(
+    (a, b) => Number(!!paymentWith(b)) - Number(!!paymentWith(a)),
+  )
+  const shown = everyone.slice(
+    0,
+    everyone.length > MOST_BLOCKS ? MOST_BLOCKS - 1 : MOST_BLOCKS,
+  )
+  const rest = everyone.slice(shown.length)
+  const restAmount = rest.reduce((sum, { amount }) => sum + amount, 0)
+
+  const beside = [total, ...everyone.map(({ amount }) => amount)]
+  const alike = [...shown.map(({ amount }) => amount), restAmount].map(Math.abs)
+  const amountOf = (amount: number) => (
+    <BlockAmount
+      minorUnits={Math.abs(amount)}
+      currency={currency}
+      beside={beside}
+      alike={alike}
+      size="person"
+      hideCurrency
+    />
+  )
+
+  const toBalances = `/groups/${groupId}/balances`
+  /** What a block says and leads to, for each way things can stand. */
+  const describe = (person: PersonalBalance): Standing => {
+    const youOwe = person.amount < 0
+    const payment = paymentWith(person)
+    if (!payments.data) {
+      return { label: youOwe ? 'You owe' : 'Owes you', to: toBalances }
+    }
+    if (!payment) {
+      if (!youOwe) return { label: 'Not paid', to: toBalances }
+      return canChange
+        ? {
+            label: 'You haven’t paid',
+            action: 'Pay',
+            to: `/groups/${groupId}/settle?to=${person.userId}`,
+          }
+        : { label: 'You haven’t paid', to: toBalances }
+    }
+    const to = `/groups/${groupId}/settlements/${payment.id}`
+    if (payment.status === 'DISPUTED') {
+      return {
+        label: 'Didn’t arrive',
+        tone: 'problem',
+        action: youOwe && canChange ? 'Fix' : undefined,
+        to,
+      }
+    }
+    if (youOwe) return { label: 'Waiting for an answer', tone: 'waiting', to }
+    return {
+      label:
+        payment.amount === person.amount
+          ? 'Says it’s paid'
+          : `Says ${formatBalance(payment.amount, currency)} is paid`,
+      tone: 'waiting',
+      action: canChange ? 'Check' : undefined,
+      to,
+    }
+  }
 
   return (
     <section aria-label="Balances">
-      <div className="flex flex-wrap gap-1">
+      <div className={blocks}>
         <OwnBlock
           total={total}
           currency={currency}
           beside={beside}
-          people={everyone}
           shape={shapes.get(you)}
+          to={toBalances}
         />
-        {people.length > 0 && (
-          <div className="flex min-w-0 grow basis-full flex-col gap-1 md:min-h-125 md:basis-0">
-            <PeopleBlocks people={people}>
-              {(person) => (
-                <PersonBlock
-                  person={person}
-                  currency={currency}
-                  beside={beside}
-                  shape={shapes.get(person.userId)}
-                  paid={paidBy(person)}
-                  review={
-                    inBlock && person.userId === first?.payer.id
-                      ? `/groups/${groupId}/settlements/${first.id}`
-                      : undefined
-                  }
-                />
-              )}
-            </PeopleBlocks>
-            {rest.length > 0 && (
-              <RestOfPeople groupId={groupId} rest={rest} currency={currency} />
-            )}
-          </div>
+        {shown.map((person) => (
+          <PersonBlock
+            key={person.userId}
+            name={person.name}
+            shape={shapes.get(person.userId)}
+            {...describe(person)}
+          >
+            {amountOf(person.amount)}
+          </PersonBlock>
+        ))}
+        {rest.length > 0 && (
+          <PersonBlock
+            name={`${rest.length} more`}
+            label={restAmount < 0 ? 'You owe them' : 'Not paid'}
+            to={toBalances}
+          >
+            {amountOf(restAmount)}
+          </PersonBlock>
         )}
       </div>
-      {first && !inBlock && <Claims groupId={groupId} claims={waiting} />}
-      {claims.isLoadingError && (
+      {payments.isLoadingError && (
         <Notice
           role="alert"
           tone="problem"
           className="mt-1"
           action={
-            <Button variant="outline" onClick={() => void claims.refetch()}>
+            <Button variant="outline" onClick={() => void payments.refetch()}>
               Try again
             </Button>
           }
         >
-          Couldn’t check for payments to you.
+          Couldn’t load the payments.
         </Notice>
       )}
     </section>
   )
 }
 
+const block =
+  'relative flex flex-col justify-between gap-3.5 overflow-hidden px-4 py-3.5 md:px-6 md:py-5'
+const pressed = 'pressable -outline-offset-6'
+const art = 'absolute right-0 bottom-0 aspect-square h-[72%]'
+
 type OwnBlockProps = {
   total: number
   currency: string
   beside: readonly number[]
-  people: readonly PersonalBalance[]
   shape: Shape | undefined
+  to: string
 }
 
-function OwnBlock({ total, currency, beside, people, shape }: OwnBlockProps) {
-  if (total === 0) {
-    return (
-      <div className="flex grow basis-full items-center gap-4 bg-settled px-5 py-7 text-[1.75rem] font-medium tracking-tight md:basis-0 md:px-10 md:py-10 md:text-4xl">
-        <LogoMark className="size-11" />
-        You’re square
-      </div>
-    )
-  }
-
-  const owed = total > 0
-  const who = people.length === 1 ? people[0]!.name : `${people.length} people`
-  return (
-    <div
-      className={`relative flex min-h-59 min-w-0 grow basis-full flex-col justify-between gap-6 overflow-hidden px-5 pt-4.5 pb-5 md:min-h-125 md:basis-0 md:px-10 md:pt-8 md:pb-8.5 ${owed ? 'block-you' : 'block-other'}`}
-    >
+function OwnBlock({ total, currency, beside, shape, to }: OwnBlockProps) {
+  const content = (
+    <>
       {shape && (
         <ShapeArt
           shape={shape}
-          className={`absolute right-0 bottom-0 h-full ${owed ? 'fill-you-shape' : 'fill-other-shape'}`}
+          className={`${art} ${total > 0 ? 'fill-you-shape' : total < 0 ? 'fill-other-shape' : 'fill-settled-shape'}`}
         />
       )}
-      <span className="relative text-xl font-medium md:text-[1.75rem]">
-        {owed ? 'You are owed' : 'You owe'}
-      </span>
+      <span className="relative text-[1.1875rem] font-medium">
+        {total > 0 ? 'You are owed' : total < 0 ? 'You owe' : 'You’re square'}
+      </span>{' '}
       <span className="relative">
         <BlockAmount
           minorUnits={Math.abs(total)}
           currency={currency}
           beside={beside}
-          size="large"
+          size="own"
         />
-        <span className="mt-3.5 block text-[1.0625rem] font-normal wrap-anywhere md:mt-5.5 md:text-[1.3125rem]">
-          {owed ? 'From' : 'To'} {who}
-        </span>
       </span>
-    </div>
+    </>
   )
-}
-
-type PersonBlockProps = {
-  person: PersonalBalance
-  currency: string
-  beside: readonly number[]
-  shape: Shape | undefined
-  /** Payments they made that wait for an answer. */
-  paid: readonly Settlement[]
-  /** Where to answer, when this block is the place for it. */
-  review: string | undefined
-}
-
-function PersonBlock({
-  person: { name, amount },
-  currency,
-  beside,
-  shape,
-  paid,
-  review,
-}: PersonBlockProps) {
-  const paidAmount = paid.reduce((sum, payment) => sum + payment.amount, 0)
-  const waits = paid.length > 0
-  return (
-    <div
-      className={`relative flex h-full flex-col justify-between gap-2 overflow-hidden px-4 pt-3 pb-3.5 md:px-6 md:pt-5 md:pb-6 ${waits ? 'block-waiting' : 'block-other'}`}
-    >
-      {shape && (
-        <ShapeArt
-          shape={shape}
-          className={`absolute right-0 bottom-0 h-full max-w-full ${waits ? 'fill-waiting-shape' : 'fill-other-shape'}`}
-        />
-      )}
-      <span className="relative leading-tight font-medium wrap-anywhere md:text-xl">
-        {name}
-        <span className="block text-[0.9375rem] font-normal md:text-base">
-          {!waits
-            ? amount > 0
-              ? 'Owes you'
-              : 'You owe'
-            : paidAmount === amount
-              ? 'Says paid'
-              : `Says paid ${formatMoney(paidAmount, currency)}`}
-        </span>
-      </span>
-      <span className="relative flex flex-wrap items-end justify-between gap-2.5">
-        <span className="min-w-20 flex-1">
-          <BlockAmount
-            minorUnits={Math.abs(amount)}
-            currency={currency}
-            beside={beside}
-            hideCurrency
-          />
-        </span>
-        {review && (
-          <Button asChild variant="outline">
-            <Link to={review}>
-              Review <span className="sr-only">{name}’s payment</span>
-            </Link>
-          </Button>
-        )}
-      </span>
-    </div>
-  )
-}
-
-type RestOfPeopleProps = {
-  groupId: string
-  rest: readonly PersonalBalance[]
-  currency: string
-}
-
-function RestOfPeople({ groupId, rest, currency }: RestOfPeopleProps) {
-  const count = rest.length
-  const sum = rest.reduce((total, { amount }) => total + amount, 0)
-  const allOweYou = rest.every(({ amount }) => amount > 0)
+  const look = `${block} ${ownSize} max-md:pl-5 md:pl-10`
+  // Nothing to look into, so nothing to press.
+  if (total === 0) return <div className={`${look} bg-settled`}>{content}</div>
   return (
     <Link
-      to={`/groups/${groupId}/balances`}
-      className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 bg-settled px-4 py-2 -outline-offset-6 hover:underline md:min-h-18 md:px-6 md:text-[1.1875rem]"
+      to={to}
+      className={`${look} ${pressed} ${total > 0 ? 'block-you' : 'block-other'}`}
     >
-      <span className="font-medium">
-        {allOweYou
-          ? `${count} more ${count === 1 ? 'owes' : 'owe'} you`
-          : `You owe ${count} more`}
-      </span>{' '}
-      <span className="font-normal">
-        {formatMoney(Math.abs(sum), currency)} altogether
-      </span>
+      {content}
     </Link>
   )
 }
 
-const list = new Intl.ListFormat('en-GB', { type: 'conjunction' })
+const tones = {
+  other: { block: 'block-other', art: 'fill-other-shape' },
+  waiting: { block: 'block-waiting', art: 'fill-waiting-shape' },
+  problem: { block: 'block-problem', art: 'fill-problem-shape' },
+}
 
-type ClaimsProps = { groupId: string; claims: readonly Settlement[] }
+type Standing = {
+  label: string
+  tone?: keyof typeof tones
+  /** What the person can do about it, in a word. */
+  action?: string | undefined
+  to: string
+}
 
-function Claims({ groupId, claims }: ClaimsProps) {
-  const [first] = claims
-  const names = [...new Set(claims.map(({ payer }) => payer.displayName))]
-  const shown =
-    names.length > 3
-      ? [...names.slice(0, 2), `${names.length - 2} others`]
-      : names
-  const one = claims.length === 1 && first
+type PersonBlockProps = Standing & {
+  name: string
+  /** Missing for several people. */
+  shape?: Shape | undefined
+  /** The amount. */
+  children: ReactNode
+}
+
+function PersonBlock({
+  name,
+  shape,
+  label,
+  tone = 'other',
+  action,
+  to,
+  children,
+}: PersonBlockProps) {
   return (
-    <div className="mt-1 flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 block-waiting px-5 py-4 text-lg font-medium md:px-10 md:text-xl">
-      <span className="min-w-0 wrap-anywhere">
-        {list.format(shown)} {names.length === 1 ? 'says' : 'say'} they’ve paid
-        {one && ` ${formatMoney(one.amount, one.currency)}`}
-      </span>
-      <Button asChild variant="outline">
-        {one ? (
-          <Link to={`/groups/${groupId}/settlements/${one.id}`}>
-            Review payment
-          </Link>
-        ) : (
-          <Link to={`/groups/${groupId}/balances`}>
-            Review {claims.length} payments
-          </Link>
-        )}
-      </Button>
-    </div>
+    <Link
+      to={to}
+      className={`${block} ${personSize} ${pressed} ${tones[tone].block}`}
+    >
+      {shape && (
+        <ShapeArt shape={shape} className={`${art} ${tones[tone].art}`} />
+      )}
+      <span className="relative wrap-anywhere">
+        <span className="flex items-start justify-between gap-1 md:gap-2.5">
+          <span className="min-w-0 text-[1.1875rem] leading-snug font-medium">
+            {name}
+          </span>{' '}
+          {action && (
+            <span className="inline-flex shrink-0 items-center gap-0.75 leading-snug font-bold text-ink md:text-[1.0625rem]">
+              {action}
+              <ChevronRightIcon
+                aria-hidden="true"
+                strokeWidth={2.75}
+                className="size-4.5"
+              />
+            </span>
+          )}
+        </span>{' '}
+        {label}
+      </span>{' '}
+      <span className="relative">{children}</span>
+    </Link>
   )
 }

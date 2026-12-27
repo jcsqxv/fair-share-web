@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useAccount } from '@/account/useAccount'
 import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
-import { claimsOn, sentBy } from './standing'
 
 type Settlement = components['schemas']['SettlementDTO']
 
@@ -19,37 +18,32 @@ export function useBalances(groupId: string) {
   })
 }
 
-/** The person's own payments that wait for an answer, in both directions. */
-function useOwnPending(
-  groupId: string,
-  pick: (payments: readonly Settlement[], userId: string) => Settlement[],
-) {
+/**
+ * The person's own payments in a group, sent and received, the newest first.
+ * Cancelled ones are left out, as nothing came of them.
+ */
+export function useOwnPayments(groupId: string) {
   const userId = useAccount().data?.id ?? ''
   return useQuery({
-    queryKey: ['groups', groupId, 'settlements', 'claims', userId],
+    queryKey: ['groups', groupId, 'settlements', 'own', userId],
     enabled: userId !== '',
-    queryFn: () => readPending(groupId, userId),
-    select: (payments) => pick(payments, userId),
+    queryFn: () =>
+      readPayments(groupId, ['PENDING', 'CONFIRMED', 'DISPUTED'], userId),
   })
 }
-
-/** Payments the person still has to confirm or dispute. */
-export const useClaims = (groupId: string) => useOwnPending(groupId, claimsOn)
-
-/** Payments the person made that others still have to confirm. */
-export const useSent = (groupId: string) => useOwnPending(groupId, sentBy)
 
 /** Every payment in the group that waits for an answer. */
 export function usePending(groupId: string) {
   return useQuery({
     queryKey: ['groups', groupId, 'settlements', 'pending'],
-    queryFn: () => readPending(groupId),
+    queryFn: () => readPayments(groupId, ['PENDING']),
   })
 }
 
 /** All pages of them: a missing one could be paid twice. */
-async function readPending(
+async function readPayments(
   groupId: string,
+  status: Settlement['status'][],
   userId?: string,
 ): Promise<Settlement[]> {
   const read = (page: number) =>
@@ -58,7 +52,7 @@ async function readPending(
         params: {
           path: { groupId },
           query: {
-            status: ['PENDING'],
+            status,
             page,
             size: 100,
             ...(userId && { userId }),

@@ -157,6 +157,26 @@
   background: var(--ink);
   color: var(--foreground);
 }
+/* A whole block or row to press. Its text keeps its colour. */
+@utility pressable {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: currentcolor;
+    opacity: 0;
+    pointer-events: none;
+  }
+  @variant hover {
+    &::after {
+      opacity: 0.05;
+    }
+  }
+  &:active::after {
+    opacity: 0.12;
+  }
+}
 /* A field with a mistake in it. What's typed keeps its colour. */
 @utility field-problem {
   background: var(--problem);

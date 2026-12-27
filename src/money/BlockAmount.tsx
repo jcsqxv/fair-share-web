@@ -11,6 +11,8 @@ type BlockAmountProps = {
   currency: string
   /** The other balances shown next to it in the same currency. */
   beside?: readonly number[]
+  /** The amounts in blocks as wide as this one, to be as large as theirs. */
+  alike?: readonly number[]
   size?: keyof typeof sizes
   /** Leaves the currency to screen readers, when a block beside it shows it. */
   hideCurrency?: boolean
@@ -24,8 +26,14 @@ const sizes = {
     'text-[min(1.5rem,calc(100cqi/var(--width)))] md:text-[min(5.75rem,calc(100cqi/var(--width)))]',
   medium:
     'text-[min(4.25rem,calc(100cqi/var(--width)))] md:text-[min(6.5rem,calc(100cqi/var(--width)))]',
-  large:
-    'text-[min(7.375rem,calc(100cqi/var(--width)))] md:text-[min(14.375rem,calc(100cqi/var(--width)))]',
+  /** The person's own, above or beside those of others. */
+  own: 'text-[min(clamp(4.75rem,10vw,7.75rem),calc(100cqi/var(--width)))]',
+  person: 'text-[min(clamp(2.5rem,5.4vw,4.25rem),calc(100cqi/var(--width)))]',
+}
+
+function widthOf(amount: string): number {
+  const digits = amount.replace(/\D/g, '').length
+  return 0.66 * digits + 0.36 * (amount.length - digits)
 }
 
 /** A balance as large as its block of colour allows, on one line. */
@@ -34,6 +42,7 @@ export function BlockAmount({
   sign,
   currency,
   beside,
+  alike = [],
   size = 'medium',
   hideCurrency = false,
   isCurrencyBold = false,
@@ -47,13 +56,15 @@ export function BlockAmount({
   }
 
   const amount = formatBalance(minorUnits, currency, beside)
-  const digits = amount.replace(/\D/g, '').length
   // Roughly how wide the text is, in its own font size.
   const width =
     (sign ? 0.4 : 0) +
     (hideCurrency ? 0 : 1.05) +
-    0.66 * digits +
-    0.36 * (amount.length - digits)
+    Math.max(
+      ...[minorUnits, ...alike].map((one) =>
+        widthOf(formatBalance(one, currency, beside)),
+      ),
+    )
   return (
     <span className="@container block">
       <span

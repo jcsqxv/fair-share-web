@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router'
 
+import { useNeedsAnswer } from '@/balances/useNeedsAnswer'
 import { tabs } from './tabs'
 
 /** Under the group's name. Pages inside a tab have the trail instead. */
@@ -9,7 +10,7 @@ export function GroupTabs({ id, name }: { id: string; name: string }) {
   return (
     <nav
       aria-label={name}
-      className="flex flex-wrap justify-between gap-x-3 border-b px-5 md:justify-start md:gap-8.5 md:px-10"
+      className="flex flex-wrap justify-between gap-x-2 border-b px-5 md:justify-start md:gap-8.5 md:px-10"
     >
       {tabs.map(({ path, label }) => (
         <Link
@@ -19,11 +20,31 @@ export function GroupTabs({ id, name }: { id: string; name: string }) {
           replace
           preventScrollReset
           aria-current={here === home + path ? 'page' : undefined}
-          className="-mb-px inline-flex min-h-14 items-center border-b-4 border-transparent pt-1 text-[0.9375rem] text-muted-foreground hover:text-foreground aria-[current]:border-foreground aria-[current]:font-bold aria-[current]:text-foreground md:text-[1.0625rem]"
+          className="-mb-px inline-flex min-h-14 items-center gap-1.25 border-b-4 md:gap-1.75 border-transparent pt-1 text-[0.9375rem] max-[22.5rem]:text-sm text-muted-foreground hover:text-foreground aria-[current]:border-foreground aria-[current]:font-bold aria-[current]:text-foreground md:text-[1.0625rem]"
         >
           {label}
+          {path === '/balances' && <PaymentCount groupId={id} />}
         </Link>
       ))}
     </nav>
+  )
+}
+
+/** Payments to check, and the person's own that didn't arrive. */
+function PaymentCount({ groupId }: { groupId: string }) {
+  const count = useNeedsAnswer(groupId).length
+  if (count === 0) return null
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="h-5 min-w-5 bg-waiting-icon px-1 text-center text-[0.8125rem] leading-5 font-medium text-on-icon"
+      >
+        {count}
+      </span>{' '}
+      <span className="sr-only">
+        {count} {count === 1 ? 'payment needs' : 'payments need'} you
+      </span>
+    </>
   )
 }

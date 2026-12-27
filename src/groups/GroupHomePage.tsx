@@ -1,7 +1,6 @@
 import { useParams } from 'react-router'
 
 import { GroupStanding } from '@/balances/GroupStanding'
-import { WhatYouOwe } from '@/balances/WhatYouOwe'
 import { ColourKey } from '@/components/ColourKey'
 import { ExpenseList } from '@/expenses/ExpenseList'
 
@@ -12,7 +11,6 @@ export function GroupHomePage() {
     <>
       <GroupStanding groupId={id} />
       <ColourKey />
-      <WhatYouOwe groupId={id} />
       <ExpenseList key={id} groupId={id} />
     </>
   )
