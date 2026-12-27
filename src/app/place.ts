@@ -5,8 +5,10 @@ export type Place = {
   title: string
   /** The page one level up, as a route path. Only home has none. */
   up?: string
-  /** Something to finish or cancel, which gets the dark bar. */
+  /** Something to finish or cancel, which gets a bar with only Cancel. */
   task?: boolean
+  /** What that bar says, when it's more than the title. */
+  barTitle?: (group: string, expense: string) => string
   /** One of a group's tabs, rather than a page inside. */
   isTab?: boolean
 }

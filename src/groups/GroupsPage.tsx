@@ -13,7 +13,7 @@ import { ArchivedGroup, GroupTile } from './GroupTile'
 import { useGroups } from './useGroups'
 
 export function GroupsPage() {
-  usePageTitle('Your groups')
+  usePageTitle('Home')
   const groups = useGroups()
   const active = groups.data?.filter(({ status }) => status === 'ACTIVE') ?? []
   const archived =

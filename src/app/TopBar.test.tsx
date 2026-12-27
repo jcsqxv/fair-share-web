@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 
@@ -20,68 +20,78 @@ beforeEach(() => {
 })
 
 const crumbs = () => screen.findByRole('navigation', { name: 'You are here' })
-const arrow = () => screen.queryByRole('link', { name: /^Back to/ })
+// One in the trail, and one in the bar for phones, which have no trail.
+const arrows = () => screen.queryAllByRole('link', { name: /^Back to/ })
 
 it('has nothing above the home page', async () => {
   await openApp('/')
-  expect(await crumbs()).toHaveTextContent('Your groups')
-  expect(arrow()).not.toBeInTheDocument()
+  expect(
+    await screen.findByRole('link', { name: 'FairShare, home' }),
+  ).toBeInTheDocument()
+  expect(screen.queryByRole('navigation', { name: 'You are here' })).toBeNull()
+  expect(arrows()).toEqual([])
 })
 
 it.each([
-  [home, 'Your groups/Flat 4B', '/'],
-  [`${home}/balances`, 'Your groups/Flat 4B', '/'],
-  [`${home}/expenses/1`, 'Your groups/Flat 4B/Groceries', home],
-  [
-    `${home}/settlements/1`,
-    'Your groups/Flat 4B/Settlement',
-    `${home}/balances`,
-  ],
-  [
-    `${home}/recurring-expenses/1`,
-    'Your groups/Flat 4B/Recurring expense',
-    home,
-  ],
-  [`${home}/people`, 'Your groups/Flat 4B', '/'],
-  [`${home}/activity`, 'Your groups/Flat 4B/Activity', `${home}/settings`],
-  ['/account', 'Your groups/Account', '/'],
-  ['/notifications', 'Your groups/Notifications', '/'],
+  [home, 'Home/Flat 4B', '/'],
+  [`${home}/balances`, 'Home/Flat 4B', '/'],
+  [`${home}/expenses/1`, 'Home/Flat 4B/Groceries', home],
+  [`${home}/settlements/1`, 'Home/Flat 4B/Settlement', `${home}/balances`],
+  [`${home}/recurring-expenses/1`, 'Home/Flat 4B/Recurring expense', home],
+  [`${home}/people`, 'Home/Flat 4B', '/'],
+  [`${home}/activity`, 'Home/Flat 4B/Activity', `${home}/settings`],
+  ['/account', 'Home/Account', '/'],
+  ['/notifications', 'Home/Notifications', '/'],
 ])('says where %s is, and goes up one from it', async (path, text, up) => {
   await openApp(path)
   await waitFor(async () => expect(await crumbs()).toHaveTextContent(text))
-  expect(arrow()).toHaveAttribute('href', up)
+  expect(arrows().map((link) => link.getAttribute('href'))).toEqual([up, up])
+  const trail = within(await crumbs())
+  expect(trail.getByText(text.split('/').at(-1)!)).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
 })
 
 it('names the page the arrow leads to', async () => {
   const router = await openApp(`${home}/settlements/1`)
-  await waitFor(() => expect(arrow()).toHaveAccessibleName('Back to Balances'))
+  await waitFor(() =>
+    expect(
+      screen.getAllByRole('link', { name: 'Back to Balances' }),
+    ).toHaveLength(2),
+  )
   await router.navigate(`${home}/expenses/1`)
-  await waitFor(() => expect(arrow()).toHaveAccessibleName('Back to Flat 4B'))
+  await waitFor(() =>
+    expect(
+      screen.getAllByRole('link', { name: 'Back to Flat 4B' }),
+    ).toHaveLength(2),
+  )
 })
 
 it('has no tabs for a group the person is not in', async () => {
   mockGetError('/api/v1/groups/{groupId}', errors.accessDenied)
   await openApp(home)
   await screen.findByRole('heading', { name: 'You’re not in this group' })
-  expect(await crumbs()).toHaveTextContent('Your groups/A group')
+  expect(await crumbs()).toHaveTextContent('Home/A group')
   expect(screen.queryByRole('link', { name: 'Balances' })).toBeNull()
 })
 
 it.each([
-  ['/groups/new', 'Your groups/New group', '/'],
-  ['/join/abc', 'Your groups/Join a group', '/'],
-  [`${home}/expenses/new`, 'Flat 4B/Add an expense', home],
-  [`${home}/expenses/1/edit`, 'Groceries/Edit expense', `${home}/expenses/1`],
-  [`${home}/settle`, 'Flat 4B/Settle up', `${home}/balances`],
-  [`${home}/recurring-expenses/new`, 'Flat 4B/New recurring expense', home],
+  ['/groups/new', 'New group', '/'],
+  ['/join/abc', 'Join a group', '/'],
+  [`${home}/expenses/new`, 'Add to Flat 4B', home],
+  [`${home}/expenses/1/edit`, 'Edit Groceries', `${home}/expenses/1`],
+  [`${home}/settle`, 'Settle up', `${home}/balances`],
+  [`${home}/recurring-expenses/new`, 'New recurring expense', home],
   [
     `${home}/recurring-expenses/1/edit`,
-    'Flat 4B/Edit recurring expense',
+    'Edit recurring expense',
     `${home}/recurring-expenses/1`,
   ],
 ])('offers only Cancel during the task at %s', async (path, text, up) => {
   const router = await openApp(path)
-  await waitFor(async () => expect(await crumbs()).toHaveTextContent(text))
+  const bar = await screen.findByRole('banner')
+  await waitFor(() => expect(bar).toHaveTextContent(`${text}Cancel`))
   expect(screen.queryByRole('link', { name: 'Notifications' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
 

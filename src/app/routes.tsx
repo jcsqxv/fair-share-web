@@ -62,7 +62,7 @@ export const routes: RouteObject[] = [
               {
                 path: '/',
                 element: <GroupsPage />,
-                handle: { title: 'Your groups' } satisfies Place,
+                handle: { title: 'Home' } satisfies Place,
               },
             ],
           },
@@ -108,7 +108,12 @@ export const routes: RouteObject[] = [
               {
                 path: `${group}/expenses/new`,
                 element: <AddExpensePage />,
-                handle: { title: 'Add an expense', up: group, task: true },
+                handle: {
+                  title: 'Add an expense',
+                  up: group,
+                  task: true,
+                  barTitle: (name) => `Add to ${name}`,
+                } satisfies Place,
               },
               {
                 path: `${group}/expenses/:expenseId/edit`,
@@ -117,7 +122,8 @@ export const routes: RouteObject[] = [
                   title: 'Edit expense',
                   up: `${group}/expenses/:expenseId`,
                   task: true,
-                },
+                  barTitle: (_, name) => `Edit ${name}`,
+                } satisfies Place,
               },
               page(`${group}/settle`, 'Settle up', {
                 up: `${group}/balances`,

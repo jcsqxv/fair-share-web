@@ -12,78 +12,101 @@ import { useExpense } from '@/expenses/useExpense'
 import { tabLabel } from '@/groups/tabs'
 import { useGroup } from '@/groups/useGroup'
 import { usePlace } from './place'
+import { useHasScrolled } from './useHasScrolled'
 
 type Crumb = { label: string; to: string }
-type BarProps = { place: ReturnType<typeof usePlace>; group?: Crumb }
+type Place = ReturnType<typeof usePlace>
+type BarProps = { place: Place; group?: Crumb }
 
-const home: Crumb = { label: 'Your groups', to: '/' }
+const home: Crumb = { label: 'Home', to: '/' }
 
-/** Says where the person is, and leads one level up or out of a task. */
+/** Says where the person is, and leads back or out of a form. */
 export function TopBar() {
   const place = usePlace()
   if (place.groupId) return <GroupTopBar place={place} id={place.groupId} />
-  return place.task ? (
-    <TaskBar place={place} />
-  ) : (
-    <header className="sticky top-0 z-10 border-b bg-background">
-      <MainBar place={place} />
-    </header>
-  )
+  return place.task ? <FormBar place={place} /> : <MainBar place={place} />
 }
 
-function GroupTopBar({ place: here, id }: { id: string } & BarProps) {
+function GroupTopBar({ place, id }: { id: string; place: Place }) {
   const { group, isUnavailable } = useGroup(id)
   const name = (!isUnavailable && group.data?.name) || 'A group'
-  const crumb = { label: name, to: `/groups/${id}` }
-  const expense = useExpense(id, here.expenseId).data?.title
-  if (here.task) {
-    const above = expense && here.up ? { label: expense, to: here.up } : crumb
-    return <TaskBar place={here} group={above} />
+  const expense = useExpense(id, place.expenseId).data?.title
+  if (place.task) {
+    return <FormBar place={place} group={name} expense={expense} />
   }
-  const place = expense ? { ...here, title: expense } : here
   return (
-    <header className="sticky top-0 z-10 border-b bg-background">
-      <MainBar place={place} group={crumb} />
+    <MainBar
+      place={expense ? { ...place, title: expense } : place}
+      group={{ label: name, to: `/groups/${id}` }}
+    />
+  )
+}
+
+/** On a phone, the way back takes the logo's place and the trail is left out. */
+function MainBar({ place, group }: BarProps) {
+  const above = group && !place.isTab ? [home, group] : [home]
+  const here = place.isTab && group ? group.label : place.title
+  const back = place.up && { to: place.up, label: upLabel(place.up, group) }
+  return (
+    <header className="sticky top-0 z-10 bg-background">
+      <div className="flex h-16 items-center gap-1.5 border-b px-5 md:gap-3 md:px-10">
+        <Link
+          to="/"
+          className={`mr-auto inline-flex min-h-11 shrink-0 items-center ${back ? 'max-md:hidden' : ''}`}
+        >
+          <Logo />
+          <span className="sr-only">, home</span>
+        </Link>
+        {back && (
+          <BackLink
+            back={back}
+            className="-ml-1 mr-auto inline-flex min-h-12 min-w-0 items-center gap-2.5 text-[1.0625rem] hover:underline md:hidden"
+          >
+            <span className="truncate">{back.label}</span>
+          </BackLink>
+        )}
+        <Account />
+      </div>
+      {back && (
+        <Trail above={above} here={here}>
+          <BackLink
+            back={back}
+            className="inline-flex size-11 shrink-0 items-center justify-center bg-muted hover:bg-settled"
+          />
+        </Trail>
+      )}
     </header>
   )
 }
 
-function MainBar({ place, group }: BarProps) {
+type BackLinkProps = {
+  back: Crumb
+  className: string
+  children?: ReactNode
+}
+
+function BackLink({ back, className, children }: BackLinkProps) {
+  return (
+    <Link
+      to={back.to}
+      aria-label={`Back to ${back.label}`}
+      className={className}
+    >
+      <ArrowLeftIcon
+        aria-hidden="true"
+        strokeWidth={2.5}
+        className="size-5.5 shrink-0"
+      />
+      {children}
+    </Link>
+  )
+}
+
+function Account() {
   const auth = useAuth()
   const account = useAccount()
-  const name = account.data?.displayName ?? ''
-
-  const above = place.up ? (group && !place.isTab ? [home, group] : [home]) : []
-  const here = place.isTab && group ? group.label : place.title
-
   return (
-    <div className="flex items-center gap-1.5 px-5 py-2 md:gap-5 md:px-10 md:py-2.5">
-      <Link
-        to="/"
-        className={`inline-flex min-h-11 shrink-0 items-center ${place.up ? 'max-md:hidden' : ''}`}
-      >
-        <Logo />
-        <span className="sr-only">, your groups</span>
-      </Link>
-      <Crumbs
-        above={above}
-        here={here}
-        className={
-          place.up
-            ? 'max-md:-ml-2.5 md:border-l md:pl-5'
-            : 'md:border-l md:pl-5'
-        }
-      >
-        {place.up && (
-          <Link
-            to={place.up}
-            aria-label={`Back to ${upLabel(place.up, group)}`}
-            className="inline-flex size-11 shrink-0 items-center justify-center hover:bg-settled md:bg-muted"
-          >
-            <ArrowLeftIcon aria-hidden="true" strokeWidth={2.75} />
-          </Link>
-        )}
-      </Crumbs>
+    <>
       <Link
         to="/notifications"
         className="inline-flex size-11 shrink-0 items-center justify-center hover:bg-muted"
@@ -94,7 +117,7 @@ function MainBar({ place, group }: BarProps) {
       <Link to="/account" className="inline-flex shrink-0">
         {/* Their usual shape, even in a group where it differs. */}
         <Avatar shape={account.data && shapeOf(account.data.id)} tone="you" />
-        <span className="sr-only">{name}</span>
+        <span className="sr-only">{account.data?.displayName ?? ''}</span>
         <span className="sr-only">Your account</span>
       </Link>
       <Button
@@ -105,83 +128,68 @@ function MainBar({ place, group }: BarProps) {
         <LogOutIcon aria-hidden="true" className="md:hidden" />
         <span className="max-md:sr-only">Sign out</span>
       </Button>
-    </div>
+    </>
   )
 }
 
-function TaskBar({ place, group }: BarProps) {
+type TrailProps = { above: Crumb[]; here: string; children: ReactNode }
+
+/** Stays under the bar, with a line only once something scrolls below it. */
+function Trail({ above, here, children }: TrailProps) {
+  const hasScrolled = useHasScrolled()
+  return (
+    <nav
+      aria-label="You are here"
+      className={`flex h-15 items-center gap-3 border-b px-10 text-[1.0625rem] whitespace-nowrap max-md:hidden ${hasScrolled ? '' : 'border-transparent'}`}
+    >
+      {children}
+      {above.map(({ label, to }) => (
+        <span key={to} className="flex min-w-8 items-center gap-3">
+          <Link
+            to={to}
+            className="truncate py-2.5 -outline-offset-3 hover:underline"
+          >
+            {label}
+          </Link>
+          <span aria-hidden="true" className="text-muted-foreground">
+            /
+          </span>
+        </span>
+      ))}
+      <span aria-current="page" className="min-w-8 truncate font-bold">
+        {here}
+      </span>
+    </nav>
+  )
+}
+
+type FormBarProps = { place: Place; group?: string; expense?: string }
+
+/** Nothing but the way out, so that a form isn't left by accident. */
+function FormBar({ place, group = '', expense = 'expense' }: FormBarProps) {
   const navigate = useNavigate()
   // Only after a link inside the app is the page before this one ours. After
   // signing in it is Keycloak's, and an opened address may have none.
   const cameFromHere = useNavigationType() === 'PUSH'
   return (
-    <header className="sticky top-0 z-10 flex items-center gap-2 block-ink py-2 pr-5 pl-2.5 md:gap-5 md:px-10 md:py-2.5">
-      <Crumbs above={[group ?? home]} here={place.title} plain />
+    <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b bg-background px-5 text-[1.0625rem] md:px-10">
+      <span className="truncate font-bold">
+        {place.barTitle?.(group, expense) ?? place.title}
+      </span>
       <Link
         to={place.up ?? '/'}
         replace
-        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2.5 font-medium hover:underline max-md:order-first max-md:w-11"
+        className="inline-flex min-h-12 shrink-0 items-center gap-2 hover:underline"
         onClick={(event) => {
           if (!cameFromHere) return
           event.preventDefault()
           void navigate(-1)
         }}
       >
-        <XIcon aria-hidden="true" className="size-5.5" strokeWidth={2.75} />
-        <span className="max-md:sr-only">Cancel</span>
+        <XIcon aria-hidden="true" className="size-4.5" strokeWidth={2.5} />
+        Cancel
       </Link>
     </header>
-  )
-}
-
-type CrumbsProps = {
-  above: Crumb[]
-  here: string
-  /** Leaves the links out, so a task isn't left by accident. */
-  plain?: boolean
-  className?: string
-  children?: ReactNode
-}
-
-/** On a phone, only the level above, on a line of its own. */
-function Crumbs({ above, here, plain, className = '', children }: CrumbsProps) {
-  return (
-    <nav
-      aria-label="You are here"
-      className={`flex min-w-0 flex-1 items-center gap-1.5 md:gap-3 ${className}`}
-    >
-      {children}
-      <div
-        className={`flex min-w-0 flex-col text-[0.9375rem] leading-tight md:flex-row md:items-center md:gap-3 md:text-[1.0625rem] ${above.length === 0 ? 'max-md:sr-only' : ''}`}
-      >
-        {above.map(({ label, to }, index) => (
-          <div
-            key={to}
-            className={`flex min-w-0 gap-3 font-normal md:items-center ${index < above.length - 1 ? 'shrink-0 max-md:hidden' : ''} ${plain ? '' : 'text-muted-foreground'}`}
-          >
-            {plain ? (
-              <span className="truncate">{label}</span>
-            ) : (
-              <Link
-                to={to}
-                className="truncate -outline-offset-3 hover:underline md:py-2.5"
-              >
-                {label}
-              </Link>
-            )}
-            <span aria-hidden="true" className="max-md:hidden">
-              /
-            </span>
-          </div>
-        ))}
-        <span
-          aria-current="page"
-          className={`truncate font-bold max-md:text-[1.1875rem] max-md:tracking-tight ${above.length > 1 ? 'md:max-w-1/2 md:shrink-0' : ''}`}
-        >
-          {here}
-        </span>
-      </div>
-    </nav>
   )
 }
 

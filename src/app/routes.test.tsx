@@ -47,9 +47,7 @@ describe('routes', () => {
     expect(
       await screen.findByRole('heading', { name: title }),
     ).toBeInTheDocument()
-    expect(
-      await screen.findByRole('navigation', { name: 'You are here' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('banner')).toBeInTheDocument()
   })
 
   it('serves /unsubscribe without signing in', async () => {

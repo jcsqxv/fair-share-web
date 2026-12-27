@@ -120,7 +120,7 @@ it('does not claim to have failed when the connection drops', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'may or may not have been created',
   )
-  expect(screen.getByRole('link', { name: 'See your groups' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Go to Home' })).toHaveAttribute(
     'href',
     '/',
   )
