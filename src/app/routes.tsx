@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { RouteObject } from 'react-router'
 
 import { AccountPage } from '@/account/AccountPage'
+import { ActivityPage } from '@/activity/ActivityPage'
 import { sections } from '@/account/sections'
 import { Callback } from '@/auth/Callback'
 import { RequireAuth } from '@/auth/RequireAuth'
@@ -154,9 +155,11 @@ export const routes: RouteObject[] = [
               },
               tab(`${group}/people`, 'People', <PeoplePage />),
               tab(`${group}/settings`, 'Settings', <SettingsPage />),
-              page(`${group}/activity`, 'Activity', {
-                up: `${group}/settings`,
-              }),
+              {
+                path: `${group}/activity`,
+                element: <ActivityPage />,
+                handle: { title: 'Activity', up: `${group}/settings` },
+              },
               moved(`${group}/settlements`, 'Balances', '/balances'),
               moved(`${group}/recurring-expenses`, 'Expenses', ''),
               moved(`${group}/members`, 'People', '/people'),

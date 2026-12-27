@@ -469,3 +469,25 @@ export const notification = (
   readAt: null,
   ...changes,
 })
+
+/** Something `actor` did in the group. */
+export const activity = (
+  action: Schemas['AuditLogDTO']['action'],
+  actor: Person,
+  changes: Partial<Schemas['AuditLogDTO']> = {},
+): Schemas['AuditLogDTO'] => {
+  const type = /^(EXPENSE|RECURRING_EXPENSE|SETTLEMENT|MEMBER|INVITE)/.exec(
+    action,
+  )?.[0]
+  return {
+    id: `${action} ${actor.userId}`,
+    timestamp: '2026-12-01T09:00:00Z',
+    action,
+    resourceType: (type ?? 'GROUP') as Schemas['AuditLogDTO']['resourceType'],
+    resourceId: group.id,
+    actor: user(actor),
+    before: null,
+    after: null,
+    ...changes,
+  }
+}
