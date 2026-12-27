@@ -163,7 +163,7 @@ it('offers nothing to add in an archived group', async () => {
   await openApp(home)
   await screen.findByRole('heading', { name: 'Nothing here yet' })
   expect(screen.queryByRole('link', { name: 'Add an expense' })).toBeNull()
-  expect(await screen.findByText(/until an admin reactivates it/)).toBeVisible()
+  expect(await screen.findByText(/Archived, read only/)).toBeVisible()
 })
 
 it('offers another try when the expenses cannot be loaded', async () => {

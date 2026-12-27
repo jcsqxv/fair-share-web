@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 
 import { queryClient } from '@/app/queryClient'
 import { account, group } from '@/test/data'
@@ -31,7 +31,9 @@ it('shows the group and every tab to an admin', async () => {
   expect(
     await screen.findByRole('heading', { name: 'Flat 4B' }),
   ).toBeInTheDocument()
-  expect(screen.getByText(/^3 members, in Ghanaian Cedi/)).toBeInTheDocument()
+  expect(screen.getByText(/3 members$/, { selector: 'p' })).toHaveTextContent(
+    /^Ghanaian cedi, GHS \(GH₵\)\. 3 members$/,
+  )
   expect(await tabNames()).toEqual([
     'Expenses',
     'Balances',
@@ -101,14 +103,38 @@ it('offers adding an expense, but not in an archived group', async () => {
   expect(
     await screen.findByRole('link', { name: 'Add expense' }),
   ).toHaveAttribute('href', `${home}/expenses/new`)
-  expect(screen.queryByText(/archived/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/archived/i)).not.toBeInTheDocument()
 
   answer({ id: 'archived', status: 'ARCHIVED' })
   await router.navigate('/groups/archived')
-  expect(await screen.findByText(/archived, so it’s read only/)).toBeVisible()
+  expect(await screen.findByText(/Archived, read only$/)).toBeVisible()
   expect(
     screen.queryByRole('link', { name: 'Add expense' }),
   ).not.toBeInTheDocument()
+})
+
+it('shows two lines of the description, and the rest when asked', async () => {
+  const height = vi
+    .spyOn(Element.prototype, 'scrollHeight', 'get')
+    .mockReturnValue(90)
+  const description = 'Four nights in Alfama.\nTaxis, dinners and tickets.'
+  answer({ description })
+  await openApp(home)
+  const more = await screen.findByRole('button', { name: /^More/ })
+  const text = screen.getByText(/^Four nights/)
+  expect(text).toHaveClass('line-clamp-2')
+  await userEvent.click(more)
+  expect(text).not.toHaveClass('line-clamp-2')
+  await userEvent.click(screen.getByRole('button', { name: /^Less/ }))
+  expect(text).toHaveClass('line-clamp-2')
+  height.mockRestore()
+})
+
+it('has nothing to open when the description fits', async () => {
+  answer({ description: 'Rent, food and bills for the flat' })
+  await openApp(home)
+  expect(await screen.findByText(/^Rent, food/)).toBeVisible()
+  expect(screen.queryByRole('button', { name: /^More/ })).toBeNull()
 })
 
 it('says so when the person is not in the group', async () => {
