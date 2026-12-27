@@ -249,7 +249,7 @@ function LoadingRows() {
   return (
     <div role="status" className="mt-8.5">
       <span className="sr-only">Loading the expenses…</span>
-      <div aria-hidden="true" className="flex flex-col gap-1">
+      <div aria-hidden="true" className="flex animate-waiting flex-col gap-1">
         <div className="h-16 bg-muted" />
         <div className="h-16 bg-muted" />
         <div className="h-16 bg-muted" />

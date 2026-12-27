@@ -51,7 +51,7 @@ export function GroupStanding({ groupId }: { groupId: string }) {
     return (
       <div role="status">
         <span className="sr-only">Loading the balances…</span>
-        <div className={row} aria-hidden="true">
+        <div className={`${row} animate-waiting`} aria-hidden="true">
           <div className={`bg-settled ${ownSize}`} />
           <div className={`bg-muted ${personSize}`} />
           <div className={`bg-muted ${personSize}`} />

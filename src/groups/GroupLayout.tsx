@@ -56,7 +56,7 @@ function GroupTitle({ id }: { id: string }) {
         className="h-27 px-5 py-4 md:h-35.5 md:px-10 md:py-6.5"
       >
         <span className="sr-only">Loading the group…</span>
-        <div className="h-10 w-60 max-w-full bg-settled md:h-13" />
+        <div className="h-10 w-60 max-w-full animate-waiting bg-settled md:h-13" />
       </div>
     )
   }
