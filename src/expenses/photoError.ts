@@ -1,33 +1,45 @@
 import { ApiError } from '@/api/errors'
+import { MOST_PHOTOS } from '@/components/photos'
 
-/** Why a photo wasn't saved, and what can be done about it. */
-export function describePhotoError(error: Error | null): {
-  text: string
-  /** `retry` sends the same photo, which would be refused again otherwise. */
-  next: 'retry' | 'choose' | 'reload'
-} {
+/** Whether the expense isn't what the page shows, so it has to load again. */
+export function isOutdated(error: Error | null): boolean {
+  return (
+    error instanceof ApiError &&
+    [
+      'PHOTO_LIMIT_REACHED',
+      'EXPENSE_NOT_FOUND',
+      'ACCESS_DENIED',
+      'ARCHIVED_GROUP',
+    ].includes(error.code)
+  )
+}
+
+/** Whether the same photo may be taken the next time. */
+export function canRetry(error: Error | null): boolean {
+  return (
+    !(error instanceof ApiError) || error.status >= 500 || error.status === 429
+  )
+}
+
+/** Why a photo wasn't added. */
+export function describePhotoError(error: Error | null, name: string): string {
   if (!(error instanceof ApiError) || error.status >= 500) {
-    return { text: 'That photo didn’t upload.', next: 'retry' }
+    return `${name} didn’t upload.`
   }
-  if (error.status === 429) return { text: error.message, next: 'retry' }
   switch (error.code) {
     case 'FILE_TOO_LARGE':
-      return {
-        text: 'That photo is too big. Use a JPEG, PNG or WebP of up to 5 MB.',
-        next: 'choose',
-      }
+      return `${name} is too big. Use a JPEG, PNG or WebP of up to 5 MB.`
+    case 'PHOTO_LIMIT_REACHED':
+      return `Others added photos meanwhile, and ${MOST_PHOTOS} is the most an expense can have.`
     // The API names both by their ids.
     case 'EXPENSE_NOT_FOUND':
-      return { text: 'This expense has been deleted.', next: 'reload' }
-    case 'PAYER_NOT_FOUND':
-      return {
-        text: 'This person is no longer listed as having paid.',
-        next: 'reload',
-      }
+      return 'This expense has been deleted.'
     case 'ACCESS_DENIED':
     case 'ARCHIVED_GROUP':
-      return { text: 'You can no longer change this photo.', next: 'reload' }
+      return 'You can no longer add photos to this expense.'
+    case 'RATE_LIMITED':
+      return error.message
     default:
-      return { text: error.message, next: 'choose' }
+      return `Can’t use ${name}. ${error.message}`
   }
 }

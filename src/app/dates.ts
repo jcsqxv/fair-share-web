@@ -60,6 +60,15 @@ export function nameDay(instant: string): string {
   return nameDate(toDateText(new Date(instant)))
 }
 
+/** A moment, where the person is: "Today, 11:20" or "1 December, 14:05". */
+export function nameMoment(instant: string): string {
+  const time = new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(instant))
+  return `${nameDay(instant)}, ${time}`
+}
+
 /** A calendar date inside a sentence: "today", "yesterday" or "1 December". */
 export function dateInText(date: string): string {
   const name = nameDate(date)

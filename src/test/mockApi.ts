@@ -72,12 +72,15 @@ export function mockGetError(path: GetPath, error: MockError) {
 
 /**
  * Answers a POST with a body the API sends there, an error or no answer at all.
- * Gives back the requests as they arrive.
+ * A list answers one request after the other, and its last one the rest. Gives back the requests as they arrive.
  */
 export const mockPost = <Path extends SendPath<'post'>>(
   path: Path,
-  answer: NoInfer<SendBody<Path, 'post'>> | MockError | 'no connection',
+  answer: PostAnswer<Path> | readonly PostAnswer<Path>[],
 ) => mockSend('post', path, answer)
+
+type PostAnswer<Path extends SendPath<'post'>> =
+  NoInfer<SendBody<Path, 'post'>> | MockError | 'no connection'
 
 /** The same for a PUT. */
 export const mockPut = <Path extends SendPath<'put'>>(
@@ -91,7 +94,7 @@ export const mockDelete = (
   answer: 'deleted' | MockError | 'no connection',
 ) => mockSend('delete', path, answer)
 
-function mockSend(method: SendMethod, path: string, answer: unknown): Sent[] {
+function mockSend(method: SendMethod, path: string, answers: unknown): Sent[] {
   const sent: Sent[] = []
   server.use(
     http[method](address(path), async ({ request }) => {
@@ -101,6 +104,9 @@ function mockSend(method: SendMethod, path: string, answer: unknown): Sent[] {
         body: readBody(request, text),
         key: request.headers.get('Idempotency-Key'),
       })
+      const answer = Array.isArray(answers)
+        ? answers[Math.min(sent.length, answers.length) - 1]
+        : answers
       if (answer === 'no connection') return HttpResponse.error()
       if (answer === 'deleted') return new HttpResponse(null, { status: 204 })
       return isError(answer)

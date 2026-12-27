@@ -85,6 +85,19 @@ export const errors = {
       "This expense can't be restored because it would change the balance of Yaw Darko, who is no longer in the group.",
     details: [],
   },
+  photoLimit: {
+    status: 400,
+    code: 'PHOTO_LIMIT_REACHED',
+    message: 'An expense can have at most 5 photos. Remove one to add another.',
+    details: [{ field: 'maximum', message: '5' }],
+  },
+  photoGone: {
+    status: 404,
+    code: 'PHOTO_NOT_FOUND',
+    message:
+      'Photo with ID 99999999-9999-4999-8999-999999999999 not found on this expense',
+    details: [],
+  },
   exceedsBalance: {
     status: 400,
     code: 'SETTLEMENT_EXCEEDS_BALANCE',

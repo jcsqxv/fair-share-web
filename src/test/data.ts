@@ -203,7 +203,6 @@ export function expense(
     yourGroupShare: groupAmount / 3,
     yourShareCurrency: 'GHS',
     recurringExpenseId: null,
-    receiptUrl: null,
     deleted: false,
     createdBy: { id: account.id, displayName: account.displayName },
     createdAt: '2026-12-26T09:00:00Z',
@@ -254,7 +253,6 @@ export function expenseDetail(
       displayName: person.displayName,
       originalAmount: own,
       groupAmount: inGroup,
-      proofUrl: null,
     })),
     splits: byName(shares).map(([person, own, inGroup = own]) => ({
       id: `share-of-${person.userId}`,
@@ -267,12 +265,26 @@ export function expenseDetail(
       exchangeRate: 1,
     })),
     recurringExpenseId: null,
-    receiptUrl: null,
+    photos: [],
     deleted: false,
     createdBy: { id: account.id, displayName: account.displayName },
     createdAt: '2026-12-26T09:00:00Z',
     updatedAt: '2026-12-26T09:00:00Z',
     ...changes,
+  }
+}
+
+/** A photo of an expense, with a link that has a signature of its own. */
+export function photoBy(
+  { userId, displayName }: Person,
+  id: string,
+  signature = '1',
+): Schemas['ExpensePhotoDTO'] {
+  return {
+    id,
+    url: `http://files.test/expense-photos/${id}.jpg?signature=${signature}`,
+    addedBy: { id: userId, displayName },
+    addedAt: '2026-12-26T09:20:00Z',
   }
 }
 

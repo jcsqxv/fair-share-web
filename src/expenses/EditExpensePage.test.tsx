@@ -9,6 +9,7 @@ import {
   groceries,
   group,
   kofi,
+  photoBy,
   yaw,
 } from '@/test/data'
 import { errors } from '@/test/errors'
@@ -148,18 +149,18 @@ it.each([
   expect(await title()).toHaveValue('Groceries!')
 })
 
-it('replaces the receipt', async () => {
-  mockGet(url, { ...groceries, receiptUrl: 'http://files.test/old' })
+it('adds photos to the ones it has', async () => {
+  mockGet(url, { ...groceries, photos: [photoBy(kofi, 'one')] })
   mockPut(url, groceries)
-  const sent = mockPost(`${url}/receipt`, groceries)
+  const sent = mockPost(`${url}/photos`, groceries)
   await openApp(`${page}/edit`)
   await title()
-  const field = screen.getByLabelText(/^Receipt/)
-  expect(field).toHaveAccessibleDescription(/replaces the one there is/)
-  await userEvent.upload(
-    field,
-    new File(['x'], 'new.png', { type: 'image/png' }),
-  )
+  const field = screen.getByLabelText(/^Photos/)
+  expect(field).toHaveAccessibleDescription(/It has 1 already/)
+  const photo = (name: string) => new File(['x'], name, { type: 'image/png' })
+  await userEvent.upload(field, ['1', '2', '3', '4', '5'].map(photo))
+  expect(field).toHaveAccessibleDescription(/You can add 4 more at most/)
+  await userEvent.upload(field, photo('new.png'))
   await save()
   await waitFor(() => expect(sent).toHaveLength(1))
 })
