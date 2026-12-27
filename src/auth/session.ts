@@ -1,6 +1,7 @@
 import { UserManager, WebStorageStateStore, type User } from 'oidc-client-ts'
 
 import { env } from '@/config/env'
+import { skipSessionCheck } from './sessionCheck'
 
 // Authorization code flow with PKCE, which oidc-client-ts always uses.
 export const userManager = new UserManager({
@@ -35,6 +36,7 @@ export async function getSession(): Promise<User | null> {
 
 /** Forgets the tokens, which takes the person to the sign-in screen. */
 export async function endSession(): Promise<void> {
+  skipSessionCheck()
   await userManager.removeUser()
 }
 

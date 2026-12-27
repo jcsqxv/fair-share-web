@@ -120,6 +120,16 @@
   --color-input: var(--input);
 }
 
+/* For words that would only flicker when things are quick. */
+@utility animate-appear-late {
+  animation: appear-late 200ms 800ms backwards;
+}
+@keyframes appear-late {
+  from {
+    opacity: 0;
+  }
+}
+
 /* A block of one colour. Its text and focus outlines change to match, so use
    these rather than `bg-you` and the like. */
 @utility block-you {

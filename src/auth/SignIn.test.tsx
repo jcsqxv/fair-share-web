@@ -1,29 +1,44 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ErrorResponse } from 'oidc-client-ts'
 import { AuthProvider } from 'react-oidc-context'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { createBrowserRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { queryClient } from '@/app/queryClient'
 import { routes } from '@/app/routes'
-import { userManager } from './session'
+import { mockGet } from '@/test/mockApi'
+import { account } from '@/test/data'
+import { testUser } from '@/test/user'
+import { endSession, returnPath, userManager } from './session'
+import { rememberDestination } from './destination'
+import { rememberSessionCheck, skipSessionCheck } from './sessionCheck'
 
 afterEach(() => {
   vi.restoreAllMocks()
   window.history.replaceState(null, '', '/')
 })
 
+/** Opens the app in a tab that already knows nobody is signed in. */
 function open(path: string) {
+  skipSessionCheck()
+  return openNewTab(path)
+}
+
+function openNewTab(path: string) {
   // The sign-in library reads the browser's address, not the router's.
   window.history.replaceState(null, '', path)
+  const router = createBrowserRouter(routes)
   const { unmount } = render(
-    <AuthProvider userManager={userManager}>
+    <AuthProvider
+      userManager={userManager}
+      onSigninCallback={(user) =>
+        void router.navigate(returnPath(user?.state), { replace: true })
+      }
+    >
       <QueryClientProvider client={queryClient}>
-        <RouterProvider
-          router={createMemoryRouter(routes, { initialEntries: [path] })}
-        />
+        <RouterProvider router={router} />
       </QueryClientProvider>
     </AuthProvider>,
   )
@@ -75,6 +90,8 @@ it.each([
   ],
 ])('explains a sign-in that was %s', async (_, error, text) => {
   vi.spyOn(userManager, 'signinCallback').mockRejectedValue(error)
+  // Asking Keycloak didn't help.
+  rememberSessionCheck(true)
   open('/auth/callback?code=c&state=x')
   const alert = await screen.findByRole('alert')
   expect(alert).toHaveTextContent(text)
@@ -118,4 +135,103 @@ it('opens the registration form, and comes back to the invite', async () => {
     state: { returnTo: '/join/abc' },
     prompt: 'create',
   })
+})
+
+const noSession = new ErrorResponse({ error: 'login_required' })
+const never = () => new Promise<never>(() => undefined)
+const heading = { name: 'Share costs. End up square.' }
+
+it('asks Keycloak once, without a form, whether the person is signed in', async () => {
+  const signIn = vi
+    .spyOn(userManager, 'signinRedirect')
+    .mockImplementation(never)
+  const leave = openNewTab('/groups/1')
+  await waitFor(() =>
+    expect(signIn).toHaveBeenCalledExactlyOnceWith({
+      state: { returnTo: '/groups/1' },
+      prompt: 'none',
+      redirectMethod: 'replace',
+    }),
+  )
+  expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('Opening FairShare…')
+  leave()
+
+  vi.spyOn(userManager, 'signinCallback').mockRejectedValue(noSession)
+  openNewTab('/auth/callback?error=login_required&state=x')
+  expect(await screen.findByRole('heading', heading)).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(signIn).toHaveBeenCalledTimes(1)
+})
+
+it.each([
+  [
+    'another tab finished it',
+    new ErrorResponse({ error: 'temporarily_unavailable' }),
+  ],
+  ['another tab used it', new Error('No matching state found in storage')],
+])('asks again after a sign-in failed because %s', async (_, error) => {
+  const signIn = vi
+    .spyOn(userManager, 'signinRedirect')
+    .mockImplementation(never)
+  vi.spyOn(userManager, 'signinCallback').mockRejectedValue(error)
+  rememberDestination('/join/abc')
+  const leave = open('/auth/callback?error=e&state=x')
+  await waitFor(() =>
+    expect(signIn).toHaveBeenCalledExactlyOnceWith({
+      state: { returnTo: '/join/abc' },
+      prompt: 'none',
+      redirectMethod: 'replace',
+    }),
+  )
+  leave()
+
+  // Failing the same way again must not go round in circles.
+  open('/auth/callback?error=e&state=x')
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'That sign-in has expired or was already used.',
+  )
+  expect(signIn).toHaveBeenCalledTimes(1)
+})
+
+it('does not ask Keycloak after the API refused the token', async () => {
+  const signIn = vi
+    .spyOn(userManager, 'signinRedirect')
+    .mockImplementation(never)
+  await userManager.storeUser(testUser('token'))
+  mockGet('/api/v1/account', account)
+  openNewTab('/account')
+  await screen.findByRole('heading', { name: 'Account' })
+  await act(endSession)
+  expect(await screen.findByRole('heading', heading)).toBeInTheDocument()
+  expect(signIn).not.toHaveBeenCalled()
+})
+
+it('stays on the screen, busy, until Keycloak’s form opens', async () => {
+  const signIn = vi
+    .spyOn(userManager, 'signinRedirect')
+    .mockImplementation(never)
+  open('/')
+  await click('Create account')
+  expect(screen.getByRole('heading', heading)).toBeInTheDocument()
+  const button = screen.getByRole('button', { name: 'Opening…' })
+  await userEvent.click(button)
+  await click('Sign in')
+  expect(signIn).toHaveBeenCalledTimes(1)
+})
+
+it('ends where the person was going, and never at Home first', async () => {
+  const user = Object.assign(testUser('token'), {
+    state: { returnTo: '/account' },
+  })
+  vi.spyOn(userManager, 'signinCallback').mockImplementation(async () => {
+    await userManager.storeUser(user)
+    await userManager.events.load(user)
+    return user
+  })
+  mockGet('/api/v1/account', account)
+  open('/auth/callback?code=c&state=x')
+  expect(
+    await screen.findByRole('heading', { name: 'Account' }),
+  ).toBeInTheDocument()
 })
