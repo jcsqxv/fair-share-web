@@ -1,6 +1,9 @@
 import { Link, type RouteObject } from 'react-router'
 
 import { RequireAuth } from '@/auth/RequireAuth'
+import { AddExpensePage } from '@/expenses/AddExpensePage'
+import { EditExpensePage } from '@/expenses/EditExpensePage'
+import { ExpensePage } from '@/expenses/ExpensePage'
 import { GroupHomePage } from '@/groups/GroupHomePage'
 import { GroupLayout } from '@/groups/GroupLayout'
 import { GroupsPage } from '@/groups/GroupsPage'
@@ -67,10 +70,11 @@ export const routes: RouteObject[] = [
                 handle: { title: 'Expenses', up: '/', tab: group },
               },
               tab(`${group}/balances`, 'Balances'),
-              page(`${group}/expenses/:expenseId`, 'Expense', {
-                up: group,
-                tab: group,
-              }),
+              {
+                path: `${group}/expenses/:expenseId`,
+                element: <ExpensePage />,
+                handle: { title: 'Expense', up: group, tab: group },
+              },
               page(`${group}/settlements/:settlementId`, 'Settlement', {
                 up: `${group}/settlements`,
                 tab: `${group}/settlements`,
@@ -97,14 +101,20 @@ export const routes: RouteObject[] = [
               tab(`${group}/members`, 'Members'),
               tab(`${group}/activity`, 'Activity'),
               tab(`${group}/settings`, 'Settings'),
-              page(`${group}/expenses/new`, 'Add an expense', {
-                up: group,
-                task: true,
-              }),
-              page(`${group}/expenses/:expenseId/edit`, 'Edit expense', {
-                up: `${group}/expenses/:expenseId`,
-                task: true,
-              }),
+              {
+                path: `${group}/expenses/new`,
+                element: <AddExpensePage />,
+                handle: { title: 'Add an expense', up: group, task: true },
+              },
+              {
+                path: `${group}/expenses/:expenseId/edit`,
+                element: <EditExpensePage />,
+                handle: {
+                  title: 'Edit expense',
+                  up: `${group}/expenses/:expenseId`,
+                  task: true,
+                },
+              },
               page(`${group}/settle`, 'Settle up', {
                 up: `${group}/balances`,
                 task: true,

@@ -14,6 +14,9 @@ type BlockAmountProps = {
 }
 
 const sizes = {
+  /** Fits a bar at the bottom of a phone, and a panel beside a form. */
+  small:
+    'text-[min(1.5rem,calc(100cqi/var(--width)))] md:text-[min(5.75rem,calc(100cqi/var(--width)))]',
   medium:
     'text-[min(4.25rem,calc(100cqi/var(--width)))] md:text-[min(6.5rem,calc(100cqi/var(--width)))]',
   large:

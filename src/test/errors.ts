@@ -58,6 +58,26 @@ export const errors = {
     message: 'Exchange rates are temporarily unavailable.',
     details: [],
   },
+  archived: {
+    status: 400,
+    code: 'ARCHIVED_GROUP',
+    message:
+      'Group with ID 11111111-1111-4111-8111-111111111111 is archived and cannot be modified',
+    details: [],
+  },
+  expenseGone: {
+    status: 404,
+    code: 'EXPENSE_NOT_FOUND',
+    message: 'Expense with ID 88888888-8888-4888-8888-888888888888 not found',
+    details: [],
+  },
+  formerMember: {
+    status: 400,
+    code: 'BUSINESS_RULE_VIOLATION',
+    message:
+      "This expense can't be edited because it would change the balance of Yaw Darko, who is no longer in the group.",
+    details: [],
+  },
   exceedsBalance: {
     status: 400,
     code: 'SETTLEMENT_EXCEEDS_BALANCE',
