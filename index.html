@@ -5,6 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FairShare</title>
+    <script>
+      // Before anything shows, or a dark app would flash white. The app's own
+      // part is src/app/appearance.ts.
+      try {
+        const appearance = localStorage.getItem('appearance')
+        if (appearance === 'light' || appearance === 'dark')
+          document.documentElement.style.colorScheme = appearance
+      } catch {
+        // Not allowed to look, so it follows the device.
+      }
+    </script>
     <style>
       /* Only for #opening, which shows until the app has arrived. It looks like
          src/auth/Opening.tsx, whose styles come with the app. */
