@@ -120,13 +120,29 @@
   --color-input: var(--input);
 }
 
-/* For words that would only flicker when things are quick. */
+/* For words that only a slow connection should get to see. */
 @utility animate-appear-late {
-  animation: appear-late 200ms 800ms backwards;
+  animation: appear-late 200ms 5s backwards;
 }
 @keyframes appear-late {
   from {
     opacity: 0;
+  }
+}
+
+/* Blocks standing in for content. Late enough not to flicker when it's quick. */
+@utility animate-waiting {
+  animation: appear-late 200ms 150ms backwards;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation:
+      appear-late 200ms 150ms backwards,
+      waiting 1.6s 1s ease-in-out infinite;
+  }
+}
+@keyframes waiting {
+  50% {
+    opacity: 0.45;
   }
 }
 

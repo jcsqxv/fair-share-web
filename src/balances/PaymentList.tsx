@@ -29,7 +29,7 @@ export function PaymentList({ groupId }: { groupId: string }) {
       {list.isPending && (
         <div role="status">
           <span className="sr-only">Loading the payments…</span>
-          <div aria-hidden="true" className="grid gap-1">
+          <div aria-hidden="true" className="grid animate-waiting gap-1">
             <div className="h-16 bg-muted" />
             <div className="h-16 bg-muted" />
           </div>

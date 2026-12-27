@@ -29,7 +29,7 @@ export function SignIn({ returnTo, opening, onOpen }: SignInProps) {
       <LogoBar />
       <main className="grid flex-1 max-md:grid-rows-[1fr_auto] md:grid-cols-[minmax(0,6fr)_5fr]">
         <Tiles />
-        <div className="max-w-160 self-end px-5 pt-7.5 pb-9 md:py-10 md:px-[clamp(1.25rem,6vw,5.625rem)]">
+        <div className="max-w-160 self-center px-5 pt-7.5 pb-9 md:py-10 md:px-[clamp(1.25rem,6vw,5.625rem)]">
           <h1 className="text-[clamp(2.75rem,6.4vw,5rem)] leading-[1.1]">
             {invited ? (
               'You’ve been invited to a group'
