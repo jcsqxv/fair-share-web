@@ -78,6 +78,13 @@ export const errors = {
       "This expense can't be edited because it would change the balance of Yaw Darko, who is no longer in the group.",
     details: [],
   },
+  formerMemberBalance: {
+    status: 400,
+    code: 'FORMER_MEMBER_BALANCE',
+    message:
+      "This expense can't be restored because it would change the balance of Yaw Darko, who is no longer in the group.",
+    details: [],
+  },
   exceedsBalance: {
     status: 400,
     code: 'SETTLEMENT_EXCEEDS_BALANCE',

@@ -1,6 +1,6 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { userManager } from '@/auth/session'
 import {
@@ -12,14 +12,24 @@ import {
   kofi,
   yaw,
 } from '@/test/data'
-import { mockGet } from '@/test/mockApi'
+import { errors } from '@/test/errors'
+import { mockGet, mockPost } from '@/test/mockApi'
 import { mockGroup } from '@/test/mockGroup'
 import { openApp } from '@/test/openApp'
 
 const url = '/api/v1/groups/{groupId}/expenses/{expenseId}'
 const page = `/groups/${group.id}/expenses/groceries`
 
-beforeEach(() => mockGroup())
+beforeEach(() => {
+  vi.useFakeTimers({
+    now: new Date('2026-12-26T12:00:00Z'),
+    toFake: ['Date'],
+  })
+  mockGroup()
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 const open = async (expense: typeof groceries, inGroup = group) => {
   mockGet(url, expense)
@@ -45,26 +55,32 @@ const rows = (name: string) =>
       ),
     )
 
+/** The people of What it changes, each with why and how much. */
+const changes = () =>
+  section('What it changes')
+    .getAllByRole('listitem')
+    .map((row) => row.textContent)
+const total = () => screen.getByRole('region', { name: 'Total' })
+
 const many = Array.from({ length: 23 }, (_, index) => ({
   ...kofi,
   userId: `person-${index}`,
   displayName: `Friend ${String.fromCharCode(65 + index)}`,
 }))
 
-it('says what it was, and who gets back or owes what', async () => {
+it('says what it cost, who paid, and what it changes for each person', async () => {
   await open({ ...groceries, notes: 'Weekly shop.\nWith soap.' })
-  expect(
-    screen.getByText('Food, 26 Dec 2026. Added by you.'),
-  ).toBeInTheDocument()
-  expect(rows('GHS 300.00, split equally')).toEqual([
-    'You get back: GHS 200.00',
-    'Kofi owes: GHS 100.00',
-    'Esi owes: GHS 100.00',
+  expect(screen.getByText('Food, today. Added by you.')).toBeVisible()
+  expect(total()).toHaveTextContent(/GHS\s300\.00/)
+  expect(total()).toHaveTextContent('You paid, split equally')
+  expect(total()).toHaveTextContent('Your share 100.00')
+  expect(total()).toHaveClass('block-you')
+  expect(changes()).toEqual([
+    'You get back You paid 300.00, and 100.00 was your own part 200.00',
+    'Kofi owes Kofi paid nothing towards this 100.00',
+    'Esi owes Esi paid nothing towards this 100.00',
   ])
-  expect(section('Paid by').getByRole('listitem')).toHaveTextContent(
-    /You.*300\.00/,
-  )
-  expect(section('Notes').getByText(/With soap/)).toHaveClass(
+  expect(section('Note').getByText(/With soap/)).toHaveClass(
     'whitespace-pre-line',
   )
   expect(screen.queryByRole('region', { name: /^Paid in/ })).toBeNull()
@@ -82,27 +98,31 @@ it('names the expense in the top bar, and above its form', async () => {
   expect(screen.getByRole('banner')).toHaveTextContent('Edit Groceries')
 })
 
-it('says that nobody owes anybody when each paid their own', async () => {
+it('says what each paid when the person paid a part', async () => {
   await open(
-    expenseDetail('Groceries', {
-      amount: 200,
-      splitType: 'EXACT',
+    expenseDetail('Internet', {
+      amount: 9000,
+      expenseDate: '2026-12-25',
       paid: [
-        [ama, 100],
-        [kofi, 100],
+        [ama, 6000],
+        [kofi, 3000],
       ],
       shares: [
-        [ama, 100],
-        [kofi, 100],
+        [ama, 3000],
+        [kofi, 3000],
+        [esi, 3000],
       ],
     }),
   )
-  expect(
-    section('GHS 2.00, exact amounts').getByText(/Nobody owes anybody/),
-  ).toBeVisible()
-  expect(
-    section('2 people paid GHS 2.00').getAllByRole('listitem'),
-  ).toHaveLength(2)
+  expect(screen.getByText('Yesterday. Added by you.')).toBeVisible()
+  expect(total()).toHaveTextContent(
+    'You paid 60.00, Kofi paid 30.00. Split equally',
+  )
+  expect(changes()).toEqual([
+    'You get back You paid 60.00, and 30.00 was your own part 30.00',
+    'Kofi is even Kofi paid exactly their own part 0.00',
+    'Esi owes Esi paid nothing towards this 30.00',
+  ])
 })
 
 it('shows a converted expense in both currencies, with the rate', async () => {
@@ -120,16 +140,31 @@ it('shows a converted expense in both currencies, with the rate', async () => {
       ],
     }),
   )
-  expect(screen.getByText('26 Dec 2026. Added by Kofi Mensah.')).toBeVisible()
-  expect(rows('GHS 90.00, split equally')).toEqual([
-    'You owe: GHS 45.00',
-    'Kofi gets back: GHS 45.00',
-  ])
+  expect(screen.getByText('Today. Added by Kofi.')).toBeVisible()
+  expect(total()).toHaveClass('block-other')
+  expect(total()).toHaveTextContent(
+    'Kofi paid, split equally between you and Kofi',
+  )
   expect(rows('Paid in USD')).toEqual([
     'Amount: USD 8.00',
     'Rate on 25 Dec 2026: 1 USD = 11.25 GHS',
     'In this group: GHS 90.00',
   ])
+})
+
+it('gives the share in the person’s own currency too', async () => {
+  const [first, ...others] = groceries.splits
+  const splits = [first!, ...others].map((split) => ({
+    ...split,
+    targetAmount: 1640,
+    targetCurrency: 'GHS',
+  }))
+  await open(
+    { ...groceries, groupCurrency: 'USD', splits },
+    { ...group, currency: 'USD' },
+  )
+  expect(total()).toHaveTextContent(/USD\s100\.00/)
+  expect(total()).toHaveTextContent(/GHS\s16\.40, in your currency/)
 })
 
 it('keeps a tiny rate readable', async () => {
@@ -143,65 +178,39 @@ it('keeps a tiny rate readable', async () => {
   )
 })
 
-it('sums up the shares of many people, and finds one of them', async () => {
+it('starts with eight people, the person first', async () => {
   await open(
     expenseDetail('Kakum trip', {
       amount: 90000,
       splitType: 'EXACT',
-      paid: [[ama, 90000]],
-      shares: [
-        [ama, 4500],
-        ...many.map((person, index) => [person, 1000 + index] as const),
-      ],
-    }),
-    { ...group, activeMembers: [ama, ...many] },
-  )
-  const people = section('24 people, exact amounts')
-  const names = () =>
-    people.getAllByRole('listitem').map((item) => item.textContent)
-  expect(screen.getByText('Your share')).toBeVisible()
-  expect(screen.getByText('23 others')).toBeVisible()
-  expect(names()).toHaveLength(8)
-  // The person themselves, then the largest shares.
-  expect(names().slice(0, 2)).toEqual(['You45.00', 'Friend W10.22'])
-
-  await userEvent.type(people.getByLabelText('Find someone'), ' friend a')
-  expect(names()).toEqual(['Friend A10.00'])
-  await userEvent.type(people.getByLabelText('Find someone'), 'zz')
-  expect(people.getByRole('status')).toHaveTextContent('Nobody by that name')
-
-  await userEvent.clear(people.getByLabelText('Find someone'))
-  await userEvent.click(people.getByRole('button', { name: 'Show all 24' }))
-  expect(names()).toHaveLength(24)
-})
-
-it('gives an equal share once for everyone', async () => {
-  await open(
-    expenseDetail('Drinks', {
-      amount: 9000,
-      paid: [[kofi, 9000]],
-      shares: many.slice(0, 9).map((person) => [person, 1000] as const),
+      paid: [[kofi, 90000]],
+      shares: [[ama, 4500], ...many.map((person) => [person, 1000] as const)],
     }),
     { ...group, activeMembers: [ama, kofi, ...many] },
   )
-  const people = section('9 people, GHS 10.00 each')
-  expect(people.getAllByRole('listitem')).toHaveLength(9)
-  expect(people.queryByLabelText('Find someone')).toBeNull()
-  // The person isn't part of it.
-  expect(screen.getByText('9 people')).toBeVisible()
-  expect(screen.queryByText('Your share')).toBeNull()
+  expect(total()).toHaveTextContent('Kofi paid, split by exact amounts')
+  expect(changes()).toHaveLength(8)
+  expect(changes().slice(0, 2)).toEqual([
+    'You owe You paid nothing towards this 45.00',
+    'Kofi gets back Kofi paid 900.00, all for others 900.00',
+  ])
+  expect(section('What it changes').getByText('8 of 25')).toBeVisible()
+  await userEvent.click(screen.getByRole('button', { name: 'Show more' }))
+  expect(changes()).toHaveLength(16)
 })
 
-it('marks people who left', async () => {
+it('marks people who left, and says when it isn’t split with the person', async () => {
   await open(
     expenseDetail('Taxi', {
       amount: 200,
       paid: [[yaw, 200]],
-      shares: [[ama, 200]],
+      shares: [[kofi, 200]],
     }),
   )
-  expect(section('Paid by').getByRole('listitem')).toHaveTextContent(
-    'Yaw Darko (left)',
+  expect(total()).toHaveTextContent('Yaw paid, all for Kofi')
+  expect(total()).toHaveTextContent('Not split with you')
+  expect(changes()[0]).toBe(
+    'Yaw (left) gets back Yaw paid 2.00, all for others 2.00',
   )
 })
 
@@ -223,36 +232,85 @@ it('says who can change it to someone who can’t', async () => {
     },
     { ...group, activeMembers: [{ ...ama, role: 'MEMBER' }, kofi, esi] },
   )
-  expect(section('Change it').getByText(/^Only/)).toHaveTextContent(
-    'Only Kofi Mensah, who added it, or an admin can change this.',
-  )
+  expect(
+    screen.getByText(/Only Kofi or an admin can change it\.$/),
+  ).toBeVisible()
+  expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
 })
 
 it('says that nothing changes in an archived group', async () => {
   await open(groceries, { ...group, status: 'ARCHIVED' })
-  expect(section('Change it').getByText(/archived/)).toBeVisible()
+  expect(screen.getByText(/This group is archived/)).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
 })
 
-it('explains a deleted expense, and offers nothing to do', async () => {
-  await open({
-    ...expenseDetail('Taxi home', {
-      amount: 4500,
-      paid: [[kofi, 4500]],
-      shares: [
-        [esi, 2250],
-        [kofi, 2250],
-      ],
-    }),
-    deleted: true,
-  })
-  expect(section('Deleted').getByText(/doesn’t count/)).toBeVisible()
-  expect(rows('What it was')).toEqual([
-    'Amount: GHS 45.00',
-    'Paid by: Kofi Mensah',
-    'Split equally between: Kofi and Esi',
+const deleted = {
+  ...groceries,
+  deleted: true,
+  deletedAt: '2026-12-24T09:00:00Z',
+  deletedBy: { id: kofi.userId, displayName: kofi.displayName },
+}
+const restoreUrl = `${url}/restore` as const
+const putBack = () => screen.getByRole('button', { name: 'Put back' })
+
+it('says who deleted it, and that it doesn’t count', async () => {
+  await open(deleted)
+  expect(total()).toHaveTextContent(
+    'Deleted by Kofi on 24 December, so it doesn’t count',
+  )
+  expect(total()).not.toHaveTextContent('Your share')
+  expect(changes()).toEqual([
+    'You It doesn’t count 0.00',
+    'Kofi It doesn’t count 0.00',
+    'Esi It doesn’t count 0.00',
   ])
-  expect(screen.queryByRole('region', { name: 'Change it' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull()
+})
+
+it('doesn’t know who deleted an old one', async () => {
+  await open({ ...deleted, deletedBy: null, deletedAt: null })
+  expect(total()).toHaveTextContent('Deleted, so it doesn’t count')
+})
+
+it('puts a deleted one back', async () => {
+  await open(deleted)
+  const sent = mockPost(restoreUrl, groceries)
+  mockGet(url, groceries)
+  await userEvent.click(putBack())
+  await waitFor(() =>
+    expect(total()).toHaveTextContent('You paid, split equally'),
+  )
+  expect(sent).toHaveLength(1)
+  await waitFor(() =>
+    expect(screen.getByRole('link', { name: 'Edit' })).toHaveFocus(),
+  )
+})
+
+it.each([
+  [
+    'someone in it left',
+    errors.formerMemberBalance,
+    errors.formerMemberBalance.message,
+  ],
+  ['no answer came', 'no connection' as const, 'Try again to be sure'],
+])('says why it isn’t back when %s', async (_, answer, text) => {
+  await open(deleted)
+  mockPost(restoreUrl, answer)
+  await userEvent.click(putBack())
+  expect(await screen.findByRole('alert')).toHaveTextContent(text)
+  expect(putBack()).toBeEnabled()
+})
+
+it('lets only its creator or an admin put it back', async () => {
+  await open(
+    { ...deleted, createdBy: deleted.deletedBy },
+    { ...group, activeMembers: [{ ...ama, role: 'MEMBER' }, kofi, esi] },
+  )
+  expect(
+    screen.getByText(/Only Kofi or an admin can put it back/),
+  ).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Put back' })).toBeNull()
 })
 
 it('is where someone lands who signs in from an email', async () => {
