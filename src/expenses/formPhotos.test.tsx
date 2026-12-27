@@ -23,11 +23,12 @@ const named = (name: string) => photo(name)
 
 const fill = async () => {
   const router = await openApp(`/groups/${group.id}/expenses/new`)
-  await user.type(await screen.findByLabelText('What was it for?'), 'Groceries')
-  await user.type(screen.getByLabelText('Amount'), '300')
+  await user.type(await screen.findByLabelText('What for?'), 'Groceries')
+  await user.type(screen.getByLabelText('How much?'), '300')
+  await user.click(screen.getByRole('button', { name: /^Photos/ }))
   return router
 }
-const field = () => screen.getByLabelText(/^Photos/)
+const field = () => screen.getByLabelText('Add photos')
 const save = () =>
   user.click(screen.getByRole('button', { name: 'Save expense' }))
 
@@ -108,7 +109,7 @@ it.each([
   await fill()
   await user.upload(field(), photo())
   await user.upload(field(), wrong)
-  expect(field()).toHaveAccessibleDescription(/Use a JPEG, PNG or WebP/)
+  expect(screen.getByRole('alert')).toHaveTextContent('Use a JPEG, PNG or WebP')
   expect(screen.getByText('receipt.jpg')).toBeVisible()
   await save()
   await waitFor(() => expect(sent).toHaveLength(1))

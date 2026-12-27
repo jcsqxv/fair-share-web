@@ -66,7 +66,7 @@ export function AddExpensePage() {
   const people = peopleFor(activeMembers, you)
   return (
     <>
-      <PageTitle>Add an expense</PageTitle>
+      <h1 className="sr-only">Add an expense</h1>
       <ExpenseForm
         groupId={id}
         groupCurrency={currency}

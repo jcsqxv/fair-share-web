@@ -3,6 +3,8 @@ import { cn } from 'cn'
 
 type SegmentedProps<T extends string> = {
   legend: string
+  /** For when what is around it says the same. */
+  isLegendHidden?: boolean
   options: readonly { value: T; label: string }[]
   value: T
   onValueChange: (value: T) => void
@@ -12,6 +14,7 @@ type SegmentedProps<T extends string> = {
 /** One choice out of a few, all visible. Radio buttons underneath. */
 export function Segmented<T extends string>({
   legend,
+  isLegendHidden = false,
   options,
   value,
   onValueChange,
@@ -20,7 +23,11 @@ export function Segmented<T extends string>({
   const name = useId()
   return (
     <fieldset data-slot="segmented" className={cn('min-w-0', className)}>
-      <legend className="mb-1.5 text-[0.9375rem]">{legend}</legend>
+      <legend
+        className={isLegendHidden ? 'sr-only' : 'mb-1.5 text-[0.9375rem]'}
+      >
+        {legend}
+      </legend>
       <div className="flex flex-wrap gap-1">
         {options.map((option) => (
           <label

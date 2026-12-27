@@ -8,7 +8,7 @@ type CurrencySelectProps = {
   value: string
   onValueChange: (currency: string) => void
   error?: string | undefined
-  /** For beside an amount field: as tall, and shows only the code. */
+  /** For in a block with an amount: shows only the code, without a label. */
   compact?: boolean
   className?: string
 }
@@ -27,6 +27,7 @@ export function CurrencySelect({
   return (
     <Field
       label={label}
+      isLabelHidden={compact}
       error={error}
       help={
         currencies.isLoadingError && (
@@ -52,7 +53,11 @@ export function CurrencySelect({
             {...control}
             value={value}
             onChange={(event) => onValueChange(event.target.value)}
-            className={compact ? 'h-15 text-transparent' : undefined}
+            className={
+              compact
+                ? 'h-12 w-25 border-2 border-ink bg-transparent text-transparent'
+                : undefined
+            }
           >
             {/* The current choice works before the list arrives, or without it. */}
             {!listed && (
@@ -71,7 +76,7 @@ export function CurrencySelect({
           {compact && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-4 text-lg flex items-center forced-colors:hidden"
+              className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-lg text-ink forced-colors:hidden"
             >
               {value}
             </span>
