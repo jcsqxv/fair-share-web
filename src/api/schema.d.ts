@@ -228,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/groups/{groupId}/expenses/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/groups/{groupId}/expenses/{expenseId}": {
         parameters: {
             query?: never;
@@ -760,8 +776,7 @@ export interface components {
             category?: string | null;
             /** Format: date-time */
             createdAt: string;
-            /** Format: uuid */
-            createdBy: string;
+            createdBy: components["schemas"]["UserSummaryDTO"];
             deleted: boolean;
             exchangeRate: number;
             /** Format: date */
@@ -876,8 +891,7 @@ export interface components {
             category?: string | null;
             /** Format: date-time */
             createdAt: string;
-            /** Format: uuid */
-            createdBy: string;
+            createdBy: components["schemas"]["UserSummaryDTO"];
             deleted: boolean;
             /** Format: date */
             expenseDate: string;
@@ -900,6 +914,8 @@ export interface components {
             originalCurrency: string;
             payers: components["schemas"]["ExpensePayerDTO"][];
             receiptUrl?: string | null;
+            /** Format: uuid */
+            recurringExpenseId?: string | null;
             /** @enum {string} */
             splitType: "EQUAL" | "EXACT";
             title: string;
@@ -909,8 +925,13 @@ export interface components {
              * Format: int64
              * @description Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
              */
+            yourGroupShare: number;
+            /**
+             * Format: int64
+             * @description Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
             yourShare: number;
-            yourShareCurrency: string;
+            yourShareCurrency?: string | null;
         };
         GroupDetailDTO: {
             activeMembers: components["schemas"]["GroupMemberDTO"][];
@@ -2561,6 +2582,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExpenseDetailDTO"];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
             /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
