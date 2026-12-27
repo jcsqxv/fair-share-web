@@ -94,7 +94,7 @@ export function ExpenseList({ groupId }: { groupId: string }) {
         >
           <Expenses
             groupId={groupId}
-            expenses={data.expenses}
+            expenses={data.rows}
             sort={filters.sort}
           />
           {list.isFetchNextPageError && (
@@ -104,7 +104,7 @@ export function ExpenseList({ groupId }: { groupId: string }) {
           )}
           {list.data && !list.isPlaceholderData && (
             <ShowMore
-              shown={list.data.expenses.length}
+              shown={list.data.rows.length}
               total={list.data.total}
               first={PAGE}
               isLoading={list.isFetchingNextPage}

@@ -1,14 +1,9 @@
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 
 import { useAccount } from '@/account/useAccount'
 import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
-import { keepFirstPage } from '@/lists/keepFirstPage'
+import { usePagedList } from '@/lists/usePagedList'
 
 type Settlement = components['schemas']['SettlementDTO']
 
@@ -68,7 +63,6 @@ export function usePaymentList(
   groupId: string,
   { query, status, userId, sort }: PaymentFilters,
 ) {
-  const queryClient = useQueryClient()
   const order = paymentSorts[sort]
   const queryKey = [
     'groups',
@@ -77,17 +71,16 @@ export function usePaymentList(
     'list',
     { query, status, userId, order },
   ]
-  const list = useInfiniteQuery({
+  return usePagedList({
     queryKey,
-    // The signal ends a search that another one overtakes.
-    queryFn: ({ pageParam, signal }) =>
+    load: (page, signal) =>
       unwrap(
         api.GET('/api/v1/groups/{groupId}/settlements', {
           signal,
           params: {
             path: { groupId },
             query: {
-              page: pageParam,
+              page,
               size: 10,
               ...(query && { q: query }),
               ...(status && { status: [status as Settlement['status']] }),
@@ -97,22 +90,7 @@ export function usePaymentList(
           },
         }),
       ),
-    // The list stays while a change of filter loads.
-    placeholderData: keepPreviousData,
-    initialPageParam: 0,
-    getNextPageParam: ({ page }) =>
-      page.number + 1 < page.totalPages ? page.number + 1 : undefined,
-    select: ({ pages }) => ({
-      total: pages.at(-1)?.page.totalElements ?? 0,
-      // One recorded between two pages moves the rest, so one comes twice.
-      payments: [
-        ...new Map(
-          pages.flatMap(({ content }) => content.map((one) => [one.id, one])),
-        ).values(),
-      ],
-    }),
   })
-  return { ...list, showLess: () => keepFirstPage(queryClient, queryKey) }
 }
 
 /** What each member paid, their part and what was paid back. */

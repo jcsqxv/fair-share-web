@@ -71,7 +71,7 @@ export function NotificationsPage() {
   })
   const data = useKept(list.data)
   const isOn = query !== '' || tools.count > 0
-  const all = data?.notifications ?? []
+  const all = data?.rows ?? []
   const listed = all.find((one) => one.id === id)
   const opened = useOpened(id, Boolean(id) && !list.isPending && !listed?.read)
   // Without a choice the newest shows, but it only counts as read once used.
