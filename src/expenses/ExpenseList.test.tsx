@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -32,7 +32,7 @@ afterEach(() => {
 })
 
 const row = async (title: string) =>
-  (await screen.findByRole('link', { name: title })).closest('li')!
+  screen.findByRole('link', { name: new RegExp(`^${title} `) })
 
 it('lists expenses by day, with who paid and each share', async () => {
   mockGet(
@@ -47,12 +47,10 @@ it('lists expenses by day, with who paid and each share', async () => {
   await openApp(home)
 
   const groceries = await row('Groceries')
-  expect(groceries).toHaveTextContent('You paid.300.00You 100.00Others 200.00')
-  expect(
-    within(groceries).getByRole('link', { name: 'Groceries' }),
-  ).toHaveAttribute('href', `${home}/expenses/groceries`)
+  expect(groceries).toHaveTextContent('You paid 300.00 Your share 100.00')
+  expect(groceries).toHaveAttribute('href', `${home}/expenses/groceries`)
   expect(await row('Electricity')).toHaveTextContent(
-    'Kofi Mensah and Esi Boateng paid.120.00You 40.00Others 80.00',
+    'Kofi Mensah and Esi Boateng paid 120.00 Your share 40.00',
   )
   expect(
     screen.getAllByRole('heading', { level: 3 }).map((day) => day.textContent),
@@ -75,7 +73,7 @@ it('says what an expense was in another currency', async () => {
   )
   await openApp(home)
   expect(await row('Streaming')).toHaveTextContent(
-    'Esi Boateng paid. Was USD 15.00.168.00You 56.00Others 112.00',
+    'Esi Boateng paid, was USD 15.00 168.00 Your share 56.00',
   )
 })
 
@@ -92,16 +90,16 @@ it('tells a share of nothing from no share', async () => {
     ]),
   )
   await openApp(home)
-  expect(await row('One pesewa')).toHaveTextContent('You 0.00Others 0.01')
+  expect(await row('One pesewa')).toHaveTextContent('0.01 Your share 0.00')
   expect(await row('Taxi')).toHaveTextContent('Not split with you')
 })
 
-it('leaves out the others when all of it is the person’s', async () => {
-  mockGet(url, pageOf([expense('Haircut', [kofi], { yourGroupShare: 30000 })]))
+it('makes each row one stop for the keyboard', async () => {
+  mockGet(url, pageOf([expense('Groceries', [ama]), expense('Gas', [esi])]))
   await openApp(home)
-  const haircut = await row('Haircut')
-  expect(haircut).toHaveTextContent('You 300.00')
-  expect(haircut).not.toHaveTextContent('Others')
+  ;(await row('Groceries')).focus()
+  await userEvent.tab()
+  expect(await row('Gas')).toHaveFocus()
 })
 
 it('marks what a recurring expense made, and what was deleted', async () => {
@@ -113,10 +111,10 @@ it('marks what a recurring expense made, and what was deleted', async () => {
     ]),
   )
   await openApp(home)
-  expect(await row('Rent')).toHaveTextContent('Esi Boateng paid. Recurring.')
+  expect(await row('Rent')).toHaveTextContent('Esi Boateng paid, recurring')
   const mistake = await row('Mistake')
   expect(mistake).toHaveTextContent('Deleted, doesn’t count')
-  expect(mistake).not.toHaveTextContent('Others')
+  expect(mistake).not.toHaveTextContent('Your share')
 })
 
 it('loads more a page at a time', async () => {
@@ -127,7 +125,7 @@ it('loads more a page at a time', async () => {
   await openApp(home)
   expect(await screen.findByText('20 of 21')).toBeVisible()
   await userEvent.click(screen.getByRole('button', { name: 'Show more' }))
-  expect(await screen.findByRole('link', { name: 'No 20' })).toBeVisible()
+  expect(await screen.findByRole('link', { name: /^No 20 / })).toBeVisible()
   expect(screen.getByText('21 expenses')).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
   // The same day goes on, instead of starting again.
@@ -144,7 +142,7 @@ it('keeps what is listed when the next page fails', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Couldn’t load more expenses',
   )
-  expect(screen.getByRole('link', { name: 'No 0' })).toBeVisible()
+  expect(screen.getByRole('link', { name: /^No 0 / })).toBeVisible()
 })
 
 it('invites the first expense', async () => {
@@ -152,17 +150,32 @@ it('invites the first expense', async () => {
   expect(
     await screen.findByRole('heading', { name: 'Nothing here yet' }),
   ).toBeVisible()
-  expect(screen.getByRole('link', { name: 'Add an expense' })).toHaveAttribute(
+  // Beside the group's name, and here.
+  const add = screen.getAllByRole('link', { name: 'Add expense' })
+  expect(add).toHaveLength(2)
+  expect(add[1]).toHaveAttribute('href', `${home}/expenses/new`)
+  expect(screen.getByRole('link', { name: 'Invite people' })).toHaveAttribute(
     'href',
-    `${home}/expenses/new`,
+    `${home}/people`,
   )
+})
+
+it('leaves inviting people to admins', async () => {
+  mockGet('/api/v1/groups/{groupId}', {
+    ...group,
+    activeMembers: [{ ...ama, role: 'MEMBER' }, kofi],
+  })
+  await openApp(home)
+  await screen.findByRole('heading', { name: 'Nothing here yet' })
+  expect(screen.getAllByRole('link', { name: 'Add expense' })).toHaveLength(2)
+  expect(screen.queryByRole('link', { name: 'Invite people' })).toBeNull()
 })
 
 it('offers nothing to add in an archived group', async () => {
   mockGet('/api/v1/groups/{groupId}', { ...group, status: 'ARCHIVED' })
   await openApp(home)
   await screen.findByRole('heading', { name: 'Nothing here yet' })
-  expect(screen.queryByRole('link', { name: 'Add an expense' })).toBeNull()
+  expect(screen.queryByRole('link', { name: /^(Add|Invite)/ })).toBeNull()
   expect(await screen.findByText(/Archived, read only/)).toBeVisible()
 })
 
@@ -174,7 +187,7 @@ it('offers another try when the expenses cannot be loaded', async () => {
   )
   mockGet(url, pageOf([expense('Groceries', [ama])]))
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-  expect(await screen.findByRole('link', { name: 'Groceries' })).toBeVisible()
+  expect(await screen.findByRole('link', { name: /^Groceries / })).toBeVisible()
 })
 
 it('lists the expenses when the balances cannot be loaded', async () => {
@@ -182,7 +195,7 @@ it('lists the expenses when the balances cannot be loaded', async () => {
   mockGet(url, pageOf([expense('Groceries', [ama])]))
   await openApp(home)
   expect(await screen.findByRole('alert')).toHaveTextContent('the balances')
-  expect(await screen.findByRole('link', { name: 'Groceries' })).toBeVisible()
+  expect(await screen.findByRole('link', { name: /^Groceries / })).toBeVisible()
 })
 
 it('starts again in another group', async () => {
@@ -192,11 +205,11 @@ it('starts again in another group', async () => {
   )
   mockGet(url, pageOf([expense('Groceries', [ama])]))
   const router = await openApp(home)
-  await screen.findByRole('link', { name: 'Groceries' })
+  await screen.findByRole('link', { name: /^Groceries / })
   mockGet(url, () => pageOf([]))
   await router.navigate('/groups/another')
   expect(
     await screen.findByRole('heading', { name: 'Nothing here yet' }),
   ).toBeVisible()
-  expect(screen.queryByRole('link', { name: 'Groceries' })).toBeNull()
+  expect(screen.queryByRole('link', { name: /^Groceries / })).toBeNull()
 })

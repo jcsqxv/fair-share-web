@@ -100,9 +100,9 @@ it('has tabs only on the tabs themselves', async () => {
 it('offers adding an expense, but not in an archived group', async () => {
   answer()
   const router = await openApp(home)
-  expect(
-    await screen.findByRole('link', { name: 'Add expense' }),
-  ).toHaveAttribute('href', `${home}/expenses/new`)
+  // An empty group offers it twice, first beside the name.
+  const [add] = await screen.findAllByRole('link', { name: 'Add expense' })
+  expect(add).toHaveAttribute('href', `${home}/expenses/new`)
   expect(screen.queryByText(/archived/i)).not.toBeInTheDocument()
 
   answer({ id: 'archived', status: 'ARCHIVED' })

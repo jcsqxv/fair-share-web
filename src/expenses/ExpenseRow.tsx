@@ -18,7 +18,7 @@ type ExpenseRowProps = {
   showDate: boolean
 }
 
-/** Amounts are in the group's currency, which the list's heading names. */
+/** Amounts are in the group's currency, which stands under its name. */
 export function ExpenseRow({
   expense,
   you,
@@ -27,84 +27,79 @@ export function ExpenseRow({
 }: ExpenseRowProps) {
   const { groupAmount, groupCurrency, originalAmount, originalCurrency } =
     expense
-  const struck = expense.deleted ? 'line-through' : ''
-  const payers = payersInOrder(expense.payers, you).slice(0, 2)
+  const payer = payersInOrder(expense.payers, you)[0]?.userId
+  const amount = formatAmount(groupAmount, groupCurrency)
+  // Beside one this long, a phone has no room left for the name.
+  const isLong = amount.length > 10
+  const facts = expense.deleted
+    ? ['Deleted, doesn’t count']
+    : [
+        whoPaid(expense.payers, you),
+        originalCurrency !== groupCurrency &&
+          `was ${formatMoney(originalAmount, originalCurrency)}`,
+        expense.recurringExpenseId && 'recurring',
+      ].filter(Boolean)
   return (
-    <li className="flex flex-wrap items-center gap-x-8 gap-y-2.5 border-b py-4 md:gap-y-3 md:py-4.5">
-      <div className="flex min-w-0 flex-[1_1_18.75rem] items-center gap-3.5 max-md:basis-full md:flex-[1_1_21.25rem]">
-        <span className="flex w-11 shrink-0 gap-0.5">
-          {payers.map(({ userId }) => (
-            <Avatar
-              key={userId}
-              shape={shapes.get(userId)}
-              tone={userId === you ? 'you' : 'other'}
-              className={payers.length > 1 ? 'size-[1.3125rem]' : 'size-11'}
-            />
-          ))}
-        </span>
-        <div className="min-w-0 flex-1">
-          <Link
-            to={`/groups/${expense.groupId}/expenses/${expense.id}`}
-            className={`text-[1.1875rem] leading-tight font-medium tracking-tight wrap-anywhere hover:underline md:text-[1.375rem] ${struck}`}
+    <li className="border-t">
+      <Link
+        to={`/groups/${expense.groupId}/expenses/${expense.id}`}
+        className={`flex min-h-19 pressable items-center gap-x-4 gap-y-1.5 py-2.5 ${isLong ? 'max-md:flex-wrap' : ''}`}
+      >
+        <Avatar
+          shape={payer === undefined ? undefined : shapes.get(payer)}
+          tone={expense.deleted ? 'quiet' : payer === you ? 'you' : 'other'}
+          className="size-11"
+        />
+        <span className="min-w-0 flex-1 wrap-anywhere">
+          <span
+            className={`block text-lg leading-[1.3] font-medium ${expense.deleted ? 'line-through' : ''}`}
           >
             {expense.title}
-          </Link>
-          <p className="leading-snug wrap-anywhere text-muted-foreground">
-            {whoPaid(expense.payers, you)}.
-            {originalCurrency !== groupCurrency &&
-              ` Was ${formatMoney(originalAmount, originalCurrency)}.`}
-            {expense.recurringExpenseId && ' Recurring.'}
-            {showDate && ` ${nameDate(expense.expenseDate)}.`}
-          </p>
-        </div>
+          </span>{' '}
+          <span className="block text-muted-foreground">
+            {facts.join(', ')}
+            {showDate && `. ${nameDate(expense.expenseDate)}`}
+          </span>
+        </span>{' '}
         <span
-          className={`text-xl font-medium tracking-tight md:text-2xl ${struck}`}
+          className={`shrink-0 text-right ${isLong ? 'max-md:basis-full max-md:pl-15 max-md:text-left' : ''}`}
         >
-          {formatAmount(groupAmount, groupCurrency)}
+          <span className="block text-xl leading-[1.3] font-medium whitespace-nowrap">
+            {amount}
+          </span>{' '}
+          {!expense.deleted && <Share expense={expense} isLong={isLong} />}
         </span>
-      </div>
-      <div className="flex min-w-0 flex-[2_1_18.75rem] gap-0.75 max-md:basis-full md:flex-[2_1_30rem]">
-        <Shares expense={expense} />
-      </div>
+      </Link>
     </li>
   )
 }
 
-const part =
-  'flex min-w-0 justify-between gap-x-2 px-2.5 py-2 text-[0.9375rem] max-md:flex-col md:px-3.5'
+type ShareProps = { expense: Expense; isLong: boolean }
 
-function Shares({ expense }: { expense: Expense }) {
+/** How much of it is the person's, in words and as a part of the whole. */
+function Share({ expense, isLong }: ShareProps) {
   const { groupAmount, groupCurrency, yourGroupShare } = expense
-  if (expense.deleted) {
-    return (
-      <span className={`${part} flex-1 bg-settled`}>
-        Deleted, doesn’t count
-      </span>
-    )
-  }
   // A share can round to 0, so only this tells whether there is one.
   if (!expense.yourShareCurrency) {
-    return <span className={`${part} flex-1 bg-muted`}>Not split with you</span>
+    return (
+      <span className="block text-muted-foreground">Not split with you</span>
+    )
   }
-  const rest = groupAmount - yourGroupShare
-  // As wide as the share, but never too narrow to read.
-  const grow = (amount: number) => ({
-    flex: `${Math.max(amount / groupAmount, 0.3)} 1 0`,
-  })
   return (
-    <>
-      <span className={`${part} block-you`} style={grow(yourGroupShare)}>
-        You{' '}
-        <b className="font-medium">
-          {formatAmount(yourGroupShare, groupCurrency)}
-        </b>
+    <span className="block text-muted-foreground">
+      Your share {formatAmount(yourGroupShare, groupCurrency)}
+      <span
+        aria-hidden="true"
+        className={`mt-2 ml-auto flex h-2 w-23 gap-0.5 md:w-[clamp(5rem,20vw,12.5rem)] ${isLong ? 'max-md:ml-0' : ''}`}
+      >
+        <span
+          className="bg-you-icon"
+          style={{ width: `${(100 * yourGroupShare) / groupAmount}%` }}
+        />
+        {yourGroupShare < groupAmount && (
+          <span className="flex-1 bg-other-icon" />
+        )}
       </span>
-      {rest > 0 && (
-        <span className={`${part} block-other`} style={grow(rest)}>
-          Others{' '}
-          <b className="font-medium">{formatAmount(rest, groupCurrency)}</b>
-        </span>
-      )}
-    </>
+    </span>
   )
 }

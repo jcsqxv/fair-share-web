@@ -20,7 +20,6 @@ type Expense = components['schemas']['ExpenseSummaryDTO']
 
 /** What a group spent. Give it the group as `key`, so none of it is kept. */
 export function ExpenseList({ groupId }: { groupId: string }) {
-  const { group, canChange } = useGroup(groupId)
   const { filters, change } = useFilters(groupId)
   const list = useExpenses(groupId, filters)
 
@@ -40,16 +39,17 @@ export function ExpenseList({ groupId }: { groupId: string }) {
     toggle.current?.focus()
   }
 
+  // Not while the answer to a filter just cleared is still on screen. With the
+  // filters open, they stay to be changed.
+  const isEmpty = list.data?.total === 0 && !list.isPlaceholderData
+  if (isEmpty && on === 0 && !open) {
+    return <NoExpenses groupId={groupId} />
+  }
   return (
     <section className="px-5 pt-6.5 pb-7.5 md:px-10 md:pt-10 md:pb-15">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3.5">
         <h2 className="text-[1.625rem] leading-tight md:text-[2.125rem]">
-          Expenses{' '}
-          {group.data && (
-            <span className="ml-1 text-[0.6em] font-normal tracking-normal">
-              in {group.data.currency}
-            </span>
-          )}
+          Expenses
         </h2>
         <div className="flex flex-wrap gap-2 max-md:basis-full">
           <Button
@@ -116,25 +116,6 @@ export function ExpenseList({ groupId }: { groupId: string }) {
           Turn some filters off, or change them.
         </EmptyState>
       )}
-      {list.data?.total === 0 && on === 0 && (
-        <EmptyState
-          title="Nothing here yet"
-          className="mt-6"
-          action={
-            canChange && (
-              <Button asChild>
-                <Link to={`/groups/${groupId}/expenses/new`}>
-                  Add an expense
-                </Link>
-              </Button>
-            )
-          }
-        >
-          {canChange
-            ? 'Add the first thing someone paid for.'
-            : 'Nobody added an expense to this group.'}
-        </EmptyState>
-      )}
       {list.data && list.data.total > 0 && (
         <div
           aria-busy={list.isPlaceholderData}
@@ -176,6 +157,36 @@ export function ExpenseList({ groupId }: { groupId: string }) {
   )
 }
 
+function NoExpenses({ groupId }: { groupId: string }) {
+  const { canChange, isAdmin } = useGroup(groupId)
+  return (
+    <section className="px-5 pt-7.5 pb-12 text-[1.0625rem] md:px-10">
+      <h2 className="text-[1.625rem] leading-tight md:text-[1.75rem]">
+        Nothing here yet
+      </h2>
+      <p className="mt-2.5">
+        {!canChange
+          ? 'Nobody added an expense to this group.'
+          : isAdmin
+            ? 'Add the first expense, or invite the people you share with. They can join at any time.'
+            : 'Add the first expense.'}
+      </p>
+      {canChange && (
+        <div className="mt-4.5 flex flex-wrap gap-2">
+          <Button asChild>
+            <Link to={`/groups/${groupId}/expenses/new`}>Add expense</Link>
+          </Button>
+          {isAdmin && (
+            <Button asChild variant="outline">
+              <Link to={`/groups/${groupId}/people`}>Invite people</Link>
+            </Button>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
 function describeCount(
   { expenses, total }: { expenses: readonly Expense[]; total: number },
   filtered: boolean,
@@ -204,10 +215,10 @@ function Expenses({ groupId, expenses, sort }: ExpensesProps) {
   }
   return [...parts].map(([heading, inPart]) => (
     <div key={heading}>
-      <h3 className="mt-6.5 border-b pb-2 text-base font-normal text-muted-foreground tracking-normal md:mt-8.5">
+      <h3 className="mt-5.5 mb-2 text-base font-normal text-muted-foreground tracking-normal">
         {heading}
       </h3>
-      <ul>
+      <ul className="border-b">
         {inPart.map((expense) => (
           <ExpenseRow
             key={expense.id}
