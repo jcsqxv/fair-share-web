@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -11,6 +12,7 @@ import {
 import { api, unwrap } from '@/api/client'
 import { ApiError } from '@/api/errors'
 import type { components } from '@/api/schema'
+import { keepFirstPage } from '@/lists/keepFirstPage'
 
 type Schemas = components['schemas']
 export type Notification = Schemas['NotificationDTO']
@@ -54,16 +56,31 @@ export function useUnreadCount(): number {
   return data?.count ?? 0
 }
 
-/** Newest first, a page at a time. */
-export function useNotifications() {
-  return useInfiniteQuery({
-    queryKey: listKey,
-    queryFn: ({ pageParam }) =>
+type Filters = { query: string; isUnread: boolean; groupId: string }
+
+/** Those that match, newest first, a page at a time. */
+export function useNotifications({ query, isUnread, groupId }: Filters) {
+  const queryClient = useQueryClient()
+  const queryKey = [...listKey, { query, isUnread, groupId }]
+  const list = useInfiniteQuery({
+    queryKey,
+    // The signal ends a search that another one overtakes.
+    queryFn: ({ pageParam, signal }) =>
       unwrap(
         api.GET('/api/v1/notifications', {
-          params: { query: { page: pageParam } },
+          signal,
+          params: {
+            query: {
+              page: pageParam,
+              ...(query && { q: query }),
+              ...(isUnread && { read: false }),
+              ...(groupId && { groupId }),
+            },
+          },
         }),
       ),
+    // The list stays while a change of filter loads.
+    placeholderData: keepPreviousData,
     initialPageParam: 0,
     getNextPageParam: ({ page }) =>
       page.number + 1 < page.totalPages ? page.number + 1 : undefined,
@@ -77,6 +94,7 @@ export function useNotifications() {
       ],
     }),
   })
+  return { ...list, showLess: () => keepFirstPage(queryClient, queryKey) }
 }
 
 /**

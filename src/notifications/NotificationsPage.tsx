@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 
 import { describeFailure } from '@/api/describeFailure'
 import { ApiError } from '@/api/errors'
@@ -16,6 +16,10 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useOutcome } from '@/components/useOutcome'
 import { useGroups } from '@/groups/useGroups'
+import { ListTools } from '@/lists/ListTools'
+import { useChoices } from '@/lists/useChoices'
+import { useKept } from '@/lists/useKept'
+import { describeFound } from '@/lists/words'
 import { KindIcon } from './KindIcon'
 import { targetOf } from './kinds'
 import { NotificationPane } from './NotificationPane'
@@ -28,6 +32,15 @@ import {
   type Notification,
 } from './useNotifications'
 
+const showFilter = {
+  name: 'show',
+  label: 'Show',
+  options: [
+    { value: '', label: 'All' },
+    { value: 'unread', label: 'Unread' },
+  ],
+}
+
 /**
  * The list beside what the chosen one is about. On a phone there is only the
  * list, which leads straight to the page each is about.
@@ -35,8 +48,30 @@ import {
 export function NotificationsPage() {
   const { notificationId: id = '' } = useParams()
   const isWide = useIsWide()
-  const list = useNotifications()
-  const all = list.data?.notifications ?? []
+  const groups = useGroups()
+  const { query, values, tools } = useChoices([
+    showFilter,
+    {
+      name: 'group',
+      label: 'Group',
+      options: [
+        { value: '', label: 'Any group' },
+        ...(groups.data ?? []).map((one) => ({
+          value: one.id,
+          label: one.name,
+        })),
+      ],
+      isLoading: groups.isPending,
+    },
+  ])
+  const list = useNotifications({
+    query,
+    isUnread: values.show === 'unread',
+    groupId: values.group ?? '',
+  })
+  const data = useKept(list.data)
+  const isOn = query !== '' || tools.count > 0
+  const all = data?.notifications ?? []
   const listed = all.find((one) => one.id === id)
   const opened = useOpened(id, Boolean(id) && !list.isPending && !listed?.read)
   // Without a choice the newest shows, but it only counts as read once used.
@@ -87,15 +122,15 @@ export function NotificationsPage() {
           </Notice>
         )}
       </div>
-      {list.isLoadingError ? (
+      {list.error && !data ? (
         <ErrorState
           error={list.error}
           what="your notifications"
           onRetry={() => void list.refetch()}
         />
-      ) : list.isPending ? (
+      ) : !data ? (
         <Loading label="Loading your notifications…" />
-      ) : all.length === 0 ? (
+      ) : all.length === 0 && !isOn && !list.isPlaceholderData ? (
         <Section title="Nothing yet" className="px-5 pb-12 md:px-10 md:pt-3">
           <p className="text-[1.0625rem]">
             When someone adds an expense, pays you or asks to join, it shows up
@@ -108,7 +143,38 @@ export function NotificationsPage() {
             aria-label="Notifications"
             className={`[scrollbar-width:thin] md:sticky md:top-34 md:max-h-[calc(100svh-9.25rem)] md:overflow-y-auto ${id ? 'max-md:hidden' : ''}`}
           >
-            <ul className="border-b">
+            <ListTools
+              label="Search notifications"
+              {...tools}
+              found={
+                list.isPlaceholderData
+                  ? 'Searching…'
+                  : list.data &&
+                    describeFound(
+                      list.data.total,
+                      ['notification', 'notifications'],
+                      query,
+                    )
+              }
+            />
+            {list.isError && !list.data && (
+              <Notice
+                role="alert"
+                tone="problem"
+                className="mb-4 md:px-5"
+                action={
+                  <Button variant="outline" onClick={() => void list.refetch()}>
+                    Try again
+                  </Button>
+                }
+              >
+                That didn’t work, so these are the ones from before.
+              </Notice>
+            )}
+            <ul
+              aria-busy={list.isPlaceholderData}
+              className={`border-b empty:hidden ${list.isPlaceholderData ? 'opacity-60' : ''}`}
+            >
               {all.map((one) => (
                 <NotificationRow
                   key={one.id}
@@ -126,12 +192,16 @@ export function NotificationsPage() {
                 {describeFailure(list.error)}
               </Notice>
             )}
-            <ShowMore
-              shown={all.length}
-              total={list.data?.total ?? 0}
-              isLoading={list.isFetchingNextPage}
-              onMore={() => void list.fetchNextPage()}
-            />
+            {list.data && !list.isPlaceholderData && (
+              <ShowMore
+                shown={all.length}
+                total={list.data.total}
+                first={20}
+                isLoading={list.isFetchingNextPage}
+                onMore={() => void list.fetchNextPage()}
+                onLess={list.showLess}
+              />
+            )}
           </nav>
           <div
             className={`min-w-0 ${id ? 'max-md:pt-7.5' : 'max-md:hidden'}`}
@@ -190,7 +260,11 @@ function NotificationRow({
 }: NotificationRowProps) {
   const { id, title, groupId, read, createdAt } = notification
   const group = useGroups().data?.find((one) => one.id === groupId)
-  const here = `/notifications/${id}`
+  // The list beside it stays filtered.
+  const here = {
+    pathname: `/notifications/${id}`,
+    search: useLocation().search,
+  }
   return (
     <li className="border-t">
       <Link
