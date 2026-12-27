@@ -1,3 +1,4 @@
+import { useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
@@ -6,28 +7,86 @@ import { nameDate } from '@/app/dates'
 import { EmptyState } from '@/components/EmptyState'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
+import { Select } from '@/components/ui/select'
 import { useGroup } from '@/groups/useGroup'
 import { useMembers } from '@/groups/useMembers'
+import { ExpenseFilters } from './ExpenseFilters'
 import { ExpenseRow } from './ExpenseRow'
+import { countFilters, isSort, sorts, type Sort } from './filters'
 import { useExpenses } from './useExpenses'
+import { useFilters } from './useFilters'
 
 type Expense = components['schemas']['ExpenseSummaryDTO']
 
-/** What a group spent, under a heading for each day. */
+/** What a group spent. Give it the group as `key`, so none of it is kept. */
 export function ExpenseList({ groupId }: { groupId: string }) {
   const { group, canChange } = useGroup(groupId)
-  const list = useExpenses(groupId)
+  const { filters, change } = useFilters(groupId)
+  const list = useExpenses(groupId, filters)
+
+  const panel = useId()
+  const [open, setOpen] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const on = countFilters(filters)
+  const clear = () => {
+    change({
+      payer: undefined,
+      from: undefined,
+      to: undefined,
+      deleted: undefined,
+    })
+    // The button that was pressed goes away.
+    toggle.current?.focus()
+  }
 
   return (
     <section className="px-5 pt-6.5 pb-7.5 md:px-10 md:pt-10 md:pb-15">
-      <h2 className="text-[1.625rem] leading-tight md:text-[2.125rem]">
-        Expenses{' '}
-        {group.data && (
-          <span className="ml-1 text-[0.6em] font-semibold tracking-normal">
-            in {group.data.currency}
-          </span>
-        )}
-      </h2>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3.5">
+        <h2 className="text-[1.625rem] leading-tight md:text-[2.125rem]">
+          Expenses{' '}
+          {group.data && (
+            <span className="ml-1 text-[0.6em] font-semibold tracking-normal">
+              in {group.data.currency}
+            </span>
+          )}
+        </h2>
+        <div className="flex flex-wrap gap-2 max-md:basis-full">
+          <Button
+            ref={toggle}
+            variant={open || on > 0 ? 'strong' : 'outline'}
+            aria-expanded={open}
+            aria-controls={open ? panel : undefined}
+            onClick={() => setOpen(!open)}
+          >
+            {on > 0 ? `Filters, ${on} on` : 'Filter'}
+          </Button>
+          <div className="min-w-40 flex-1 md:w-50 md:flex-none">
+            <Select
+              aria-label="Sort expenses"
+              className="h-12 pl-3 text-base"
+              value={filters.sort}
+              onChange={({ target: { value } }) => {
+                if (isSort(value)) change({ sort: value })
+              }}
+            >
+              {Object.entries(sorts).map(([sort, { label }]) => (
+                <option key={sort} value={sort}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </div>
+        </div>
+      </div>
+      {open && (
+        <ExpenseFilters
+          id={panel}
+          groupId={groupId}
+          filters={filters}
+          onChange={change}
+          onClear={clear}
+        />
+      )}
       {list.isPending && <LoadingRows />}
       {list.isLoadingError && (
         <Notice
@@ -43,7 +102,20 @@ export function ExpenseList({ groupId }: { groupId: string }) {
           Couldn’t load the expenses.
         </Notice>
       )}
-      {list.data?.total === 0 && (
+      {list.data?.total === 0 && on > 0 && (
+        <EmptyState
+          title="No expenses match"
+          className="mt-6 min-h-0"
+          action={
+            <Button variant="outline" onClick={clear}>
+              Clear filters
+            </Button>
+          }
+        >
+          Try other dates or another person.
+        </EmptyState>
+      )}
+      {list.data?.total === 0 && on === 0 && (
         <EmptyState
           title="Nothing here yet"
           className="mt-6"
@@ -63,60 +135,85 @@ export function ExpenseList({ groupId }: { groupId: string }) {
         </EmptyState>
       )}
       {list.data && list.data.total > 0 && (
-        <>
-          <Days groupId={groupId} expenses={list.data.expenses} />
-          {list.isFetchNextPageError && (
-            <Notice role="alert" tone="problem" className="mt-5">
-              Couldn’t load more expenses. Try again.
-            </Notice>
-          )}
-          <div className="mt-5 flex items-center gap-4.5">
-            {list.hasNextPage && (
-              <Button
-                variant="outline"
-                disabled={list.isFetchingNextPage}
-                onClick={() => void list.fetchNextPage()}
-              >
-                {list.isFetchingNextPage ? 'Loading…' : 'Show more'}
-              </Button>
-            )}
-            <p role="status" className="font-semibold">
-              {list.hasNextPage
-                ? `${list.data.expenses.length} of ${list.data.total}`
-                : count(list.data.total)}
-            </p>
-          </div>
-        </>
+        <div
+          aria-busy={list.isPlaceholderData}
+          className={list.isPlaceholderData ? 'opacity-60' : undefined}
+        >
+          <Expenses
+            groupId={groupId}
+            expenses={list.data.expenses}
+            sort={filters.sort}
+          />
+        </div>
       )}
+      {list.isFetchNextPageError && (
+        <Notice role="alert" tone="problem" className="mt-5">
+          Couldn’t load more expenses. Try again.
+        </Notice>
+      )}
+      <div className="mt-5 flex items-center gap-4.5">
+        {list.hasNextPage && !list.isPlaceholderData && (
+          <Button
+            variant="outline"
+            disabled={list.isFetchingNextPage}
+            onClick={() => void list.fetchNextPage()}
+          >
+            {list.isFetchingNextPage ? 'Loading…' : 'Show more'}
+          </Button>
+        )}
+        {/* Always here, so a screen reader says what a filter leaves. */}
+        <p
+          role="status"
+          className={`font-semibold ${list.data?.total === 0 ? 'sr-only' : ''}`}
+        >
+          {list.isPlaceholderData
+            ? 'Loading…'
+            : list.data && describeCount(list.data, on > 0)}
+        </p>
+      </div>
     </section>
   )
 }
 
-const count = (total: number) =>
-  `${total} ${total === 1 ? 'expense' : 'expenses'}`
+function describeCount(
+  { expenses, total }: { expenses: readonly Expense[]; total: number },
+  filtered: boolean,
+): string {
+  if (expenses.length < total) return `${expenses.length} of ${total}`
+  const one = total === 1
+  return `${total} ${one ? 'expense' : 'expenses'}${filtered ? (one ? ' matches' : ' match') : ''}`
+}
 
-type DaysProps = { groupId: string; expenses: readonly Expense[] }
+type ExpensesProps = {
+  groupId: string
+  expenses: readonly Expense[]
+  sort: Sort
+}
 
-function Days({ groupId, expenses }: DaysProps) {
+/** Under a heading for each day, or under a single one for another order. */
+function Expenses({ groupId, expenses, sort }: ExpensesProps) {
   const you = useAccount().data?.id
   const { shapes } = useMembers(groupId)
-  const days = new Map<string, Expense[]>()
+  const byDay = sort === 'newest' || sort === 'oldest'
+
+  const parts = new Map<string, Expense[]>()
   for (const expense of expenses) {
-    const ofDay = days.get(expense.expenseDate) ?? []
-    days.set(expense.expenseDate, [...ofDay, expense])
+    const heading = byDay ? nameDate(expense.expenseDate) : sorts[sort].label
+    parts.set(heading, [...(parts.get(heading) ?? []), expense])
   }
-  return [...days].map(([date, ofDay]) => (
-    <div key={date}>
+  return [...parts].map(([heading, inPart]) => (
+    <div key={heading}>
       <h3 className="mt-6.5 border-b-3 border-foreground pb-2.5 text-[1.0625rem] font-bold tracking-normal md:mt-8.5">
-        {nameDate(date)}
+        {heading}
       </h3>
       <ul>
-        {ofDay.map((expense) => (
+        {inPart.map((expense) => (
           <ExpenseRow
             key={expense.id}
             expense={expense}
             you={you}
             shapes={shapes}
+            showDate={!byDay}
           />
         ))}
       </ul>

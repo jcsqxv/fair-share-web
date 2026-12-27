@@ -11,7 +11,7 @@ export function GroupHomePage() {
     <>
       <GroupStanding groupId={id} />
       <ColourKey />
-      <ExpenseList groupId={id} />
+      <ExpenseList key={id} groupId={id} />
     </>
   )
 }

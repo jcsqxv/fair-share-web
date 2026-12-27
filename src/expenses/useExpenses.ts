@@ -1,17 +1,31 @@
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
+import { sorts, type Filters } from './filters'
 
-/** The expenses of a group, newest first, a page at a time. */
-export function useExpenses(groupId: string) {
+/** The expenses of a group that match, a page at a time. */
+export function useExpenses(groupId: string, filters: Filters) {
+  const { payer, from, to, deleted, sort } = filters
   return useInfiniteQuery({
-    queryKey: ['groups', groupId, 'expenses'],
+    queryKey: ['groups', groupId, 'expenses', 'list', filters],
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/groups/{groupId}/expenses', {
-          params: { path: { groupId }, query: { page: pageParam } },
+          params: {
+            path: { groupId },
+            query: {
+              page: pageParam,
+              sort: [sorts[sort].query],
+              payerId: payer,
+              fromDate: from,
+              toDate: to,
+              includeDeleted: deleted,
+            },
+          },
         }),
       ),
+    // The list stays while a change of filter loads.
+    placeholderData: keepPreviousData,
     initialPageParam: 0,
     getNextPageParam: ({ page }) =>
       page.number + 1 < page.totalPages ? page.number + 1 : undefined,

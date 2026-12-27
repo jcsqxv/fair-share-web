@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 
 import type { Shape } from '@/account/shapes'
 import type { components } from '@/api/schema'
+import { nameDate } from '@/app/dates'
 import { Avatar } from '@/components/ui/avatar'
 import { formatAmount, formatMoney } from '@/money/money'
 import { payersInOrder, whoPaid } from './whoPaid'
@@ -13,10 +14,17 @@ type ExpenseRowProps = {
   /** The signed-in person's id. */
   you: string | undefined
   shapes: ReadonlyMap<string, Shape>
+  /** For when no heading above says the date. */
+  showDate: boolean
 }
 
 /** Amounts are in the group's currency, which the list's heading names. */
-export function ExpenseRow({ expense, you, shapes }: ExpenseRowProps) {
+export function ExpenseRow({
+  expense,
+  you,
+  shapes,
+  showDate,
+}: ExpenseRowProps) {
   const { groupAmount, groupCurrency, originalAmount, originalCurrency } =
     expense
   const struck = expense.deleted ? 'line-through' : ''
@@ -46,6 +54,7 @@ export function ExpenseRow({ expense, you, shapes }: ExpenseRowProps) {
             {originalCurrency !== groupCurrency &&
               ` Was ${formatMoney(originalAmount, originalCurrency)}.`}
             {expense.recurringExpenseId && ' Recurring.'}
+            {showDate && ` ${nameDate(expense.expenseDate)}.`}
           </p>
         </div>
         <span
