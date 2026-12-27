@@ -9,6 +9,8 @@ import {
   isSessionCheckDue,
   rememberSessionCheck,
 } from './sessionCheck'
+import { SignedOut } from './SignedOut'
+import { forgetSignedOut, useSignedOut } from './signOut'
 import { SignIn, type Form } from './SignIn'
 
 export function RequireAuth() {
@@ -16,6 +18,7 @@ export function RequireAuth() {
   const { pathname, search, hash } = useLocation()
   const returnTo = getDestination(pathname, search + hash)
   const [opening, setOpening] = useState<Form>()
+  const hasSignedOut = useSignedOut() !== null
   const isDue = !isAuthenticated && !isLoading && isSessionCheckDue(error)
 
   // Without a form, so the person sees nothing of it. Never after the API
@@ -33,22 +36,33 @@ export function RequireAuth() {
   }, [isDue, error, returnTo, signinRedirect])
 
   useEffect(() => {
-    if (isAuthenticated) forgetFailedCheck()
+    if (!isAuthenticated) return
+    forgetFailedCheck()
+    forgetSignedOut()
   }, [isAuthenticated])
 
   if (isAuthenticated) return <Outlet />
   // Pressing a button there counts as loading too, but must not empty the page.
   if (isDue || (isLoading && !opening)) return <Opening />
 
-  const open = (form: Form) => {
+  const open = (form: Form, to = returnTo) => {
     setOpening(form)
     // A new attempt, which may be overtaken by another tab in turn.
     forgetFailedCheck()
-    rememberDestination(returnTo)
+    rememberDestination(to)
     void signinRedirect({
-      state: { returnTo },
+      state: { returnTo: to },
       ...(form === 'create' && { prompt: 'create' }),
     }).finally(() => setOpening(undefined))
+  }
+  // Someone who opens another link here is on their way somewhere.
+  if (hasSignedOut && !error && /^\/(account(\/|$)|$)/.test(pathname)) {
+    return (
+      <SignedOut
+        isOpening={opening !== undefined}
+        onSignIn={() => open('sign-in', '/')}
+      />
+    )
   }
   return <SignIn returnTo={returnTo} opening={opening} onOpen={open} />
 }

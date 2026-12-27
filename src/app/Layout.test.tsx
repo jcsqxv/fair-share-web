@@ -10,7 +10,7 @@ import { openApp } from '@/test/openApp'
 
 it.each([
   ['/', /Notifications/, 'Notifications'],
-  ['/', /Your account/, 'Account'],
+  ['/', /Your account/, 'Your account'],
   ['/account', 'FairShare, home', 'Your groups'],
 ])('on %s, leads from the link %s to its page', async (path, link, title) => {
   mockGet('/api/v1/groups', pageOf(groups))

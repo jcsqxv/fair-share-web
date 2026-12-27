@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { RouteObject } from 'react-router'
 
+import { AccountPage } from '@/account/AccountPage'
+import { sections } from '@/account/sections'
 import { Callback } from '@/auth/Callback'
 import { RequireAuth } from '@/auth/RequireAuth'
 import { BalancesPage } from '@/balances/BalancesPage'
@@ -26,7 +28,7 @@ import { PayPage } from '@/settlements/PayPage'
 import { PayTitle } from '@/settlements/PayTitle'
 import { Layout } from './Layout'
 import { Moved } from './Moved'
-import type { Place } from './place'
+import { accountPlace, type Place } from './place'
 
 const page = (
   path: string,
@@ -73,7 +75,16 @@ export const routes: RouteObject[] = [
             ],
           },
           page('/notifications', 'Notifications', { up: '/' }),
-          page('/account', 'Account', { up: '/' }),
+          {
+            path: '/account',
+            element: <AccountPage />,
+            handle: accountPlace,
+          },
+          ...sections.map(({ id, title }) => ({
+            path: `/account/${id}`,
+            element: <AccountPage section={id} />,
+            handle: { title, up: '/account', isSection: true } satisfies Place,
+          })),
           {
             path: '/groups/new',
             element: <NewGroupPage />,

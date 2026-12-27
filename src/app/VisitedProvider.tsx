@@ -75,13 +75,13 @@ export function VisitedProvider({ children }: { children: ReactNode }) {
 
 function visitOf(
   { key, pathname, search }: Location,
-  { title, task, isTab, groupId }: ReturnType<typeof usePlace>,
+  { title, task, isTab, groupId, spot }: ReturnType<typeof usePlace>,
 ): Visit {
   return {
     key,
     path: pathname,
     to: pathname + search,
-    spot: isTab ? `/groups/${groupId}` : pathname,
+    spot: isTab ? `/groups/${groupId}` : (spot ?? pathname),
     label: title,
     isForm: task ?? false,
     isTab,

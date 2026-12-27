@@ -1,9 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { shapeOf } from '@/account/shapes'
-import { userManager } from '@/auth/session'
 import { account, group, groups, pageOf } from '@/test/data'
 import { errors } from '@/test/errors'
 import { mockGet, mockGetError } from '@/test/mockApi'
@@ -41,7 +40,8 @@ it.each([
   [`${home}/recurring-expenses/1`, 'Home/Flat 4B/Rent', home],
   [`${home}/people`, 'Home/Flat 4B', '/'],
   [`${home}/activity`, 'Home/Flat 4B/Activity', `${home}/settings`],
-  ['/account', 'Home/Account', '/'],
+  ['/account', 'Home/Your account', '/'],
+  ['/account/emails', 'Home/Your account', '/'],
   ['/notifications', 'Home/Notifications', '/'],
 ])('says where %s is, and goes up one from it', async (path, text, up) => {
   await openApp(path)
@@ -88,7 +88,6 @@ it.each([
   const bar = await screen.findByRole('banner')
   await waitFor(() => expect(bar).toHaveTextContent(`${text}Cancel`))
   expect(screen.queryByRole('link', { name: 'Notifications' })).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
 
   // Opened directly, so there is nothing to go back to.
   await userEvent.click(screen.getByRole('link', { name: 'Cancel' }))
@@ -113,12 +112,4 @@ it('shows the person’s usual shape', async () => {
     'd',
     shapeOf(account.id).path,
   )
-})
-
-it('signs out from the header', async () => {
-  const signOut = vi.spyOn(userManager, 'signoutRedirect').mockResolvedValue()
-  await openApp('/')
-  await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
-  expect(signOut).toHaveBeenCalledOnce()
-  signOut.mockRestore()
 })

@@ -201,7 +201,7 @@ it('does not ask Keycloak after the API refused the token', async () => {
   await userManager.storeUser(testUser('token'))
   mockGet('/api/v1/account', account)
   openNewTab('/account')
-  await screen.findByRole('heading', { name: 'Account' })
+  await screen.findByRole('heading', { name: 'Your account' })
   await act(endSession)
   expect(await screen.findByRole('heading', heading)).toBeInTheDocument()
   expect(signIn).not.toHaveBeenCalled()
@@ -232,7 +232,7 @@ it('ends where the person was going, and never at Home first', async () => {
   mockGet('/api/v1/account', account)
   open('/auth/callback?code=c&state=x')
   expect(
-    await screen.findByRole('heading', { name: 'Account' }),
+    await screen.findByRole('heading', { name: 'Your account' }),
   ).toBeInTheDocument()
 })
 
