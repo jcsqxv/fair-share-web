@@ -212,7 +212,7 @@ it('deletes after a confirmation, and goes back to the group', async () => {
   const sent = mockDelete(url, 'deleted')
   const router = await openApp(page)
   await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
-  await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Keep it' }))
   expect(sent).toHaveLength(0)
   await confirmDelete()
   await waitFor(() => expect(router.state.location.pathname).toBe(home))
@@ -243,5 +243,5 @@ it('says why it cannot be deleted', async () => {
 it('marks a deleted expense', async () => {
   mockGet(url, { ...groceries, deleted: true })
   await openApp(page)
-  expect(await screen.findByRole('heading', { name: 'Deleted' })).toBeVisible()
+  expect(await screen.findByText(/^Deleted/)).toBeVisible()
 })

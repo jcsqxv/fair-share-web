@@ -38,12 +38,22 @@ export function useExpense(groupId: string, expenseId = '') {
 
 /** Whether the person may edit and delete it: its creator, or an admin. */
 export function useCanChange(groupId: string, expense: Expense | undefined) {
+  const isTheirs = useIsTheirs(groupId, expense)
+  return isTheirs && expense?.deleted === false
+}
+
+/** Whether they may put it back, which is up to the same people. */
+export function useCanRestore(groupId: string, expense: Expense | undefined) {
+  const isTheirs = useIsTheirs(groupId, expense)
+  return isTheirs && expense?.deleted === true
+}
+
+function useIsTheirs(groupId: string, expense: Expense | undefined) {
   const you = useAccount().data?.id
   const { isAdmin, canChange } = useGroup(groupId)
   return (
     canChange &&
     expense !== undefined &&
-    !expense.deleted &&
     (isAdmin || expense.createdBy.id === you)
   )
 }
@@ -138,5 +148,28 @@ export function useDeleteExpense(
     },
     onSettled: () => reload(queryClient, groupId),
     onSuccess: onDeleted,
+  })
+}
+
+/** Brings a deleted expense back as it was. Doing it twice does no harm. */
+export function useRestoreExpense(
+  groupId: string,
+  expenseId: string,
+  onRestored: () => void,
+) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: () =>
+      unwrap(
+        api.POST('/api/v1/groups/{groupId}/expenses/{expenseId}/restore', {
+          params: { path: { groupId, expenseId } },
+        }),
+      ),
+    onSettled: () => reload(queryClient, groupId),
+    onSuccess: (expense) => {
+      queryClient.setQueryData(detailKey(groupId, expenseId), expense)
+      onRestored()
+    },
   })
 }

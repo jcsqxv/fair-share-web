@@ -32,6 +32,7 @@ const sizes = {
   /** The person's own, above or beside those of others. */
   own: 'text-[min(clamp(4.75rem,10vw,7.75rem),calc(100cqi/var(--width)))]',
   person: 'text-[min(clamp(2.5rem,5.4vw,4.25rem),calc(100cqi/var(--width)))]',
+  total: 'text-[min(clamp(3.5rem,10vw,6.5rem),calc(100cqi/var(--width)))]',
   payment: 'text-[min(clamp(4rem,9vw,6.75rem),calc(100cqi/var(--width)))]',
 }
 

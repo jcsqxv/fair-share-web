@@ -1,0 +1,79 @@
+import { useState } from 'react'
+
+import type { Shape } from '@/account/shapes'
+import type { components } from '@/api/schema'
+import { Section } from '@/components/Section'
+import { ShowMore } from '@/components/ShowMore'
+import { Avatar } from '@/components/ui/avatar'
+import { formatAmount } from '@/money/money'
+import { changesOf, describeChange } from './changes'
+import type { Person } from './draft'
+
+const STEP = 8
+
+type ExpenseChangesProps = {
+  expense: components['schemas']['ExpenseDetailDTO']
+  people: readonly Person[]
+  shapes: ReadonlyMap<string, Shape>
+}
+
+/** What each person gets back or owes because of an expense, and why. */
+export function ExpenseChanges({
+  expense,
+  people,
+  shapes,
+}: ExpenseChangesProps) {
+  const [most, setMost] = useState(STEP)
+  const { deleted, groupCurrency } = expense
+  const changes = changesOf(expense, people)
+  const shown = changes.slice(0, most)
+  return (
+    <Section title="What it changes">
+      <ul className="border-b">
+        {shown.map((change) => {
+          const { userId, short, isYou, left } = change.person
+          const { label, reason } = deleted
+            ? {
+                label: left ? `${short} (left)` : short,
+                reason: 'It doesn’t count',
+              }
+            : describeChange(change, groupCurrency)
+          const amount = formatAmount(
+            deleted ? 0 : Math.abs(change.net),
+            groupCurrency,
+          )
+          // Beside one this long, a phone has no room left for the words.
+          const isLong = amount.length > 10
+          return (
+            <li
+              key={userId}
+              className={`flex min-h-19 items-center gap-x-4 gap-y-1.5 border-t py-2.5 ${isLong ? 'max-md:flex-wrap' : ''}`}
+            >
+              <Avatar
+                shape={shapes.get(userId)}
+                tone={isYou ? 'you' : 'other'}
+                className="size-11"
+              />
+              <span className="min-w-0 flex-1 wrap-anywhere">
+                <span className="block text-lg leading-[1.3] font-medium">
+                  {label}
+                </span>{' '}
+                <span className="block text-muted-foreground">{reason}</span>
+              </span>{' '}
+              <span
+                className={`shrink-0 text-xl font-medium whitespace-nowrap ${isLong ? 'max-md:basis-full max-md:pl-15' : ''}`}
+              >
+                {amount}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      <ShowMore
+        shown={shown.length}
+        total={changes.length}
+        onMore={() => setMost(most + STEP)}
+      />
+    </Section>
+  )
+}

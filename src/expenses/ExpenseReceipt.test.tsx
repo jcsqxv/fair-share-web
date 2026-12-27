@@ -141,7 +141,7 @@ it('shows what happened to an expense that was deleted meanwhile', async () => {
   await user.click(
     await section().findByRole('button', { name: 'Show the latest' }),
   )
-  expect(await screen.findByRole('heading', { name: 'Deleted' })).toBeVisible()
+  expect(await screen.findByText(/^Deleted/)).toBeVisible()
 })
 
 it('gets a new link once for a photo whose link expired', async () => {

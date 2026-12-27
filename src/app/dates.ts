@@ -60,6 +60,18 @@ export function nameDay(instant: string): string {
   return nameDate(toDateText(new Date(instant)))
 }
 
+/** A calendar date inside a sentence: "today", "yesterday" or "1 December". */
+export function dateInText(date: string): string {
+  const name = nameDate(date)
+  return /^\d/.test(name) ? name : name.toLowerCase()
+}
+
+/** The day of a moment, after what happened then: "today" or "on 1 December". */
+export function dayInText(instant: string): string {
+  const name = dateInText(toDateText(new Date(instant)))
+  return /^\d/.test(name) ? `on ${name}` : name
+}
+
 // Not toISOString, which gives the date in UTC.
 const toDateText = (moment: Date) =>
   [moment.getFullYear(), moment.getMonth() + 1, moment.getDate()]

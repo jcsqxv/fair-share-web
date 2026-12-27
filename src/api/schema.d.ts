@@ -189,6 +189,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description The group's activity, for its admins. `q` looks in the name of whoever did it, and in the title of the expense it was about. */
         get: operations["getAuditLogs"];
         put?: never;
         post?: never;
@@ -322,6 +323,23 @@ export interface paths {
         put?: never;
         post: operations["attachReceipt"];
         delete: operations["removeReceipt"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}/expenses/{expenseId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Brings a deleted expense back as it was, with the exchange rate it had. Allowed to whoever may delete it. One that isn't deleted is answered as it is. `400 FORMER_MEMBER_BALANCE` when someone who has left the group would have a balance again; the message has their names. */
+        post: operations["restoreExpense"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -687,6 +705,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description The caller's notifications, newest first. `q` looks in the title and the body. */
         get: operations["getNotifications"];
         put?: never;
         post?: never;
@@ -750,7 +769,7 @@ export interface components {
     schemas: {
         AuditLogDTO: {
             /** @enum {string} */
-            action: "EXPENSE_CREATED" | "EXPENSE_UPDATED" | "EXPENSE_DELETED" | "RECURRING_EXPENSE_CREATED" | "RECURRING_EXPENSE_UPDATED" | "RECURRING_EXPENSE_PAUSED" | "RECURRING_EXPENSE_RESUMED" | "RECURRING_EXPENSE_ENDED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "MEMBER_ROLE_CHANGED" | "GROUP_CREATED" | "GROUP_UPDATED" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "INVITE_CREATED" | "INVITE_DEACTIVATED" | "INVITE_DELETED" | "JOIN_REQUESTED" | "JOIN_REQUEST_APPROVED" | "JOIN_REQUEST_REJECTED" | "JOIN_REQUEST_CANCELLED" | "ACCOUNT_DELETED";
+            action: "EXPENSE_CREATED" | "EXPENSE_UPDATED" | "EXPENSE_DELETED" | "EXPENSE_RESTORED" | "RECURRING_EXPENSE_CREATED" | "RECURRING_EXPENSE_UPDATED" | "RECURRING_EXPENSE_PAUSED" | "RECURRING_EXPENSE_RESUMED" | "RECURRING_EXPENSE_ENDED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "MEMBER_ROLE_CHANGED" | "GROUP_CREATED" | "GROUP_UPDATED" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "INVITE_CREATED" | "INVITE_DEACTIVATED" | "INVITE_DELETED" | "JOIN_REQUESTED" | "JOIN_REQUEST_APPROVED" | "JOIN_REQUEST_REJECTED" | "JOIN_REQUEST_CANCELLED" | "ACCOUNT_DELETED";
             actor: components["schemas"]["UserSummaryDTO"];
             after?: {
                 [key: string]: unknown;
@@ -842,6 +861,9 @@ export interface components {
             createdAt: string;
             createdBy: components["schemas"]["UserSummaryDTO"];
             deleted: boolean;
+            /** Format: date-time */
+            deletedAt?: string | null;
+            deletedBy?: components["schemas"]["UserSummaryDTO"] | null;
             exchangeRate: number;
             /** Format: date */
             expenseDate: string;
@@ -957,6 +979,9 @@ export interface components {
             createdAt: string;
             createdBy: components["schemas"]["UserSummaryDTO"];
             deleted: boolean;
+            /** Format: date-time */
+            deletedAt?: string | null;
+            deletedBy?: components["schemas"]["UserSummaryDTO"] | null;
             /** Format: date */
             expenseDate: string;
             /**
@@ -1151,7 +1176,7 @@ export interface components {
             resourceType?: "EXPENSE" | "SETTLEMENT" | "GROUP" | "MEMBER" | "RECURRING_EXPENSE" | "JOIN_REQUEST" | null;
             title: string;
             /** @enum {string} */
-            type: "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "EXPENSE_ADDED" | "EXPENSE_EDITED" | "EXPENSE_DELETED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "BALANCE_REMINDER" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "RECURRING_EXPENSE_PAUSED" | "JOIN_REQUESTED" | "JOIN_APPROVED" | "JOIN_REJECTED";
+            type: "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "EXPENSE_ADDED" | "EXPENSE_EDITED" | "EXPENSE_DELETED" | "EXPENSE_RESTORED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "BALANCE_REMINDER" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "RECURRING_EXPENSE_PAUSED" | "JOIN_REQUESTED" | "JOIN_APPROVED" | "JOIN_REJECTED";
         };
         PageMetadata: {
             /** Format: int64 */
@@ -2480,6 +2505,10 @@ export interface operations {
         parameters: {
             query?: {
                 resourceType?: "EXPENSE" | "RECURRING_EXPENSE" | "SETTLEMENT" | "GROUP" | "MEMBER" | "INVITE" | "JOIN_REQUEST" | "USER";
+                /** @description Only what this person did. */
+                actorId?: string;
+                /** @description Any part of the text, in any case. Empty means no search. */
+                q?: string;
                 /** @description Zero-based page index (0..N) */
                 page?: number;
                 /** @description The size of the page to be returned */
@@ -2761,6 +2790,8 @@ export interface operations {
                 fromDate?: string;
                 toDate?: string;
                 includeDeleted?: boolean;
+                /** @description Any part of the title, the category, the notes or the name of someone who paid, in any case. Empty means no search. */
+                q?: string;
                 /** @description Zero-based page index (0..N) */
                 page?: number;
                 /** @description The size of the page to be returned */
@@ -3414,6 +3445,74 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    restoreExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                expenseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseDetailDTO"];
+                };
             };
             /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
             400: {
@@ -4705,6 +4804,8 @@ export interface operations {
             query?: {
                 status?: ("PENDING" | "CONFIRMED" | "DISPUTED" | "CANCELLED")[];
                 userId?: string;
+                /** @description Any part of the payer's or recipient's name, the note or the payment reference, in any case. Empty means no search. */
+                q?: string;
                 /** @description Zero-based page index (0..N) */
                 page?: number;
                 /** @description The size of the page to be returned */
@@ -5202,6 +5303,8 @@ export interface operations {
             query?: {
                 read?: boolean;
                 groupId?: string;
+                /** @description Any part of the text, in any case. Empty means no search. */
+                q?: string;
                 /** @description Zero-based page index (0..N) */
                 page?: number;
                 /** @description The size of the page to be returned */
