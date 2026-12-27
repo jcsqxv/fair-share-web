@@ -69,6 +69,13 @@
   --font-sans: 'Schibsted Grotesk Variable', Arial, sans-serif;
   /* No rounded corners, not even by accident. */
   --radius-*: initial;
+  /* Each weight has one job: 900 for the big amount in a block, 700 for titles
+     and the current page or tab, 500 for names, amounts and buttons. */
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --font-weight-black: 900;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-ink: var(--ink);
@@ -171,7 +178,7 @@
   h1,
   h2,
   h3 {
-    @apply font-extrabold tracking-[-0.03em] text-balance;
+    @apply font-bold tracking-[-0.03em] text-balance;
   }
   :focus-visible {
     outline: 3px solid var(--ring);

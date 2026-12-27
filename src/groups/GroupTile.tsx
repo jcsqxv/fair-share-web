@@ -33,12 +33,12 @@ export function GroupTile({ group, beside }: GroupTileProps) {
         className="group flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-settled px-5 py-4 -outline-offset-6 md:px-10 md:py-6"
       >
         <span className="min-w-0">
-          <span className="block text-[1.375rem] leading-tight font-extrabold tracking-[-0.035em] wrap-anywhere group-hover:underline md:text-[1.75rem]">
+          <span className="block text-[1.375rem] leading-tight font-bold tracking-[-0.035em] wrap-anywhere group-hover:underline md:text-[1.75rem]">
             {group.name}
           </span>
-          <span className="block font-medium">{active}</span>
+          <span className="block font-normal">{active}</span>
         </span>
-        <span className="flex items-center gap-3 text-lg font-extrabold tracking-tight md:text-2xl">
+        <span className="flex items-center gap-3 text-lg font-medium tracking-tight md:text-2xl">
           <LogoMark className="size-7" />
           You’re square
         </span>
@@ -66,19 +66,20 @@ export function GroupTile({ group, beside }: GroupTileProps) {
         />
       </svg>
       <span className="relative">
-        <span className="block text-[1.5625rem] leading-[1.1] font-extrabold tracking-[-0.035em] wrap-anywhere group-hover:underline md:text-[2.125rem]">
+        <span className="block text-[1.5625rem] leading-[1.1] font-bold tracking-[-0.035em] wrap-anywhere group-hover:underline md:text-[2.125rem]">
           {group.name}
         </span>
-        <span className="block font-medium">{active}</span>
+        <span className="block font-normal">{active}</span>
       </span>
       <span className="relative">
-        <span className="mb-2 block text-[1.0625rem] font-semibold">
+        <span className="mb-2 block text-[1.0625rem] font-medium">
           {direction(yourBalance)}
         </span>
         <BlockAmount
           minorUnits={Math.abs(yourBalance)}
           currency={currency}
           beside={beside}
+          isCurrencyBold
         />
       </span>
     </Link>
@@ -94,7 +95,7 @@ export function ArchivedGroup({ group }: { group: Group }) {
       className="group flex flex-wrap items-center justify-between gap-x-4.5 gap-y-2.5 border-t py-4"
     >
       <span className="min-w-0">
-        <span className="block text-xl leading-tight font-bold wrap-anywhere group-hover:underline">
+        <span className="block text-xl leading-tight font-medium wrap-anywhere group-hover:underline">
           {group.name}
         </span>
         <span className="mt-1 block text-muted-foreground">
@@ -104,7 +105,7 @@ export function ArchivedGroup({ group }: { group: Group }) {
       {yourBalance === 0 ? (
         <Tag className="bg-settled">You’re square</Tag>
       ) : (
-        <span className="font-bold">
+        <span className="font-medium">
           {direction(yourBalance)}{' '}
           {formatMoney(Math.abs(yourBalance), currency)}
         </span>

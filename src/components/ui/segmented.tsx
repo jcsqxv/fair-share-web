@@ -20,14 +20,12 @@ export function Segmented<T extends string>({
   const name = useId()
   return (
     <fieldset data-slot="segmented" className={cn('min-w-0', className)}>
-      <legend className="mb-1.5 text-[0.9375rem] font-semibold">
-        {legend}
-      </legend>
+      <legend className="mb-1.5 text-[0.9375rem]">{legend}</legend>
       <div className="flex flex-wrap gap-1">
         {options.map((option) => (
           <label
             key={option.value}
-            className="relative flex min-h-12 cursor-pointer items-center justify-center bg-muted px-4.5 pb-0.75 font-semibold has-checked:border-b-3 has-checked:border-foreground has-checked:bg-settled has-checked:pb-0 has-focus-visible:z-1 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring"
+            className="relative flex min-h-12 cursor-pointer items-center justify-center bg-muted px-4.5 pb-0.75 font-medium has-checked:border-b-3 has-checked:border-foreground has-checked:bg-settled has-checked:pb-0 has-focus-visible:z-1 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring"
           >
             <input
               type="radio"

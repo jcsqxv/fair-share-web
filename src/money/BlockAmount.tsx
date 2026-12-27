@@ -14,6 +14,8 @@ type BlockAmountProps = {
   size?: keyof typeof sizes
   /** Leaves the currency to screen readers, when a block beside it shows it. */
   hideCurrency?: boolean
+  /** For the list of groups, where currencies differ. */
+  isCurrencyBold?: boolean
 }
 
 const sizes = {
@@ -34,10 +36,11 @@ export function BlockAmount({
   beside,
   size = 'medium',
   hideCurrency = false,
+  isCurrencyBold = false,
 }: BlockAmountProps) {
   if (decimalsOf(currency) === undefined) {
     return (
-      <span className="block text-lg leading-tight font-bold">
+      <span className="block text-lg leading-tight font-medium">
         {formatMoney(minorUnits, currency)}
       </span>
     )
@@ -61,13 +64,13 @@ export function BlockAmount({
           className={
             hideCurrency
               ? 'sr-only'
-              : 'mr-[0.1em] inline-block text-[max(0.3em,0.875rem)] leading-none font-extrabold tracking-normal'
+              : `mr-[0.1em] inline-block text-[max(0.3em,0.875rem)] leading-none tracking-normal ${isCurrencyBold ? 'font-bold' : 'font-medium'}`
           }
         >
           {currency}&nbsp;
         </span>
         {sign && (
-          <span className="mr-[0.15em] inline-block align-[0.75em] text-[0.44em] leading-none font-extrabold tracking-normal">
+          <span className="mr-[0.15em] inline-block align-[0.75em] text-[0.44em] leading-none font-medium tracking-normal">
             {sign}
           </span>
         )}

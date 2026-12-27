@@ -45,7 +45,7 @@ const colours = [
 export function ColourKey() {
   return (
     <details className="group border-b px-5 md:px-10">
-      <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3.5 font-bold md:min-h-14 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3.5 font-medium md:min-h-14 [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="flex gap-0.75">
           {colours.map(({ name, icon }) => (
             <span key={name} className={`size-3.5 ${icon}`} />
@@ -78,7 +78,7 @@ export function ColourKey() {
                 />
               </span>
               <span>
-                <span className="block text-lg leading-tight font-bold">
+                <span className="block text-lg leading-tight font-medium">
                   {name}
                 </span>
                 <span className="block leading-snug">{meaning}</span>

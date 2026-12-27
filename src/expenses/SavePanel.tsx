@@ -43,7 +43,7 @@ export function SavePanel({
           className={`absolute right-0 bottom-0 h-full max-w-full max-md:hidden ${owes ? 'fill-other-shape' : 'fill-you-shape'}`}
         />
       )}
-      <p className="relative leading-snug md:order-2 md:mt-3.5 md:text-[1.0625rem] md:font-medium">
+      <p className="relative leading-snug md:order-2 md:mt-3.5 md:text-[1.0625rem]">
         {note}
         {changes && (
           <span className="md:mt-2 md:block">
@@ -54,7 +54,7 @@ export function SavePanel({
       </p>
       <div className="max-md:sticky max-md:bottom-0 max-md:z-5 max-md:-mx-5 max-md:flex max-md:items-center max-md:justify-between max-md:gap-3.5 max-md:border-t-4 max-md:border-foreground max-md:bg-background max-md:px-5 max-md:py-3 md:contents">
         <div className="relative min-w-0 flex-1 md:order-1 md:flex-none">
-          <p role="status" className="leading-tight font-bold md:text-xl">
+          <p role="status" className="leading-tight font-medium md:text-xl">
             {label}
           </p>
           <div className="mt-1 md:mt-6.5">

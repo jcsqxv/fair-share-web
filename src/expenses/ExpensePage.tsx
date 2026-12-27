@@ -135,7 +135,7 @@ function Origin({ expense, you }: { expense: Expense; you: string }) {
           a recurring expense that {by} set up.{' '}
           <Link
             to={`/groups/${groupId}/recurring-expenses/${recurringExpenseId}`}
-            className="font-bold text-foreground underline underline-offset-4 hover:no-underline"
+            className="font-medium text-foreground underline underline-offset-4 hover:no-underline"
           >
             See the recurring expense
           </Link>
@@ -185,7 +185,7 @@ function DeletedExpense({ expense, people }: DeletedExpenseProps) {
   return (
     <div className="flex max-w-3xl flex-col gap-8 px-5 pb-10 md:px-10 md:pb-16">
       <section aria-labelledby="deleted" className="bg-settled p-5">
-        <h2 id="deleted" className="text-[2.125rem] leading-none font-black">
+        <h2 id="deleted" className="text-[2.125rem] leading-none font-bold">
           Deleted
         </h2>
         <p className="mt-2 max-w-[48ch] text-[1.0625rem] leading-snug">

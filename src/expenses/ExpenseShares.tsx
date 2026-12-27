@@ -176,7 +176,7 @@ function Everyone({ expense, people, shapes }: SharesProps) {
           ({ person: { userId, name, short, isYou, left }, amount }) => (
             <li
               key={userId}
-              className="flex min-w-0 items-center gap-3 bg-muted pr-4 text-[1.0625rem] leading-tight font-semibold"
+              className="flex min-w-0 items-center gap-3 bg-muted pr-4 text-[1.0625rem] leading-tight font-medium"
             >
               <Avatar
                 shape={shapes.get(userId)}
@@ -188,7 +188,7 @@ function Everyone({ expense, people, shapes }: SharesProps) {
                 {left && ' (left)'}
               </span>
               {!isSame && (
-                <span className="font-extrabold">
+                <span className="font-medium">
                   {formatAmount(amount, groupCurrency)}
                 </span>
               )}

@@ -104,7 +104,7 @@ function MemberShapes({
           </li>
         ))}
       {others > 0 && (
-        <li className="flex size-12 items-center justify-center bg-muted font-bold">
+        <li className="flex size-12 items-center justify-center bg-muted font-medium">
           +{others}
           <span className="sr-only">&nbsp;more</span>
         </li>

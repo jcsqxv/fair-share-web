@@ -93,14 +93,14 @@ function PaymentBar({ payment, currency, people, shapes }: OnePaymentProps) {
     ? ['block-you', 'bg-you-icon']
     : ['block-other', 'bg-other-icon']
   return (
-    <div className="flex gap-1 text-[1.0625rem] leading-tight font-bold tracking-tight">
+    <div className="flex gap-1 text-[1.0625rem] leading-tight font-medium tracking-tight">
       <span className={`flex min-w-0 flex-2 ${payerBlock}`}>
         <Mark shape={shapes.get(payment.payerId)} className={payerFill} />
         <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 px-2.5 py-1.5">
           <span className="min-w-0 wrap-anywhere">
             {nameOf(payer)} {payer?.isYou ? 'pay' : 'pays'}
           </span>
-          <span className="font-extrabold">
+          <span className="font-medium">
             {formatMoney(payment.amount, currency)}
           </span>
         </span>
@@ -152,7 +152,7 @@ function PaymentStatus({
   const payer = people.get(payerId)
   const recipient = people.get(recipientId)
   const row =
-    'flex flex-wrap items-center gap-x-4.5 gap-y-2.5 pt-3 text-[1.0625rem] font-medium'
+    'flex flex-wrap items-center gap-x-4.5 gap-y-2.5 pt-3 text-[1.0625rem] font-normal'
 
   if (!recorded) {
     if (!payer?.isYou || isArchived) return <p className={row}>Not paid yet.</p>

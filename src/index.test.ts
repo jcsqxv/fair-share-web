@@ -118,3 +118,9 @@ it('has no colour left from the earlier palette', () => {
   expect(found.map(([file]) => file)).toEqual([])
   expect(Object.keys(sources).length).toBeGreaterThan(50)
 })
+
+it('uses only the weights that have a job', () => {
+  const others = /\bfont-(thin|extralight|light|semibold|extrabold)\b/
+  const found = Object.entries(sources).filter(([, text]) => others.test(text))
+  expect(found.map(([file]) => file)).toEqual([])
+})

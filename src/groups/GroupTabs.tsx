@@ -44,7 +44,7 @@ export function GroupTabs({ id, place }: GroupTabsProps) {
                 }
                 onFocus={(event) => bringIntoView(event.currentTarget)}
                 // The outline goes inside, as the row cuts off what is outside.
-                className="inline-flex min-h-14 flex-none items-center pb-1 font-medium text-muted-foreground outline-current -outline-offset-5 hover:text-foreground aria-[current]:border-b-4 aria-[current]:border-foreground aria-[current]:pb-0 aria-[current]:font-bold aria-[current]:text-foreground"
+                className="inline-flex min-h-14 flex-none items-center pb-1 text-muted-foreground outline-current -outline-offset-5 hover:text-foreground aria-[current]:border-b-4 aria-[current]:border-foreground aria-[current]:pb-0 aria-[current]:font-bold aria-[current]:text-foreground"
               >
                 {label}
               </Link>
@@ -53,7 +53,7 @@ export function GroupTabs({ id, place }: GroupTabsProps) {
       </nav>
       {canChange && (
         <div className="flex shrink-0 items-center justify-between gap-3.5 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:border-t-4 max-md:border-foreground max-md:bg-background max-md:px-5 max-md:py-3">
-          <span className="font-bold md:hidden">Paid for something?</span>
+          <span className="font-medium md:hidden">Paid for something?</span>
           <Button asChild className="md:min-h-11">
             <Link to={`${home}/expenses/new`}>Add expense</Link>
           </Button>

@@ -51,7 +51,7 @@ export function ExpenseReceipt({
           </div>
         ) : (
           <div className="w-full max-w-110 border-3 border-dashed border-placeholder p-4.5">
-            <p className="text-[1.375rem] leading-tight font-extrabold tracking-tight">
+            <p className="text-[1.375rem] leading-tight font-medium tracking-tight">
               No receipt
             </p>
             <p className="mt-1.5">

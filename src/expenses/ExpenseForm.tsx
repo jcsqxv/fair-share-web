@@ -259,7 +259,7 @@ export function ExpenseForm({
           )}
           {paidBy === 'own' && (
             <p className="bg-settled px-5 py-4 text-[1.0625rem] leading-snug">
-              <b className="block font-extrabold">Nobody owes anybody</b>
+              <b className="block font-bold">Nobody owes anybody</b>
               Everyone paid their own part, so there’s no payer to pick. Just
               say what each share was.
             </p>

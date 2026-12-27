@@ -46,10 +46,10 @@ export function PhotoField({
               // "no file", so it's hidden, and the name is shown beside it.
               event.target.value = ''
             }}
-            className="w-min cursor-pointer text-[0px] text-transparent file:mr-0 file:min-h-12 file:cursor-pointer file:border-2 file:border-solid file:border-ink file:bg-transparent file:px-5 file:text-base file:font-bold file:text-ink hover:file:bg-ink/9"
+            className="w-min cursor-pointer text-[0px] text-transparent file:mr-0 file:min-h-12 file:cursor-pointer file:border-2 file:border-solid file:border-ink file:bg-transparent file:px-5 file:text-base file:font-medium file:text-ink hover:file:bg-ink/9"
           />
           {photo && (
-            <span className="flex min-w-0 items-center gap-1 font-semibold">
+            <span className="flex min-w-0 items-center gap-1 font-medium">
               <span className="min-w-0 wrap-anywhere">{photo.name}</span>
               <Button
                 type="button"

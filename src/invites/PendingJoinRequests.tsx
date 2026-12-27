@@ -45,7 +45,7 @@ export function PendingJoinRequests() {
                 className="flex flex-wrap items-center justify-between gap-x-4.5 gap-y-2.5 border-t py-4"
               >
                 <div className="min-w-0 flex-[1_1_9rem]">
-                  <h3 className="text-xl leading-tight font-bold tracking-normal wrap-anywhere">
+                  <h3 className="text-xl leading-tight font-medium tracking-normal wrap-anywhere">
                     {request.groupName}
                   </h3>
                   <p className="mt-1 text-muted-foreground">

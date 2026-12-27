@@ -39,14 +39,9 @@ export function Field({
       data-slot="field"
       className={cn('flex min-w-0 flex-col gap-1.5', className)}
     >
-      <label htmlFor={id} className="text-[0.9375rem] font-semibold">
+      <label htmlFor={id} className="text-[0.9375rem]">
         {label}
-        {optional && (
-          <>
-            {' '}
-            <span className="font-normal">(optional)</span>
-          </>
-        )}
+        {optional && <> (optional)</>}
       </label>
       {children({
         id,

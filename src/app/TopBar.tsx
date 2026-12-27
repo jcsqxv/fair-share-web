@@ -122,7 +122,7 @@ function TaskBar({ place, group }: BarProps) {
       <Link
         to={place.up ?? '/'}
         replace
-        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2.5 font-bold hover:underline max-md:order-first max-md:w-11"
+        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2.5 font-medium hover:underline max-md:order-first max-md:w-11"
         onClick={(event) => {
           if (!cameFromHere) return
           event.preventDefault()
@@ -159,7 +159,7 @@ function Crumbs({ above, here, plain, className = '', children }: CrumbsProps) {
         {above.map(({ label, to }, index) => (
           <div
             key={to}
-            className={`flex min-w-0 gap-3 font-medium md:items-center ${index < above.length - 1 ? 'shrink-0 max-md:hidden' : ''} ${plain ? '' : 'text-muted-foreground'}`}
+            className={`flex min-w-0 gap-3 font-normal md:items-center ${index < above.length - 1 ? 'shrink-0 max-md:hidden' : ''} ${plain ? '' : 'text-muted-foreground'}`}
           >
             {plain ? (
               <span className="truncate">{label}</span>
@@ -178,7 +178,7 @@ function Crumbs({ above, here, plain, className = '', children }: CrumbsProps) {
         ))}
         <span
           aria-current="page"
-          className={`truncate font-extrabold max-md:text-[1.1875rem] max-md:tracking-tight ${above.length > 1 ? 'md:max-w-1/2 md:shrink-0' : ''}`}
+          className={`truncate font-bold max-md:text-[1.1875rem] max-md:tracking-tight ${above.length > 1 ? 'md:max-w-1/2 md:shrink-0' : ''}`}
         >
           {here}
         </span>

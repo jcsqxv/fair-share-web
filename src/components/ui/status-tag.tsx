@@ -36,7 +36,7 @@ export function Tag({ className, ...props }: ComponentProps<'span'>) {
     <span
       data-slot="tag"
       className={cn(
-        'inline-flex min-h-7.5 items-center px-3 text-[0.9375rem] font-bold whitespace-nowrap',
+        'inline-flex min-h-7.5 items-center px-3 text-[0.9375rem] font-medium whitespace-nowrap',
         className,
       )}
       {...props}

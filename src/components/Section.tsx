@@ -34,7 +34,9 @@ export function Fact({
   return (
     <div className="flex justify-between gap-5 border-t py-3">
       <dt className="min-w-0 wrap-anywhere text-muted-foreground">{term}</dt>
-      <dd className="min-w-0 text-right font-bold wrap-anywhere">{children}</dd>
+      <dd className="min-w-0 text-right font-medium wrap-anywhere">
+        {children}
+      </dd>
     </div>
   )
 }

@@ -58,10 +58,10 @@ function Block({
           className={`absolute right-0 bottom-0 h-[78%] max-w-full ${shapeClassName}`}
         />
       )}
-      <span className="relative leading-tight font-bold md:text-[1.1875rem]">
+      <span className="relative leading-tight font-medium md:text-[1.1875rem]">
         <span className="line-clamp-2 wrap-anywhere">{title}</span>
         {detail && (
-          <span className="block text-[0.9375rem] font-medium md:text-base">
+          <span className="block text-[0.9375rem] font-normal md:text-base">
             {detail}
           </span>
         )}
