@@ -17,6 +17,7 @@ import { useMembers } from '@/groups/useMembers'
 import { formatMoney } from '@/money/money'
 import { peopleFor, type Person } from './draft'
 import { ExpensePayers } from './ExpensePayers'
+import { ExpenseReceipt } from './ExpenseReceipt'
 import { ExpenseBlocks, ExpenseShares } from './ExpenseShares'
 import { ReceiptNotice } from './ReceiptNotice'
 import { useCanChange, useDeleteExpense, useExpense } from './useExpense'
@@ -50,10 +51,20 @@ export function ExpensePage() {
 
   const { title, notes, payers, splits, deleted, createdBy } = expense.data
   const people = peopleFor(group.activeMembers, you, [...payers, ...splits])
+  // Anyone who paid may, besides those who can change the rest.
+  const canChangeReceipt =
+    canChange ||
+    (group.status === 'ACTIVE' && payers.some(({ userId }) => userId === you))
+  const onReload = async () => (await expense.refetch()).data
   const all = { expense: expense.data, people, shapes }
   return (
     <>
-      {!deleted && <ReceiptNotice groupId={id} expenseId={expenseId} />}
+      {!deleted && (
+        <ReceiptNotice
+          of={{ groupId: id, expenseId }}
+          onReload={() => void onReload()}
+        />
+      )}
       <PageTitle detail={<Origin expense={expense.data} you={you} />}>
         {title}
       </PageTitle>
@@ -76,6 +87,11 @@ export function ExpensePage() {
               )}
             </div>
             <div className="flex min-w-0 flex-col gap-10 md:flex-1">
+              <ExpenseReceipt
+                expense={expense.data}
+                canChange={canChangeReceipt}
+                onReload={onReload}
+              />
               <Section title="Change it">
                 {canChange ? (
                   <ChangeExpense

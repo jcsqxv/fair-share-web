@@ -12,12 +12,8 @@ import { useGroup } from '@/groups/useGroup'
 import { useMembers } from '@/groups/useMembers'
 import { draftOf, peopleFor, type Draft } from './draft'
 import { ExpenseForm } from './ExpenseForm'
-import {
-  useCanChange,
-  useEditExpense,
-  useExpense,
-  useSendReceipt,
-} from './useExpense'
+import { useCanChange, useEditExpense, useExpense } from './useExpense'
+import { useSendPhoto } from './usePhotos'
 
 export function EditExpensePage() {
   usePageTitle('Edit expense')
@@ -32,10 +28,15 @@ export function EditExpensePage() {
   const navigate = useNavigate()
   const cameFromPage = useNavigationType() === 'PUSH'
   const receipt = useRef<File>(undefined)
-  const sendReceipt = useSendReceipt()
+  const sendReceipt = useSendPhoto()
   const edit = useEditExpense(id, expenseId, () => {
     if (receipt.current) {
-      sendReceipt.mutate({ groupId: id, expenseId, photo: receipt.current })
+      sendReceipt.mutate({
+        groupId: id,
+        expenseId,
+        photo: receipt.current,
+        withExpense: true,
+      })
     }
     // Otherwise "Back" on the expense would lead to the expense again.
     void (cameFromPage ? navigate(-1) : navigate(page, { replace: true }))

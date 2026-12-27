@@ -3,9 +3,7 @@ import { XIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
-
-const types = ['image/jpeg', 'image/png', 'image/webp']
-const MOST_BYTES = 5 * 1024 * 1024
+import { photoTypes, refusePhoto } from './photos'
 
 type PhotoFieldProps = {
   label: string
@@ -28,16 +26,9 @@ export function PhotoField({
 
   function choose(file: File | undefined) {
     if (!file) return
-    if (!types.includes(file.type) || file.size === 0) {
-      setRefused(`Can’t use ${file.name}. Use a JPEG, PNG or WebP photo.`)
-    } else if (file.size > MOST_BYTES) {
-      setRefused(
-        `${file.name} is too big. Use a JPEG, PNG or WebP of up to 5 MB.`,
-      )
-    } else {
-      setRefused('')
-      onPhotoChange(file)
-    }
+    const refusal = refusePhoto(file)
+    setRefused(refusal ?? '')
+    if (!refusal) onPhotoChange(file)
   }
 
   return (
@@ -48,7 +39,7 @@ export function PhotoField({
             {...control}
             ref={input}
             type="file"
-            accept={types.join()}
+            accept={photoTypes.join()}
             onChange={(event) => {
               choose(event.target.files?.[0])
               // The same file can then be chosen again. Its own text would say
