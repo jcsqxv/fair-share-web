@@ -15,6 +15,7 @@ it.each([
 ])('on %s, leads from the link %s to its page', async (path, link, title) => {
   mockGet('/api/v1/groups', pageOf(groups))
   mockGet('/api/v1/account/join-requests', [])
+  mockGet('/api/v1/account/to-do', [])
   await openApp(path)
   await screen.findByText('Ama Owusu')
   await userEvent.click(screen.getByRole('link', { name: link }))

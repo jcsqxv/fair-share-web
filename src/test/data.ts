@@ -389,3 +389,37 @@ export const joinRequest: Schemas['JoinRequestDTO'] = {
   createdAt: '2026-12-24T09:00:00Z',
   decidedAt: null,
 }
+
+/** What waits for the person, newest first as the API sends it. */
+export const toDo: Schemas['ToDoDTO'][] = [
+  {
+    type: 'SETTLEMENT_TO_CONFIRM',
+    resourceId: 'to-check',
+    groupId: group.id,
+    groupName: group.name,
+    person: user(kofi),
+    amount: 5000,
+    currency: 'GHS',
+    happenedAt: '2026-12-24T09:00:00Z',
+  },
+  {
+    type: 'JOIN_REQUEST',
+    resourceId: 'to-answer',
+    groupId: group.id,
+    groupName: group.name,
+    person: { id: 'jude', displayName: 'Jude' },
+    amount: null,
+    currency: null,
+    happenedAt: '2026-12-23T09:00:00Z',
+  },
+  {
+    type: 'SETTLEMENT_DISPUTED',
+    resourceId: 'to-fix',
+    groupId: 'lisbon',
+    groupName: 'Lisbon trip',
+    person: user(kofi),
+    amount: 6240,
+    currency: 'EUR',
+    happenedAt: '2026-12-22T09:00:00Z',
+  },
+]

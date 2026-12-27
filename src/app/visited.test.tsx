@@ -15,6 +15,7 @@ beforeEach(() => {
   mockGroup()
   mockGet('/api/v1/groups', pageOf(groups))
   mockGet('/api/v1/account/join-requests', [])
+  mockGet('/api/v1/account/to-do', [])
 })
 
 type Router = Awaited<ReturnType<typeof openApp>>

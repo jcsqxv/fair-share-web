@@ -1,26 +1,32 @@
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
+import type { components } from '@/api/schema'
 
-/** The person's groups, most recently active first, a page at a time. */
+type Group = components['schemas']['GroupSummaryDTO']
+
+const MOST = 100
+
+/** All of the person's groups, most recently active first. */
 export function useGroups() {
-  return useInfiniteQuery({
+  return useQuery({
     queryKey: ['groups', 'list'],
-    queryFn: ({ pageParam }) =>
-      unwrap(
-        api.GET('/api/v1/groups', { params: { query: { page: pageParam } } }),
-      ),
-    initialPageParam: 0,
-    getNextPageParam: ({ page }) =>
-      page.number + 1 < page.totalPages ? page.number + 1 : undefined,
-    select: ({ pages }) => {
+    queryFn: async () => {
       // A group that becomes active between two pages moves, and comes twice.
-      const byId = new Map(
-        pages.flatMap(({ content }) =>
-          content.map((group) => [group.id, group]),
-        ),
-      )
-      return [...byId.values()]
+      const all = new Map<string, Group>()
+      // Home puts them in an order of its own, so it needs every page.
+      for (let page = 0, pages = 1; page < pages; page++) {
+        const answer = await unwrap(
+          api.GET('/api/v1/groups', {
+            params: { query: { page, size: MOST } },
+          }),
+        )
+        for (const group of answer.content) {
+          if (!all.has(group.id)) all.set(group.id, group)
+        }
+        pages = answer.page.totalPages
+      }
+      return [...all.values()]
     },
   })
 }

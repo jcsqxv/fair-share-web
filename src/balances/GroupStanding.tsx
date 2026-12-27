@@ -9,6 +9,7 @@ import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
 import { useMembers } from '@/groups/useMembers'
 import { BlockAmount } from '@/money/BlockAmount'
+import { formatBalance } from '@/money/money'
 import { ActionWord } from './ActionWord'
 import { art, block, ownSize, pressed, row } from './blocks'
 import { OwnBlock } from './OwnBlock'
@@ -78,7 +79,9 @@ export function GroupStanding({ groupId }: { groupId: string }) {
   const restAmount = rest.reduce((sum, { amount }) => sum + amount, 0)
 
   const beside = [total, ...everyone.map(({ amount }) => amount)]
-  const alike = [...shown.map(({ amount }) => amount), restAmount].map(Math.abs)
+  const alike = [...shown.map(({ amount }) => amount), restAmount].map(
+    (amount) => formatBalance(Math.abs(amount), currency, beside),
+  )
   const amountOf = (amount: number) => (
     <BlockAmount
       minorUnits={Math.abs(amount)}

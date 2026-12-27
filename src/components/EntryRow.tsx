@@ -10,20 +10,22 @@ type EntryRowProps = {
   title: ReactNode
   detail: ReactNode
   amount: string
+  /** Whether a phone has no room for it beside the title. */
+  isLong?: boolean
   /** Under the amount. */
-  children: ReactNode
+  children?: ReactNode
 }
 
-/** One of a group's expenses, leading to its page. */
+/** One of a list, such as an expense, leading to its page. */
 export function EntryRow({
   to,
   avatar,
   title,
   detail,
   amount,
+  isLong = isLongAmount(amount),
   children,
 }: EntryRowProps) {
-  const isLong = isLongAmount(amount)
   return (
     <li className="border-t">
       <Link

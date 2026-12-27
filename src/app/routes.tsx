@@ -78,6 +78,7 @@ export const routes: RouteObject[] = [
             element: <NewGroupPage />,
             handle: { title: 'New group', up: '/', task: true } satisfies Place,
           },
+          page('/join', 'Join a group', { up: '/', task: true }),
           // Linked.
           page('/join/:code', 'Join a group', { up: '/', task: true }),
           {
