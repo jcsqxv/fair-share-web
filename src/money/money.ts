@@ -1,34 +1,29 @@
-// Currencies that don't have two decimals, as Java's Currency class lists them,
-// because the API counts minor units with it. Browsers can't be asked: Intl
-// gives none to HUF, IDR and a dozen others that the API counts in hundredths.
-const decimals: Record<string, number> = {
-  ...every(
-    0,
-    'BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX VND VUV XAF XOF XPF',
-  ),
-  ...every(3, 'BHD IQD JOD KWD LYD OMR TND'),
-}
+import { decimalsOf } from './decimals'
 
-function every(count: number, codes: string): Record<string, number> {
-  return Object.fromEntries(codes.split(' ').map((code) => [code, count]))
-}
-
-const decimalsOf = (currency: string) => decimals[currency] ?? 2
+const UNAVAILABLE = 'amount unavailable'
 
 /** The most the API accepts, in minor units. */
 const MAX_AMOUNT = 1_000_000_000_000
 
-/** Minor units as plain text for an amount field, such as "1234.50". */
+/**
+ * Minor units as plain text for an amount field, such as "1234.50". Empty for a
+ * currency the API didn't list, as a guess could be 1,000 times off.
+ */
 export function toAmountText(minorUnits: number, currency: string): string {
   const count = decimalsOf(currency)
+  if (count === undefined) return ''
   const digits = String(Math.abs(minorUnits)).padStart(count + 1, '0')
   const whole = digits.slice(0, digits.length - count)
   const rest = digits.slice(digits.length - count)
   return (minorUnits < 0 ? '-' : '') + whole + (rest && `.${rest}`)
 }
 
-/** Minor units for reading, without the currency, such as "−1,234.50". */
+/**
+ * Minor units for reading, without the currency, such as "−1,234.50". Says so
+ * for a currency the API didn't list.
+ */
 export function formatAmount(minorUnits: number, currency: string): string {
+  if (decimalsOf(currency) === undefined) return UNAVAILABLE
   const [whole = '', rest] = toAmountText(minorUnits, currency).split('.')
   const grouped = whole
     .replace(/\B(?=(\d{3})+$)/g, ',')
@@ -51,8 +46,10 @@ export function formatBalance(
   currency: string,
   beside: readonly number[] = [],
 ): string {
-  const unit = 10 ** decimalsOf(currency)
   const text = formatAmount(minorUnits, currency)
+  const count = decimalsOf(currency)
+  if (count === undefined) return text
+  const unit = 10 ** count
   return [minorUnits, ...beside].every((amount) => amount % unit === 0)
     ? text.replace(/\.0+$/, '')
     : text
@@ -66,6 +63,9 @@ type ParsedAmount =
 export function parseAmount(text: string, currency: string): ParsedAmount {
   const typed = text.trim()
   const count = decimalsOf(currency)
+  if (count === undefined) {
+    return { error: `Amounts in ${currency} can’t be entered right now` }
+  }
   if (!typed) return { error: 'Enter an amount' }
   if (/^[-−]/.test(typed)) return { error: 'Enter an amount above 0' }
 

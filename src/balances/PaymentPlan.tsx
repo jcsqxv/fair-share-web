@@ -100,7 +100,7 @@ function PaymentBar({ payment, currency, people, shapes }: OnePaymentProps) {
           <span className="min-w-0 wrap-anywhere">
             {nameOf(payer)} {payer?.isYou ? 'pay' : 'pays'}
           </span>
-          <span className="font-extrabold whitespace-nowrap">
+          <span className="font-extrabold">
             {formatMoney(payment.amount, currency)}
           </span>
         </span>

@@ -411,6 +411,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Everyone who was ever in the group, for any active member: active members first, then by the date they joined. People who left or were removed are included so that old expenses can show their names. For the current members only, keep those whose `status` is `ACTIVE`. */
         get: operations["getGroupMembers"];
         put?: never;
         post?: never;
@@ -628,6 +629,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invites/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getInvite"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -753,6 +770,11 @@ export interface components {
         };
         Currency: {
             code: string;
+            /**
+             * Format: int32
+             * @description How many decimals the API counts this currency's amounts in: 2 for GHS, so 1050 is 10.50; 0 for JPY; 3 for KWD. Use this rather than a browser's or library's own figure, which can differ (HUF is 2 here).
+             */
+            decimals: number;
             /** Format: date */
             endDate: string;
             name: string;
@@ -975,7 +997,10 @@ export interface components {
             joinedAt: string;
             /** @enum {string} */
             role: "ADMIN" | "MEMBER";
-            /** @enum {string} */
+            /**
+             * @description `ACTIVE`: in the group now. `LEFT`: left the group, or deleted their account. `REMOVED`: removed by an admin, and needs an admin's approval to come back. `INVITED`: not used at present.
+             * @enum {string}
+             */
             status: "ACTIVE" | "INVITED" | "LEFT" | "REMOVED";
             /** Format: uuid */
             userId: string;
@@ -1003,6 +1028,14 @@ export interface components {
         InviteDurationRequest: {
             /** @enum {string|null} */
             duration: "SIX_HOURS" | "ONE_DAY" | "SEVEN_DAYS" | "THIRTY_DAYS" | null;
+        };
+        InvitePreviewDTO: {
+            approvalRequired: boolean;
+            /** Format: uuid */
+            groupId?: string | null;
+            groupName: string;
+            /** Format: int32 */
+            memberCount: number;
         };
         JoinGroupRequest: {
             code: string;
@@ -4807,6 +4840,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SettlementDTO"];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitePreviewDTO"];
                 };
             };
             /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */

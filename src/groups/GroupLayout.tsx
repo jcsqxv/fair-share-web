@@ -1,4 +1,4 @@
-import { Outlet, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import type { components } from '@/api/schema'
 import { usePageTitle } from '@/app/usePageTitle'
@@ -7,12 +7,16 @@ import { ErrorState } from '@/components/ErrorState'
 import { PageTitle } from '@/components/PageTitle'
 import { Avatar } from '@/components/ui/avatar'
 import { Notice } from '@/components/ui/notice'
+import { RequireCurrencies } from '@/money/RequireCurrencies'
 import { useGroup } from './useGroup'
 import { useMembers } from './useMembers'
 
 const currencyNames = new Intl.DisplayNames('en', { type: 'currency' })
 
-/** Around every page of a group. Its tabs also get the group's name on top. */
+/**
+ * Around every page of a group. Its tabs also get the group's name on top, which
+ * needn't wait for the currencies.
+ */
 export function GroupLayout() {
   const { id = '' } = useParams()
   const { group, isUnavailable, canChange } = useGroup(id)
@@ -27,7 +31,7 @@ export function GroupLayout() {
       />
     )
   }
-  if (!isTab) return <Outlet />
+  if (!isTab) return <RequireCurrencies />
   return (
     // On a phone, "Add expense" covers the bottom of the page.
     <div className={canChange ? 'max-md:pb-20' : undefined}>
@@ -38,7 +42,7 @@ export function GroupLayout() {
           changed until an admin reactivates it.
         </Notice>
       )}
-      <Outlet />
+      <RequireCurrencies />
     </div>
   )
 }

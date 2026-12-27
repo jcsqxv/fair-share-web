@@ -2,8 +2,10 @@
 import { File as NodeFile } from 'node:buffer'
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest'
 
+import { forgetDecimals, rememberDecimals } from '@/money/decimals'
+import { currencies } from './data'
 import { server } from './server'
 
 // The default of 1 second is too short on a busy machine.
@@ -20,9 +22,15 @@ vi.stubGlobal('FormData', nodeForm.constructor)
 vi.stubGlobal('File', NodeFile)
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
+// As on a later visit, so that amounts show without waiting.
+beforeEach(() => {
+  forgetDecimals()
+  rememberDecimals(currencies)
+})
 afterEach(() => {
   cleanup()
   server.resetHandlers()
   sessionStorage.clear()
+  localStorage.clear()
 })
 afterAll(() => server.close())

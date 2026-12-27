@@ -9,6 +9,7 @@ import { GroupHomePage } from '@/groups/GroupHomePage'
 import { GroupLayout } from '@/groups/GroupLayout'
 import { GroupsPage } from '@/groups/GroupsPage'
 import { NewGroupPage } from '@/groups/NewGroupPage'
+import { RequireCurrencies } from '@/money/RequireCurrencies'
 import { NotFound } from '@/pages/NotFound'
 import { Placeholder, TabPlaceholder } from '@/pages/Placeholder'
 import { Layout } from './Layout'
@@ -47,9 +48,14 @@ export const routes: RouteObject[] = [
         element: <Layout />,
         children: [
           {
-            path: '/',
-            element: <GroupsPage />,
-            handle: { title: 'Your groups' } satisfies Place,
+            element: <RequireCurrencies />,
+            children: [
+              {
+                path: '/',
+                element: <GroupsPage />,
+                handle: { title: 'Your groups' } satisfies Place,
+              },
+            ],
           },
           page('/notifications', 'Notifications', { up: '/' }),
           page('/account', 'Account', { up: '/' }),

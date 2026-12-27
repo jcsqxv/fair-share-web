@@ -52,7 +52,7 @@ export function WhatYouOwe({ groupId }: { groupId: string }) {
                   )
                 )}
               </div>
-              <span className="text-[1.1875rem] font-bold whitespace-nowrap">
+              <span className="text-[1.1875rem] font-bold">
                 {formatMoney(amount, currency)}
               </span>
               {recorded ? (

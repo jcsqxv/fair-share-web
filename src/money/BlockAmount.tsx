@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 
-import { formatBalance } from './money'
+import { decimalsOf } from './decimals'
+import { formatBalance, formatMoney } from './money'
 
 type BlockAmountProps = {
   /** Never below 0: the words beside it say which way it goes. */
@@ -34,6 +35,14 @@ export function BlockAmount({
   size = 'medium',
   hideCurrency = false,
 }: BlockAmountProps) {
+  if (decimalsOf(currency) === undefined) {
+    return (
+      <span className="block text-lg leading-tight font-bold">
+        {formatMoney(minorUnits, currency)}
+      </span>
+    )
+  }
+
   const amount = formatBalance(minorUnits, currency, beside)
   const digits = amount.replace(/\D/g, '').length
   // Roughly how wide the text is, in its own font size.
