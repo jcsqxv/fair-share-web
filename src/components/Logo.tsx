@@ -29,24 +29,11 @@ export function LogoMark({ className }: { className?: string }) {
   )
 }
 
-/** The mark come apart, for when something went wrong. */
-export function BrokenLogoMark({ className }: { className?: string }) {
+/** For pages outside the app itself, which have nothing else on top. */
+export function LogoBar() {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="-6 -14 122 124"
-      className={cn('block overflow-visible', className)}
-    >
-      <path
-        d="M0 0H100V100H79.79A79.79 79.79 0 0 0 0 20.21Z"
-        transform="rotate(9 100 0) translate(6 -4)"
-        className="fill-problem-shape"
-      />
-      <path
-        d="M0 100V20.21A79.79 79.79 0 0 1 79.79 100Z"
-        transform="translate(-4 6)"
-        className="fill-ink"
-      />
-    </svg>
+    <header className="flex h-16 items-center border-b px-5 md:px-10">
+      <Logo />
+    </header>
   )
 }
