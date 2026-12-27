@@ -1,122 +1,150 @@
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
 import { usePageTitle } from '@/app/usePageTitle'
-import { EmptyState } from '@/components/EmptyState'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
+import { ShowMore } from '@/components/ShowMore'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { PendingJoinRequests } from '@/invites/PendingJoinRequests'
-import { ArchivedGroup, GroupTile } from './GroupTile'
+import { GroupRow, GroupTiles } from './GroupTile'
+import { ToDoList } from './ToDoList'
 import { useGroups } from './useGroups'
+import { useToDo } from './useToDo'
 
+const MOST_BLOCKS = 8
+const STEP = 12
+
+/** Home: what needs the person, then their groups. */
 export function GroupsPage() {
   usePageTitle('Home')
+  const name = useAccount().data?.displayName.trim().split(/\s+/)[0]
   const groups = useGroups()
-  const active = groups.data?.filter(({ status }) => status === 'ACTIVE') ?? []
-  const archived =
-    groups.data?.filter(({ status }) => status === 'ARCHIVED') ?? []
+  const toDo = useToDo()
+  const heading = useRef<HTMLHeadingElement>(null)
+  const [most, setMost] = useState(STEP)
 
+  if (groups.isLoadingError) {
+    return (
+      <ErrorState
+        error={groups.error}
+        what="your groups"
+        onRetry={() => void groups.refetch()}
+      />
+    )
+  }
+
+  const all = groups.data ?? []
+  const active = all.filter(({ status }) => status === 'ACTIVE')
+  const unsettled = active.filter(({ yourBalance }) => yourBalance !== 0)
+  const rows = [
+    ...unsettled.slice(MOST_BLOCKS),
+    ...active.filter(({ yourBalance }) => yourBalance === 0),
+    ...all.filter(({ status }) => status === 'ARCHIVED'),
+  ]
+  const shown = rows.slice(0, most)
+  const isFirst = groups.data?.length === 0
   return (
     <>
-      {groups.isLoadingError ? (
-        <ErrorState
-          error={groups.error}
-          what="your groups"
-          onRetry={() => void groups.refetch()}
-        />
-      ) : (
-        <PageTitle
-          actions={
-            // Without groups, the first block has this button.
-            groups.data?.length !== 0 && (
-              <Button asChild className="max-md:grow">
-                <Link to="/groups/new">New group</Link>
-              </Button>
-            )
+      <PageTitle
+        actions={
+          !isFirst &&
+          toDo.data && (
+            <p className="md:pt-3">{describeCount(toDo.data.length)}</p>
+          )
+        }
+      >
+        {name ? `Hello, ${name}` : 'Hello'}
+      </PageTitle>
+      {toDo.isLoadingError && (
+        <Notice
+          role="alert"
+          tone="problem"
+          action={
+            <Button variant="outline" onClick={() => void toDo.refetch()}>
+              Try again
+            </Button>
           }
         >
-          Your groups
-        </PageTitle>
-      )}
-      {groups.isPending && <Loading label="Loading your groups…" />}
-      {groups.data?.length === 0 && <FirstGroup />}
-      {active.length > 0 && (
-        <ul className="flex flex-wrap gap-1">
-          {active.map((group) => (
-            <li
-              key={group.id}
-              className={`min-w-0 grow basis-full ${group.yourBalance === 0 ? '' : 'md:basis-[calc(50%-2px)]'}`}
-            >
-              <GroupTile
-                group={group}
-                beside={active
-                  .filter(({ currency }) => currency === group.currency)
-                  .map(({ yourBalance }) => yourBalance)}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="flex flex-wrap gap-x-16 gap-y-9 px-5 pt-7 pb-10 empty:hidden md:px-10 md:pt-11 md:pb-16">
-        <PendingJoinRequests />
-        {archived.length > 0 && (
-          <section className="min-w-0 flex-[1_1_18rem]">
-            <h2 className="mb-3.5 text-[1.375rem] md:text-[1.625rem]">
-              Archived
-            </h2>
-            <ul>
-              {archived.map((group) => (
-                <li key={group.id}>
-                  <ArchivedGroup group={group} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
-      {groups.isFetchNextPageError && (
-        <Notice role="alert" tone="problem">
-          Couldn’t load more groups. Try again.
+          Couldn’t load what needs you.
         </Notice>
       )}
-      {groups.hasNextPage && (
-        <div className="px-5 py-5 md:px-10">
-          <Button
-            variant="outline"
-            disabled={groups.isFetchingNextPage}
-            onClick={() => void groups.fetchNextPage()}
+      <ToDoList items={toDo.data ?? []} />
+      {isFirst ? (
+        <FirstGroup />
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-6.5 pb-2 md:px-10">
+          <h2
+            ref={heading}
+            tabIndex={-1}
+            className="text-2xl leading-tight outline-none md:text-[1.75rem]"
           >
-            {groups.isFetchingNextPage ? 'Loading…' : 'Show more'}
-          </Button>
+            Your groups
+          </h2>
+          <div className="flex gap-2">
+            <Button asChild>
+              <Link to="/groups/new" aria-label="New group">
+                New
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/join" aria-label="Join a group">
+                Join
+              </Link>
+            </Button>
+          </div>
         </div>
       )}
+      {groups.isPending && <Loading label="Loading your groups…" />}
+      {unsettled.length > 0 && (
+        <GroupTiles groups={unsettled.slice(0, MOST_BLOCKS)} />
+      )}
+      <div className="px-5 pt-7.5 pb-12 md:px-10">
+        <ul className="border-b empty:hidden">
+          <PendingJoinRequests
+            // The row that had the button is gone.
+            onWithdrawn={() => heading.current?.focus()}
+          />
+          {shown.map((group) => (
+            <GroupRow key={group.id} group={group} />
+          ))}
+        </ul>
+        <ShowMore
+          shown={shown.length}
+          total={rows.length}
+          onMore={() => setMost(most + STEP)}
+        />
+      </div>
     </>
   )
 }
 
+const describeCount = (count: number) =>
+  count === 0
+    ? 'Nothing needs you'
+    : count === 1
+      ? '1 needs you'
+      : `${count} need you`
+
 function FirstGroup() {
-  const name = useAccount().data?.displayName
   return (
-    <div className="flex flex-wrap gap-1">
-      <section className="relative flex min-h-90 min-w-0 flex-[1.6_1_30rem] flex-col justify-between gap-6 overflow-hidden block-you p-5 max-md:basis-full md:min-h-130 md:p-10">
+    <div className="grid gap-x-14 gap-y-9 px-5 pt-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start md:px-10 md:pt-7.5">
+      <section className="relative overflow-hidden block-you p-7 pb-9">
         <svg
           aria-hidden="true"
           viewBox="0 0 100 100"
-          className="absolute right-0 bottom-0 h-full fill-you-shape"
+          className="absolute right-0 bottom-0 h-[72%] fill-you-shape"
         >
           <path d="M0 100A100 100 0 0 1 100 0V100Z" />
         </svg>
-        <p className="relative text-xl font-medium wrap-anywhere md:text-2xl">
-          {name ? `Hello, ${name}` : 'Hello'}
-        </p>
         <div className="relative">
-          <h2 className="text-[min(4rem,14vw)] leading-[0.96] font-bold tracking-[-0.04em] md:text-[min(5.75rem,7vw)]">
+          <h2 className="text-2xl leading-tight md:text-[1.75rem]">
             Make your first group
           </h2>
-          <p className="mt-4 mb-5.5 max-w-[34ch] text-lg md:text-xl">
+          <p className="mt-2.5 mb-6 text-[1.0625rem]">
             A flat, a trip, a Friday lunch. Anything you pay for together.
           </p>
           <Button asChild size="lg">
@@ -124,12 +152,17 @@ function FirstGroup() {
           </Button>
         </div>
       </section>
-      <EmptyState
-        title="Got an invite link?"
-        className="flex-[1_1_18rem] max-md:basis-full"
-      >
-        Open it and you’re in, or waiting for an admin to say yes.
-      </EmptyState>
+      <section>
+        <h2 className="text-2xl leading-tight md:text-[1.75rem]">
+          Got an invite link?
+        </h2>
+        <p className="mt-2.5 mb-5 text-[1.0625rem]">
+          Paste it here. You’re in straight away, or once an admin says yes.
+        </p>
+        <Button asChild size="lg" variant="outline">
+          <Link to="/join">Join a group</Link>
+        </Button>
+      </section>
     </div>
   )
 }

@@ -3,7 +3,7 @@ import type { components } from '@/api/schema'
 import { nameDate } from '@/app/dates'
 import { isLongAmount } from '@/money/isLongAmount'
 import { formatAmount, formatMoney } from '@/money/money'
-import { EntryRow } from './EntryRow'
+import { EntryRow } from '@/components/EntryRow'
 import { payersInOrder, whoPaid } from './whoPaid'
 
 type Expense = components['schemas']['ExpenseSummaryDTO']

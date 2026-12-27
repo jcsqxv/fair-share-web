@@ -13,7 +13,9 @@ type BlockAmountProps = {
   /** The other balances shown next to it in the same currency. */
   beside?: readonly number[]
   /** The amounts in blocks as wide as this one, to be as large as theirs. */
-  alike?: readonly number[]
+  alike?: readonly string[]
+  /** The same on a phone, where fewer may be beside it. */
+  alikeOnPhone?: readonly string[]
   /** Always shows the decimals, as for a payment. */
   isExact?: boolean
   size?: keyof typeof sizes
@@ -32,6 +34,8 @@ const sizes = {
   /** The person's own, above or beside those of others. */
   own: 'text-[min(clamp(4.75rem,10vw,7.75rem),calc(100cqi/var(--width)))]',
   person: 'text-[min(clamp(2.5rem,5.4vw,4.25rem),calc(100cqi/var(--width)))]',
+  /** One of a grid of groups. */
+  tile: 'text-[min(2.5rem,calc(100cqi/var(--phone-width)))] md:text-[min(clamp(2.375rem,5vw,3.375rem),calc(100cqi/var(--width)))]',
   total: 'text-[min(clamp(3.5rem,10vw,6.5rem),calc(100cqi/var(--width)))]',
   payment: 'text-[min(clamp(4rem,9vw,6.75rem),calc(100cqi/var(--width)))]',
 }
@@ -43,6 +47,7 @@ export function BlockAmount({
   currency,
   beside,
   alike = [],
+  alikeOnPhone = alike,
   isExact = false,
   size = 'medium',
   hideCurrency = false,
@@ -60,14 +65,19 @@ export function BlockAmount({
     isExact ? formatAmount(one, currency) : formatBalance(one, currency, beside)
   const amount = format(minorUnits)
   // Roughly how wide the text is, in its own font size.
-  const width =
+  const widest = (others: readonly string[]) =>
     (sign ? 0.4 : 0) +
     (hideCurrency ? 0 : 1.05) +
-    Math.max(...[minorUnits, ...alike].map((one) => widthOf(format(one))))
+    Math.max(...[amount, ...others].map(widthOf))
   return (
     <span className="@container block">
       <span
-        style={{ '--width': width } as CSSProperties}
+        style={
+          {
+            '--width': widest(alike),
+            '--phone-width': widest(alikeOnPhone),
+          } as CSSProperties
+        }
         className={`block leading-[0.86] font-black tracking-[-0.03em] whitespace-nowrap ${sizes[size]}`}
       >
         <span

@@ -17,6 +17,7 @@ beforeEach(() => {
   mockGet('/api/v1/currencies/supported', currencies)
   mockGroup()
   mockGet('/api/v1/account/join-requests', [])
+  mockGet('/api/v1/account/to-do', [])
   mockGet(url, pageOf(groups))
 })
 

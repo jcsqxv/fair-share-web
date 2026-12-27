@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
+import { toDoKey } from '@/groups/useToDo'
 import type { components } from '@/api/schema'
 import { usePeople } from '@/balances/usePeople'
 
@@ -25,6 +26,7 @@ export function reload(queryClient: QueryClient, groupId: string) {
     ['groups', groupId, 'settlements'],
     ['groups', groupId, 'balances'],
     ['groups', 'list'],
+    toDoKey,
   ]) {
     void queryClient.invalidateQueries({ queryKey })
   }

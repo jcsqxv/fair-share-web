@@ -1,13 +1,18 @@
+import { useId, useState } from 'react'
+import { ChevronDownIcon, ClockIcon } from 'lucide-react'
+
 import { formErrors } from '@/api/formErrors'
-import { formatDay } from '@/app/dates'
+import type { components } from '@/api/schema'
+import { dayInText } from '@/app/dates'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
-import { StatusTag } from '@/components/ui/status-tag'
 import { useJoinRequests, useWithdrawJoinRequest } from './useJoinRequests'
 
-/** Groups the person has asked to join. Shows nothing when there are none. */
-export function PendingJoinRequests() {
+type PendingJoinRequestsProps = { onWithdrawn: () => void }
+
+/** Rows for the groups the person has asked to join. */
+export function PendingJoinRequests({ onWithdrawn }: PendingJoinRequestsProps) {
   const requests = useJoinRequests()
   const withdraw = useWithdrawJoinRequest()
   const pending = requests.data?.filter(({ status }) => status === 'PENDING')
@@ -15,64 +20,105 @@ export function PendingJoinRequests() {
   return (
     <>
       {requests.isLoadingError && (
-        <Notice
-          role="alert"
-          tone="problem"
-          className="basis-full md:px-5"
-          action={
-            <Button variant="outline" onClick={() => void requests.refetch()}>
-              Try again
-            </Button>
-          }
-        >
-          Couldn’t load your requests to join groups.
-        </Notice>
+        <li>
+          <Notice
+            role="alert"
+            tone="problem"
+            className="md:px-5"
+            action={
+              <Button variant="outline" onClick={() => void requests.refetch()}>
+                Try again
+              </Button>
+            }
+          >
+            Couldn’t load your requests to join groups.
+          </Notice>
+        </li>
       )}
       {withdraw.isError && (
-        <Notice role="alert" tone="problem" className="basis-full md:px-5">
-          {formErrors(withdraw.error, []).general.join(' ')}
-        </Notice>
+        <li>
+          <Notice role="alert" tone="problem" className="md:px-5">
+            {formErrors(withdraw.error, []).general.join(' ')}
+          </Notice>
+        </li>
       )}
-      {pending && pending.length > 0 && (
-        <section className="min-w-0 flex-[1_1_18rem]">
-          <h2 className="mb-3.5 text-[1.375rem] md:text-[1.625rem]">
-            Waiting for approval
-          </h2>
-          <ul>
-            {pending.map((request) => (
-              <li
-                key={request.id}
-                className="flex flex-wrap items-center justify-between gap-x-4.5 gap-y-2.5 border-t py-4"
-              >
-                <div className="min-w-0 flex-[1_1_9rem]">
-                  <h3 className="text-xl leading-tight font-medium tracking-normal wrap-anywhere">
-                    {request.groupName}
-                  </h3>
-                  <p className="mt-1 text-muted-foreground">
-                    Asked {formatDay(request.createdAt)}
-                  </p>
-                </div>
-                <StatusTag status={request.status} />
-                <ConfirmDialog
-                  trigger={
-                    <Button variant="outline" disabled={withdraw.isPending}>
-                      Withdraw{' '}
-                      <span className="sr-only">
-                        request to {request.groupName}
-                      </span>
-                    </Button>
-                  }
-                  title={`Stop asking to join ${request.groupName}?`}
-                  description="You can ask again with the invite link while it works."
-                  confirmLabel="Withdraw request"
-                  destructive
-                  onConfirm={() => withdraw.mutate(request.id)}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {pending?.map((request) => (
+        <RequestRow
+          key={request.id}
+          request={request}
+          isWithdrawing={withdraw.isPending}
+          onWithdraw={() =>
+            withdraw.mutate(request.id, { onSuccess: onWithdrawn })
+          }
+        />
+      ))}
     </>
+  )
+}
+
+type RequestRowProps = {
+  request: components['schemas']['JoinRequestDTO']
+  isWithdrawing: boolean
+  onWithdraw: () => void
+}
+
+function RequestRow({
+  request: { groupName, createdAt },
+  isWithdrawing,
+  onWithdraw,
+}: RequestRowProps) {
+  const id = useId()
+  const [isOpen, setIsOpen] = useState(false)
+  return (
+    <li className="border-t">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={id}
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex min-h-19 w-full cursor-pointer items-center gap-4 py-2.5 text-left hover:bg-muted"
+      >
+        <span className="flex size-11 shrink-0 items-center justify-center bg-settled-icon text-ink">
+          <ClockIcon aria-hidden="true" className="size-7" />
+        </span>
+        <span className="min-w-0 flex-1 wrap-anywhere">
+          <span className="block text-lg leading-[1.3] font-medium">
+            {groupName}
+          </span>{' '}
+          <span className="block text-muted-foreground">
+            Asked to join {dayInText(createdAt)}
+          </span>
+        </span>{' '}
+        <span className="shrink-0 text-xl font-medium">Waiting</span>
+        <ChevronDownIcon
+          aria-hidden="true"
+          className={`size-5 shrink-0 ${isOpen ? 'rotate-180' : ''}`}
+        />
+      </button>
+      <div
+        id={id}
+        hidden={!isOpen}
+        className="flex-wrap items-center justify-between gap-x-5 gap-y-3 pb-5 pl-15 not-[[hidden]]:flex"
+      >
+        <p>An admin has to let you in. We’ll email you when they answer.</p>
+        <ConfirmDialog
+          trigger={
+            <Button
+              variant="outline"
+              className="px-3.5"
+              disabled={isWithdrawing}
+            >
+              {isWithdrawing ? 'Withdrawing…' : 'Withdraw request'}
+            </Button>
+          }
+          title="Withdraw your request?"
+          description={`The admins of ${groupName} won’t see it any more. To ask again, you’ll need the invite link.`}
+          confirmLabel="Withdraw"
+          dismissLabel="Keep waiting"
+          destructive
+          onConfirm={onWithdraw}
+        />
+      </div>
+    </li>
   )
 }

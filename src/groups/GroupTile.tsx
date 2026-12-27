@@ -1,115 +1,111 @@
 import { Link } from 'react-router'
 
+import { shapeOf } from '@/account/shapes'
 import type { components } from '@/api/schema'
-import { formatDay } from '@/app/dates'
-import { LogoMark } from '@/components/Logo'
-import { Tag } from '@/components/ui/status-tag'
+import { art, pressed } from '@/balances/blocks'
+import { EntryRow } from '@/components/EntryRow'
+import { ShapeArt } from '@/components/ShapeArt'
 import { BlockAmount } from '@/money/BlockAmount'
-import { formatMoney } from '@/money/money'
+import { isLongAmount } from '@/money/isLongAmount'
+import { formatAmount, formatBalance, formatMoney } from '@/money/money'
 
 type Group = components['schemas']['GroupSummaryDTO']
 
 const direction = (balance: number) =>
   balance > 0 ? 'You are owed' : 'You owe'
 
-const members = ({ activeMembers }: Group) =>
-  `${activeMembers} ${activeMembers === 1 ? 'member' : 'members'}`
+/** The most characters that fit half of a phone. */
+const HALF = 6
 
-type GroupTileProps = {
-  group: Group
-  /** Balances of the other groups on the page, in the same currency. */
-  beside: readonly number[]
-}
-
-/** Coloured by whether the person is owed or owes. */
-export function GroupTile({ group, beside }: GroupTileProps) {
-  const { yourBalance, currency } = group
-  const active = `${members(group)}, active ${formatDay(group.lastActivityAt)}`
-
-  if (yourBalance === 0) {
-    return (
-      <Link
-        to={`/groups/${group.id}`}
-        className="group flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-settled px-5 py-4 -outline-offset-6 md:px-10 md:py-6"
-      >
-        <span className="min-w-0">
-          <span className="block text-[1.375rem] leading-tight font-bold tracking-[-0.035em] wrap-anywhere group-hover:underline md:text-[1.75rem]">
-            {group.name}
-          </span>
-          <span className="block font-normal">{active}</span>
-        </span>
-        <span className="flex items-center gap-3 text-lg font-medium tracking-tight md:text-2xl">
-          <LogoMark className="size-7" />
-          You’re square
-        </span>
-      </Link>
-    )
-  }
-
-  const owed = yourBalance > 0
+/** Groups with money to settle, coloured by which way it goes. */
+export function GroupTiles({ groups }: { groups: readonly Group[] }) {
+  const tiles = groups.map((group) => {
+    const beside = groups
+      .filter(({ currency }) => currency === group.currency)
+      .map(({ yourBalance }) => yourBalance)
+    const amount = Math.abs(group.yourBalance)
+    const text = formatBalance(amount, group.currency, beside)
+    return { group, beside, amount, text, isWide: text.length > HALF }
+  })
+  // All as large as the longest allows. On a phone, a wide one has its own row.
+  const alike = tiles.map(({ text }) => text)
+  const alikeOnPhone = tiles.flatMap(({ text, isWide }) =>
+    isWide ? [] : [text],
+  )
   return (
-    <Link
-      to={`/groups/${group.id}`}
-      className={`group relative flex h-full min-h-44 flex-col justify-between gap-4 overflow-hidden px-5 pt-4 pb-4.5 -outline-offset-6 md:min-h-77.5 md:px-10 md:pt-6.5 md:pb-7 ${owed ? 'block-you' : 'block-other'}`}
+    <ul
+      className={`flex flex-wrap gap-1 md:grid ${tiles.length > 4 ? 'md:grid-cols-4' : 'md:grid-cols-[repeat(auto-fit,minmax(min(100%,14.375rem),1fr))]'}`}
     >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 100 100"
-        className={`absolute right-0 bottom-0 h-[62%] ${owed ? 'fill-you-shape' : 'fill-other-shape'}`}
-      >
-        <path
-          d={
-            owed
-              ? 'M0 100A100 100 0 0 1 100 0V100Z'
-              : 'M0 0H100V100H79.79A79.79 79.79 0 0 0 0 20.21Z'
-          }
-        />
-      </svg>
-      <span className="relative">
-        <span className="block text-[1.5625rem] leading-[1.1] font-bold tracking-[-0.035em] wrap-anywhere group-hover:underline md:text-[2.125rem]">
-          {group.name}
-        </span>
-        <span className="block font-normal">{active}</span>
-      </span>
-      <span className="relative">
-        <span className="mb-2 block text-[1.0625rem] font-medium">
-          {direction(yourBalance)}
-        </span>
-        <BlockAmount
-          minorUnits={Math.abs(yourBalance)}
-          currency={currency}
-          beside={beside}
-          isCurrencyBold
-        />
-      </span>
-    </Link>
+      {tiles.map(({ group, beside, amount, text, isWide }) => (
+        <li
+          key={group.id}
+          className={`min-w-0 grow ${isWide ? 'basis-full' : 'basis-[calc(50%-0.125rem)]'}`}
+        >
+          <Link
+            to={`/groups/${group.id}`}
+            className={`relative flex h-full min-h-37.5 flex-col justify-between gap-3.5 overflow-hidden px-4 py-3.5 md:min-h-47.5 md:px-5 md:py-4.5 ${pressed} ${group.yourBalance > 0 ? 'block-you' : 'block-other'}`}
+          >
+            <ShapeArt
+              shape={shapeOf(group.createdBy.id)}
+              className={`${art} ${group.yourBalance > 0 ? 'fill-you-shape' : 'fill-other-shape'}`}
+            />
+            <span className="relative text-[1.1875rem] leading-[1.15] font-bold tracking-[-0.02em] wrap-anywhere md:text-[1.375rem]">
+              {group.name}
+            </span>{' '}
+            <span className="relative">
+              <span className="mb-2 block font-medium">
+                {direction(group.yourBalance)}
+              </span>{' '}
+              <BlockAmount
+                minorUnits={amount}
+                currency={group.currency}
+                beside={beside}
+                alike={alike}
+                alikeOnPhone={isWide ? [text] : alikeOnPhone}
+                size="tile"
+                isCurrencyBold
+              />
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
 
-/** One line in the list of archived groups. */
-export function ArchivedGroup({ group }: { group: Group }) {
-  const { yourBalance, currency } = group
+/** Any other group, on one line. */
+export function GroupRow({ group }: { group: Group }) {
+  const { yourBalance, currency, activeMembers } = group
+  const isArchived = group.status === 'ARCHIVED'
+  const amount = Math.abs(yourBalance)
   return (
-    <Link
+    <EntryRow
       to={`/groups/${group.id}`}
-      className="group flex flex-wrap items-center justify-between gap-x-4.5 gap-y-2.5 border-t py-4"
+      avatar={{
+        shape: shapeOf(group.createdBy.id),
+        tone:
+          isArchived || yourBalance === 0
+            ? 'quiet'
+            : yourBalance > 0
+              ? 'you'
+              : 'other',
+      }}
+      title={group.name}
+      detail={
+        isArchived
+          ? 'Archived, read only'
+          : `${activeMembers} ${activeMembers === 1 ? 'member' : 'members'}`
+      }
+      amount={
+        yourBalance === 0 ? 'You’re square' : formatMoney(amount, currency)
+      }
+      isLong={yourBalance !== 0 && isLongAmount(formatAmount(amount, currency))}
     >
-      <span className="min-w-0">
-        <span className="block text-xl leading-tight font-medium wrap-anywhere group-hover:underline">
-          {group.name}
-        </span>
-        <span className="mt-1 block text-muted-foreground">
-          {members(group)}, read only
-        </span>
-      </span>
-      {yourBalance === 0 ? (
-        <Tag className="bg-settled">You’re square</Tag>
-      ) : (
-        <span className="font-medium">
-          {direction(yourBalance)}{' '}
-          {formatMoney(Math.abs(yourBalance), currency)}
+      {yourBalance !== 0 && (
+        <span className="block text-muted-foreground">
+          {direction(yourBalance)}
         </span>
       )}
-    </Link>
+    </EntryRow>
   )
 }

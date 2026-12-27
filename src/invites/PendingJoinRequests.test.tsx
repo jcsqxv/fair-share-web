@@ -12,17 +12,19 @@ import { server } from '@/test/server'
 const url = '/api/v1/account/join-requests'
 const cancelUrl = '/api/v1/account/join-requests/{requestId}/cancel'
 
-beforeEach(() => mockGet('/api/v1/groups', pageOf(groups)))
+beforeEach(() => {
+  mockGet('/api/v1/groups', pageOf(groups))
+  mockGet('/api/v1/account/to-do', [])
+})
+
+const row = () => screen.findByRole('button', { name: /^Book club/ })
 
 const withdraw = async () => {
-  await userEvent.click(
-    await screen.findByRole('button', {
-      name: 'Withdraw request to Book club',
-    }),
-  )
+  await userEvent.click(await row())
   await userEvent.click(
     screen.getByRole('button', { name: 'Withdraw request' }),
   )
+  await userEvent.click(screen.getByRole('button', { name: 'Withdraw' }))
 }
 
 it('shows only the requests still waiting', async () => {
@@ -31,9 +33,9 @@ it('shows only the requests still waiting', async () => {
     { ...joinRequest, id: 'old', groupName: 'Chess', status: 'REJECTED' },
   ])
   await openApp('/')
-  expect(
-    await screen.findByRole('heading', { name: 'Book club' }),
-  ).toBeInTheDocument()
+  expect(await row()).toHaveTextContent(
+    'Book club Asked to join on 24 December Waiting',
+  )
   expect(screen.queryByText('Chess')).not.toBeInTheDocument()
 })
 
@@ -41,15 +43,16 @@ it('withdraws a request once it is confirmed', async () => {
   mockGet(url, [joinRequest])
   const sent = mockPost(cancelUrl, { ...joinRequest, status: 'CANCELLED' })
   await openApp('/')
-  await screen.findByRole('heading', { name: 'Waiting for approval' })
+  await row()
 
   mockGet(url, [{ ...joinRequest, status: 'CANCELLED' }])
   await withdraw()
   await waitFor(() =>
     expect(
-      screen.queryByRole('heading', { name: 'Waiting for approval' }),
+      screen.queryByRole('button', { name: /^Book club/ }),
     ).not.toBeInTheDocument(),
   )
+  expect(screen.getByRole('heading', { name: 'Your groups' })).toHaveFocus()
   expect(sent.map(({ path }) => path)).toEqual([
     `/api/v1/account/join-requests/${joinRequest.id}/cancel`,
   ])
@@ -59,7 +62,7 @@ it('shows the new group when an admin let the person in first', async () => {
   mockGet(url, [joinRequest])
   mockPost(cancelUrl, errors.alreadyDecided)
   await openApp('/')
-  await screen.findByRole('heading', { name: 'Waiting for approval' })
+  await row()
 
   mockGet(url, [{ ...joinRequest, status: 'APPROVED' }])
   mockGet(
@@ -90,8 +93,28 @@ it('does not wait for the groups', async () => {
   mockGet(url, [joinRequest])
   server.use(http.get('http://api.test/api/v1/groups', () => delay('infinite')))
   await openApp('/')
-  expect(
-    await screen.findByRole('heading', { name: 'Book club' }),
-  ).toBeInTheDocument()
+  expect(await row()).toBeInTheDocument()
   expect(screen.getByText('Loading your groups…')).toBeInTheDocument()
+})
+
+it('opens a request in place, and asks before withdrawing it', async () => {
+  mockGet(url, [joinRequest])
+  const sent = mockPost(cancelUrl, { ...joinRequest, status: 'CANCELLED' })
+  await openApp('/')
+  const button = await row()
+  expect(button).toHaveAttribute('aria-expanded', 'false')
+  expect(
+    screen.queryByRole('button', { name: 'Withdraw request' }),
+  ).not.toBeInTheDocument()
+  await userEvent.click(button)
+  expect(button).toHaveAttribute('aria-expanded', 'true')
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Withdraw request' }),
+  )
+  expect(screen.getByRole('alertdialog')).toHaveAccessibleName(
+    'Withdraw your request?',
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'Keep waiting' }))
+  expect(await row()).toBeInTheDocument()
+  expect(sent).toEqual([])
 })
