@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { userManager } from '@/auth/session'
 import { account, invite } from '@/test/data'
-import { mockGet } from '@/test/mockApi'
+import { mockGet, mockPost } from '@/test/mockApi'
 import { mockGroup } from '@/test/mockGroup'
 import { testUser } from '@/test/user'
 import { queryClient } from './queryClient'
@@ -52,9 +52,10 @@ describe('routes', () => {
   })
 
   it('serves /unsubscribe without signing in', async () => {
+    mockPost('/api/v1/email/unsubscribe', { unsubscribed: 'ACTIVITY' })
     open('/unsubscribe?token=abc')
     expect(
-      await screen.findByRole('heading', { name: 'Unsubscribe' }),
+      await screen.findByRole('heading', { name: 'You’re unsubscribed' }),
     ).toBeInTheDocument()
   })
 

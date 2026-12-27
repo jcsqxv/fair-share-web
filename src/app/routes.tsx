@@ -22,7 +22,7 @@ import { JoinPage } from '@/invites/JoinPage'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
 import { NotificationsPage } from '@/notifications/NotificationsPage'
 import { NotFound } from '@/pages/NotFound'
-import { Placeholder } from '@/pages/Placeholder'
+import { UnsubscribePage } from '@/pages/UnsubscribePage'
 import { EditRecurringPage } from '@/recurring/EditRecurringPage'
 import { RecurringPage } from '@/recurring/RecurringPage'
 import { PaymentPage } from '@/settlements/PaymentPage'
@@ -31,16 +31,6 @@ import { PayTitle } from '@/settlements/PayTitle'
 import { Layout } from './Layout'
 import { Moved } from './Moved'
 import { accountPlace, notificationsPlace, type Place } from './place'
-
-const page = (
-  path: string,
-  title: string,
-  place?: Omit<Place, 'title'>,
-): RouteObject => ({
-  path,
-  element: <Placeholder title={title} />,
-  handle: { title, ...place },
-})
 
 const group = '/groups/:id'
 
@@ -58,7 +48,7 @@ const moved = (from: string, title: string, to: string): RouteObject =>
 // renaming one breaks messages people already have.
 export const routes: RouteObject[] = [
   // Linked, and works without signing in.
-  page('/unsubscribe', 'Unsubscribe'),
+  { path: '/unsubscribe', element: <UnsubscribePage /> },
   {
     element: <RequireAuth />,
     children: [
