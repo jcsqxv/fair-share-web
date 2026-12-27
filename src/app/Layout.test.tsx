@@ -26,8 +26,9 @@ it.each([
 
 it('shows sign-in after a 401, without going to Keycloak by itself', async () => {
   const signIn = vi.spyOn(userManager, 'signinRedirect').mockResolvedValue()
-  await openApp('/notifications')
-  mockGetError('/api/v1/account', errors.unauthorized)
+  await openApp('/notifications', () =>
+    mockGetError('/api/v1/account', errors.unauthorized),
+  )
   expect(
     await screen.findByRole('button', { name: 'Sign in' }),
   ).toBeInTheDocument()
