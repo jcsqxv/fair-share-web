@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it } from 'vitest'
 
@@ -9,7 +9,7 @@ import { mockGroup } from '@/test/mockGroup'
 import { openApp } from '@/test/openApp'
 
 const url = '/api/v1/groups/{groupId}/expenses'
-const receiptUrl = '/api/v1/groups/{groupId}/expenses/{expenseId}/receipt'
+const photosUrl = '/api/v1/groups/{groupId}/expenses/{expenseId}/photos'
 
 const photo = (name = 'receipt.jpg', type = 'image/jpeg', size = 100) =>
   new File([new Uint8Array(size)], name, { type })
@@ -19,59 +19,77 @@ beforeEach(() => mockGroup())
 // The browser's own filter of file types can be got around.
 const user = userEvent.setup({ applyAccept: false })
 
+const named = (name: string) => photo(name)
+
 const fill = async () => {
-  await openApp(`/groups/${group.id}/expenses/new`)
+  const router = await openApp(`/groups/${group.id}/expenses/new`)
   await user.type(await screen.findByLabelText('What was it for?'), 'Groceries')
   await user.type(screen.getByLabelText('Amount'), '300')
+  return router
 }
-const field = () => screen.getByLabelText(/^Receipt/)
+const field = () => screen.getByLabelText(/^Photos/)
 const save = () =>
   user.click(screen.getByRole('button', { name: 'Save expense' }))
 
-it('sends the receipt once the expense is saved', async () => {
+it('sends the photos once the expense is saved, one request each', async () => {
   mockPost(url, groceries)
-  const sent = mockPost(receiptUrl, groceries)
+  const sent = mockPost(photosUrl, groceries)
   await fill()
-  await user.upload(field(), photo())
+  await user.upload(field(), [photo('one.jpg'), photo('two.jpg')])
   await save()
   await screen.findByRole('heading', { name: 'Groceries' })
-  await waitFor(() => expect(sent).toHaveLength(1))
-  expect(sent[0]?.path).toMatch(/\/expenses\/groceries\/receipt$/)
+  await waitFor(() => expect(sent).toHaveLength(2))
+  expect(sent[0]?.path).toMatch(/\/expenses\/groceries\/photos$/)
+  expect(sent[0]?.key).toBeTruthy()
+  expect(sent[0]?.key).not.toBe(sent[1]?.key)
   expect(sent[0]?.body).toMatchObject({ file: 'image/jpeg' })
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
 it('sends none when none was chosen', async () => {
   mockPost(url, groceries)
-  const sent = mockPost(receiptUrl, groceries)
+  const sent = mockPost(photosUrl, groceries)
   await fill()
   await save()
   await screen.findByRole('heading', { name: 'Groceries' })
   expect(sent).toHaveLength(0)
 })
 
-it('keeps the expense when the receipt fails, and tries the photo again', async () => {
+it('sends only the photo again that failed, with the same key', async () => {
   const added = mockPost(url, groceries)
-  const lost = mockPost(receiptUrl, 'no connection')
+  const first = mockPost(photosUrl, [groceries, 'no connection', groceries])
   await fill()
-  await user.upload(field(), photo())
+  await user.upload(field(), ['one.jpg', 'two.jpg', 'three.jpg'].map(named))
   await save()
   const alert = await screen.findByRole('alert')
-  expect(alert).toHaveTextContent('The expense is saved, but the receipt isn’t')
-  expect(lost).toHaveLength(1)
+  expect(alert).toHaveTextContent('The expense is saved, but 1 photo isn’t')
+  expect(alert).toHaveTextContent('two.jpg didn’t upload.')
+  expect(first).toHaveLength(3)
 
-  const sent = mockPost(receiptUrl, groceries)
+  const sent = mockPost(photosUrl, groceries)
   await user.click(
-    within(alert).getByRole('button', { name: 'Add the receipt again' }),
+    within(alert).getByRole('button', { name: 'Send 1 photo again' }),
   )
+  await waitFor(() => expect(sent).toHaveLength(1))
   await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
-  expect(sent[0]?.body).toMatchObject({ file: 'image/jpeg' })
+  expect(sent[0]?.key).toBe(first[1]?.key)
   expect(added).toHaveLength(1)
+})
+
+it('carries on when the person leaves the expense', async () => {
+  mockPost(url, groceries)
+  const sent = mockPost(photosUrl, groceries)
+  const router = await fill()
+  await user.upload(field(), ['one.jpg', 'two.jpg', 'three.jpg'].map(named))
+  await save()
+  await screen.findByRole('heading', { name: 'Groceries' })
+  await act(() => router.navigate('/'))
+  await waitFor(() => expect(sent).toHaveLength(3))
 })
 
 it('waits for the API to accept requests again', async () => {
   mockPost(url, groceries)
-  mockPost(receiptUrl, errors.rateLimited)
+  mockPost(photosUrl, errors.rateLimited)
   await fill()
   await user.upload(field(), photo())
   await save()
@@ -84,9 +102,9 @@ it.each([
   ['of another type', photo('receipt.pdf', 'application/pdf')],
   ['too big', photo('huge.jpg', 'image/jpeg', 5 * 1024 * 1024 + 1)],
   ['empty', photo('empty.jpg', 'image/jpeg', 0)],
-])('refuses a file that is %s, and keeps the one before', async (_, wrong) => {
+])('refuses a file that is %s, and keeps the others', async (_, wrong) => {
   mockPost(url, groceries)
-  const sent = mockPost(receiptUrl, groceries)
+  const sent = mockPost(photosUrl, groceries)
   await fill()
   await user.upload(field(), photo())
   await user.upload(field(), wrong)
@@ -98,7 +116,7 @@ it.each([
 
 it('can leave the photo out again', async () => {
   mockPost(url, groceries)
-  const sent = mockPost(receiptUrl, groceries)
+  const sent = mockPost(photosUrl, groceries)
   await fill()
   await user.upload(field(), photo())
   await user.click(screen.getByRole('button', { name: 'Remove receipt.jpg' }))
@@ -108,9 +126,9 @@ it('can leave the photo out again', async () => {
   expect(sent).toHaveLength(0)
 })
 
-it('offers another photo when the API refused this one', async () => {
+it('doesn’t offer to repeat a photo that the API refused', async () => {
   mockPost(url, groceries)
-  mockPost(receiptUrl, {
+  mockPost(photosUrl, {
     status: 400,
     code: 'INVALID_FILE',
     message: 'The file is not an image.',
@@ -120,13 +138,10 @@ it('offers another photo when the API refused this one', async () => {
   await user.upload(field(), photo())
   await save()
   const alert = await screen.findByRole('alert')
-  expect(alert).toHaveTextContent('The file is not an image.')
-  // Another that is wrong as well, and then a good one.
-  const another = within(alert).getByLabelText('Choose another')
-  await user.upload(another, photo('receipt.pdf', 'application/pdf'))
-  expect(alert).toHaveTextContent('Can’t use receipt.pdf')
-  const sent = mockPost(receiptUrl, groceries)
-  await user.upload(another, photo('better.png', 'image/png'))
-  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
-  expect(sent[0]?.body).toMatchObject({ file: 'image/png' })
+  expect(alert).toHaveTextContent(
+    'Can’t use receipt.jpg. The file is not an image.',
+  )
+  expect(within(alert).queryByRole('button', { name: /again/ })).toBeNull()
+  await user.click(within(alert).getByRole('button', { name: 'Dismiss' }))
+  expect(screen.queryByRole('alert')).toBeNull()
 })

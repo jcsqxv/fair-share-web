@@ -19,10 +19,9 @@ import { useGroup } from '@/groups/useGroup'
 import { formatMoney } from '@/money/money'
 import { peopleFor } from './draft'
 import { ExpenseChanges } from './ExpenseChanges'
-import { ExpensePayers } from './ExpensePayers'
-import { ExpenseReceipt } from './ExpenseReceipt'
+import { ExpensePhotos } from './ExpensePhotos'
 import { ExpenseTotal } from './ExpenseTotal'
-import { ReceiptNotice } from './ReceiptNotice'
+import { PhotoNotice } from './PhotoNotice'
 import {
   useCanChange,
   useCanRestore,
@@ -73,11 +72,10 @@ export function ExpensePage() {
   const { title, notes, payers, splits, deleted, deletedBy, createdBy } =
     expense.data
   const people = peopleFor(group.activeMembers, you, [...payers, ...splits])
-  // Anyone who paid may, besides those who can change the rest.
-  const canChangeReceipt =
-    canChange ||
-    (group.status === 'ACTIVE' && payers.some(({ userId }) => userId === you))
-  const onReload = async () => (await expense.refetch()).data
+  const isActive = group.status === 'ACTIVE' && !deleted
+  // Five links expire together, and one answer renews them all.
+  const onReload = async () =>
+    (await expense.refetch({ cancelRefetch: false })).data
   const all = { expense: expense.data, people, shapes }
   const problem =
     describeFailure(
@@ -95,12 +93,7 @@ export function ExpensePage() {
           {problem}
         </Notice>
       )}
-      {!deleted && (
-        <ReceiptNotice
-          of={{ groupId: id, expenseId }}
-          onReload={() => void onReload()}
-        />
-      )}
+      <PhotoNotice expenseId={expenseId} withExpense />
       <PageTitle
         detail={
           <Origin
@@ -149,18 +142,7 @@ export function ExpensePage() {
         }
       />
       <div className="grid gap-x-14 gap-y-10 px-5 pt-7.5 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-10">
-          <ExpenseChanges {...all} />
-          {!deleted && (
-            <ExpensePayers
-              {...all}
-              canChangeProof={(payerId) =>
-                group.status === 'ACTIVE' && (isAdmin || payerId === you)
-              }
-              onReload={onReload}
-            />
-          )}
-        </div>
+        <ExpenseChanges {...all} />
         <div className="flex min-w-0 flex-col gap-10">
           <Conversion expense={expense.data} />
           {notes && (
@@ -170,13 +152,18 @@ export function ExpensePage() {
               </p>
             </Section>
           )}
-          {!deleted && (
-            <ExpenseReceipt
-              expense={expense.data}
-              canChange={canChangeReceipt}
-              onReload={onReload}
-            />
-          )}
+          <ExpensePhotos
+            expense={expense.data}
+            canAdd={
+              isActive &&
+              (canChange || payers.some(({ userId }) => userId === you))
+            }
+            canRemove={({ addedBy }) =>
+              isActive && (isAdmin || addedBy.id === you)
+            }
+            nameOf={nameOf}
+            onReload={onReload}
+          />
         </div>
       </div>
     </>

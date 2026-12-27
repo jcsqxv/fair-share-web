@@ -3,53 +3,73 @@ import type { ReactNode, Ref } from 'react'
 import { Button } from '@/components/ui/button'
 import { photoTypes, refusePhoto } from './photos'
 
-type PhotoButtonProps = {
+type FileButtonProps = {
   /** For a screen reader, when the text alone doesn't say what it's for. */
   label?: string
-  /** Keeps its place for the keyboard, but takes nothing. */
-  isBusy?: boolean
-  onChoose: (photo: File) => void
-  /** Gets why the file can't be used. */
-  onRefuse: (reason: string) => void
   ref?: Ref<HTMLInputElement>
   children: ReactNode
 }
 
-/** A file field that looks like a button, and acts as soon as one is chosen. */
+type PhotoButtonProps = FileButtonProps & {
+  onChoose: (photo: File) => void
+  /** Gets why the file can't be used. */
+  onRefuse: (reason: string) => void
+}
+
+/** Takes one photo that the API will accept, as soon as it's chosen. */
 export function PhotoButton({
-  label,
-  isBusy = false,
   onChoose,
   onRefuse,
+  ...props
+}: PhotoButtonProps) {
+  return (
+    <PhotosButton
+      {...props}
+      multiple={false}
+      onChoose={([file]) => {
+        if (!file) return
+        const refusal = refusePhoto(file)
+        if (refusal) onRefuse(refusal)
+        else onChoose(file)
+      }}
+    />
+  )
+}
+
+type PhotosButtonProps = FileButtonProps & {
+  multiple?: boolean
+  /** Gets them as they are, so also ones that can't be used. */
+  onChoose: (files: File[]) => void
+}
+
+/** A file field that looks like a button. */
+export function PhotosButton({
+  label,
+  multiple = true,
+  onChoose,
   ref,
   children,
-}: PhotoButtonProps) {
+}: PhotosButtonProps) {
   return (
     <Button
       asChild
       variant="outline"
-      className={`relative has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring ${isBusy ? 'pointer-events-none border-transparent bg-disabled text-disabled-foreground' : ''}`}
+      className="relative has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring"
     >
       <label>
         {children}
         <input
           ref={ref}
           type="file"
+          multiple={multiple}
           accept={photoTypes.join()}
           aria-label={label}
-          aria-disabled={isBusy || undefined}
           className="sr-only"
-          onClick={(event) => {
-            if (isBusy) event.preventDefault()
-          }}
           onChange={(event) => {
-            const file = event.target.files?.[0]
+            const files = [...(event.target.files ?? [])]
             // The same file can then be chosen again.
             event.target.value = ''
-            if (!file || isBusy) return
-            const refusal = refusePhoto(file)
-            if (refusal) onRefuse(refusal)
-            else onChoose(file)
+            if (files.length > 0) onChoose(files)
           }}
         />
       </label>

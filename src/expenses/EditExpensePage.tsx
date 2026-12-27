@@ -14,7 +14,7 @@ import { useMembers } from '@/groups/useMembers'
 import { draftOf, peopleFor, type Draft } from './draft'
 import { ExpenseForm } from './ExpenseForm'
 import { useCanChange, useEditExpense, useExpense } from './useExpense'
-import { useSendPhoto } from './usePhotos'
+import { useSendPhotos } from './usePhotos'
 
 export function EditExpensePage() {
   usePageTitle('Edit expense')
@@ -28,17 +28,15 @@ export function EditExpensePage() {
   const page = `/groups/${id}/expenses/${expenseId}`
   const navigate = useNavigate()
   const { before, goBack } = useVisited()
-  const receipt = useRef<File>(undefined)
-  const sendReceipt = useSendPhoto()
+  const photos = useRef<readonly File[]>([])
+  const sendPhotos = useSendPhotos()
   const edit = useEditExpense(id, expenseId, () => {
-    if (receipt.current) {
-      sendReceipt.mutate({
-        groupId: id,
-        expenseId,
-        photo: receipt.current,
-        withExpense: true,
-      })
-    }
+    sendPhotos({
+      groupId: id,
+      expenseId,
+      photos: photos.current,
+      withExpense: true,
+    })
     if (before?.path === page) goBack()
     else void navigate(page, { replace: true })
   })
@@ -81,7 +79,7 @@ export function EditExpensePage() {
     )
   }
 
-  const { payers, splits, receiptUrl } = expense.data
+  const { payers, splits, photos: saved } = expense.data
   return (
     <>
       <PageTitle>Edit expense</PageTitle>
@@ -95,14 +93,11 @@ export function EditExpensePage() {
         ])}
         shapes={shapes}
         isNew={false}
-        hasReceipt={Boolean(receiptUrl)}
-        withProof={payers
-          .filter(({ proofUrl }) => proofUrl)
-          .map(({ userId }) => userId)}
+        savedPhotos={saved.length}
         isSaving={edit.isPending || edit.isSuccess}
         error={edit.error}
-        onSave={(body, photo) => {
-          receipt.current = photo
+        onSave={(body, chosen) => {
+          photos.current = chosen
           edit.mutate(body)
         }}
       />

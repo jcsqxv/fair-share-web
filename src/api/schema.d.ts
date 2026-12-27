@@ -296,7 +296,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/groups/{groupId}/expenses/{expenseId}/payers/{userId}/proof": {
+    "/api/v1/groups/{groupId}/expenses/{expenseId}/photos": {
         parameters: {
             query?: never;
             header?: never;
@@ -305,14 +305,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["attachPayerProof"];
-        delete: operations["removePayerProof"];
+        post: operations["addPhoto"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/groups/{groupId}/expenses/{expenseId}/receipt": {
+    "/api/v1/groups/{groupId}/expenses/{expenseId}/photos/{photoId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -321,8 +321,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["attachReceipt"];
-        delete: operations["removeReceipt"];
+        post?: never;
+        delete: operations["removePhoto"];
         options?: never;
         head?: never;
         patch?: never;
@@ -885,9 +885,9 @@ export interface components {
             originalAmount: number;
             originalCurrency: string;
             payers: components["schemas"]["ExpensePayerDTO"][];
+            photos: components["schemas"]["ExpensePhotoDTO"][];
             /** Format: date */
             rateDate: string;
-            receiptUrl?: string | null;
             /** Format: uuid */
             recurringExpenseId?: string | null;
             /** @enum {string} */
@@ -909,7 +909,6 @@ export interface components {
              * @description Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
              */
             originalAmount: number;
-            proofUrl?: string | null;
             /** Format: uuid */
             userId: string;
         };
@@ -921,6 +920,14 @@ export interface components {
             amount?: number | null;
             /** Format: uuid */
             userId: string;
+        };
+        ExpensePhotoDTO: {
+            /** Format: date-time */
+            addedAt: string;
+            addedBy: components["schemas"]["UserSummaryDTO"];
+            /** Format: uuid */
+            id: string;
+            url: string;
         };
         ExpenseRequest: {
             /**
@@ -1002,7 +1009,6 @@ export interface components {
             originalAmount: number;
             originalCurrency: string;
             payers: components["schemas"]["ExpensePayerDTO"][];
-            receiptUrl?: string | null;
             /** Format: uuid */
             recurringExpenseId?: string | null;
             /** @enum {string} */
@@ -3209,14 +3215,15 @@ export interface operations {
             };
         };
     };
-    attachPayerProof: {
+    addPhoto: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
             path: {
                 groupId: string;
                 expenseId: string;
-                userId: string;
             };
             cookie?: never;
         };
@@ -3229,8 +3236,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3285,155 +3292,14 @@ export interface operations {
             };
         };
     };
-    removePayerProof: {
+    removePhoto: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 groupId: string;
                 expenseId: string;
-                userId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description No valid access token: `UNAUTHORIZED`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    attachReceipt: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                groupId: string;
-                expenseId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "multipart/form-data": {
-                    /** Format: binary */
-                    file: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExpenseDetailDTO"];
-                };
-            };
-            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description No valid access token: `UNAUTHORIZED`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    removeReceipt: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                groupId: string;
-                expenseId: string;
+                photoId: string;
             };
             cookie?: never;
         };

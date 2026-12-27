@@ -9,7 +9,7 @@ import {
 
 import type { Shape } from '@/account/shapes'
 import type { components } from '@/api/schema'
-import { PhotoField } from '@/components/PhotoField'
+import { PhotosField } from '@/components/PhotosField'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
@@ -34,17 +34,15 @@ type ExpenseFormProps = {
   people: readonly Person[]
   shapes: ReadonlyMap<string, Shape>
   isNew: boolean
-  /** Whether a new photo would replace one. */
-  hasReceipt?: boolean
-  /** Payers with proof, which the API deletes when they stop being one. */
-  withProof?: readonly string[]
+  /** How many photos it has already. */
+  savedPhotos?: number
   isSaving: boolean
   error: Error | null
   /** Takes the place of the message for `error`. */
   notice?: ReactNode
   onSave: (
     body: components['schemas']['ExpenseRequest'],
-    receipt: File | undefined,
+    photos: readonly File[],
   ) => void
 }
 
@@ -55,15 +53,14 @@ export function ExpenseForm({
   people,
   shapes,
   isNew,
-  hasReceipt = false,
-  withProof = [],
+  savedPhotos,
   isSaving,
   error,
   notice,
   onSave,
 }: ExpenseFormProps) {
   const [draft, setDraft] = useState(start)
-  const [receipt, setReceipt] = useState<File>()
+  const [photos, setPhotos] = useState<readonly File[]>([])
   const [found, setFound] = useState<FieldErrors>({})
   const change = (changes: Partial<Draft>) =>
     setDraft((before) => ({ ...before, ...changes }))
@@ -71,14 +68,6 @@ export function ExpenseForm({
   const { currency, paidBy, split } = draft
   const sums = workOut(draft, people)
   const { problem } = sums
-
-  // Not while the payments are being typed, when someone's may be missing.
-  const losing =
-    sums.total > 0 && problem?.part !== 'payments'
-      ? people.filter(
-          ({ userId }) => withProof.includes(userId) && !sums.paid.get(userId),
-        )
-      : []
 
   const failure = describeSaveError(error, groupCurrency, isNew)
   const wrong: FieldErrors = { ...failure.fields, ...found }
@@ -100,7 +89,7 @@ export function ExpenseForm({
     const missing = findMissing(draft)
     setFound(missing)
     if (Object.keys(missing).length > 0) return
-    onSave(toRequest(draft, people, sums), receipt)
+    onSave(toRequest(draft, people, sums), photos)
   }
 
   const pickPayers = (next: Draft['paidBy']) =>
@@ -264,17 +253,6 @@ export function ExpenseForm({
               say what each share was.
             </p>
           )}
-          {losing.length > 0 && (
-            <Notice role="status" tone="problem" className="md:px-5">
-              Saving deletes{' '}
-              {names.format(
-                losing.map(({ name, isYou }) =>
-                  isYou ? 'your proof' : `${name}’s proof`,
-                ),
-              )}{' '}
-              of payment, because only people who paid can have one.
-            </Notice>
-          )}
           <Segmented
             legend={
               paidBy === 'own'
@@ -310,12 +288,10 @@ export function ExpenseForm({
               problem={problemIn('shares', sums)}
             />
           )}
-          <PhotoField
-            label="Receipt"
-            optional
-            photo={receipt}
-            onPhotoChange={setReceipt}
-            help={`JPEG, PNG or WebP, up to 5 MB${hasReceipt ? '. It replaces the one there is' : ''}`}
+          <PhotosField
+            photos={photos}
+            onPhotosChange={setPhotos}
+            saved={savedPhotos}
           />
           <Field label="Notes" optional error={wrong.notes}>
             {(control) => (
@@ -341,8 +317,6 @@ export function ExpenseForm({
     </form>
   )
 }
-
-const names = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 
 const problemIn = (part: 'payments' | 'shares', { problem }: Sums) =>
   problem?.part === part ? problem : undefined

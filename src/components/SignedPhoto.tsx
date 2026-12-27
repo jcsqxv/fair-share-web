@@ -11,6 +11,8 @@ type SignedPhotoProps = {
   className?: string
   /** Puts the photo in something, such as a button. Left out once it fails. */
   wrap?: (photo: ReactNode) => ReactNode
+  /** Takes the place of the message when it can't be loaded. */
+  fallback?: ReactNode
 }
 
 /**
@@ -22,7 +24,14 @@ export function SignedPhoto(props: SignedPhotoProps) {
   return <Photo key={props.url.split('?')[0]} {...props} />
 }
 
-function Photo({ url, alt, onExpired, className, wrap }: SignedPhotoProps) {
+function Photo({
+  url,
+  alt,
+  onExpired,
+  className,
+  wrap,
+  fallback,
+}: SignedPhotoProps) {
   const [link, setLink] = useState({ url, tries: 0 })
   const [hasFailed, setHasFailed] = useState(false)
 
@@ -33,6 +42,7 @@ function Photo({ url, alt, onExpired, className, wrap }: SignedPhotoProps) {
     else setHasFailed(true)
   }
 
+  if (hasFailed && fallback) return fallback
   if (hasFailed) {
     return (
       <div role="alert" className="flex flex-col items-start gap-3 p-5">

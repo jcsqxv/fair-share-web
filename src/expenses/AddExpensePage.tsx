@@ -14,7 +14,7 @@ import { useMembers } from '@/groups/useMembers'
 import { newDraft, peopleFor } from './draft'
 import { ExpenseForm } from './ExpenseForm'
 import { useAddExpense } from './useExpense'
-import { useSendPhoto } from './usePhotos'
+import { useSendPhotos } from './usePhotos'
 
 export function AddExpensePage() {
   usePageTitle('Add an expense')
@@ -29,18 +29,16 @@ export function AddExpensePage() {
   // instead of adding a second one.
   // It isn't state, as a new one has to count for the submit it comes with.
   const key = useRef('')
-  // Goes with the expense once that is saved.
-  const receipt = useRef<File>(undefined)
-  const sendReceipt = useSendPhoto()
+  // They follow the expense once that is saved.
+  const photos = useRef<readonly File[]>([])
+  const sendPhotos = useSendPhotos()
   const add = useAddExpense(id, (expense) => {
-    if (receipt.current) {
-      sendReceipt.mutate({
-        groupId: id,
-        expenseId: expense.id,
-        photo: receipt.current,
-        withExpense: true,
-      })
-    }
+    sendPhotos({
+      groupId: id,
+      expenseId: expense.id,
+      photos: photos.current,
+      withExpense: true,
+    })
     void navigate(`/groups/${id}/expenses/${expense.id}`, { replace: true })
   })
   const savedEarlier =
@@ -103,8 +101,8 @@ export function AddExpensePage() {
             </>
           )
         }
-        onSave={(body, photo) => {
-          receipt.current = photo
+        onSave={(body, chosen) => {
+          photos.current = chosen
           key.current ||= crypto.randomUUID()
           add.mutate({ body, idempotencyKey: key.current })
         }}
