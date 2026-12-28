@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useAuth } from 'react-oidc-context'
 import { Outlet, useLocation } from 'react-router'
 
+import { MissingPage } from '@/app/lazyPages'
 import { getDestination, rememberDestination } from './destination'
 import { Opening } from './Opening'
 import {
@@ -13,13 +14,24 @@ import { SignedOut } from './SignedOut'
 import { useSignedOut } from './signOut'
 import { SignIn, type Form } from './SignIn'
 
+// Apart, so that nobody who is signed in waits for it.
+const LandingPage = lazy(() =>
+  import('@/pages/LandingPage').then(
+    ({ LandingPage }) => ({ default: LandingPage }),
+    (cause: unknown) => {
+      throw new MissingPage('The landing page didn’t arrive', { cause })
+    },
+  ),
+)
+
 export function RequireAuth() {
   const { isAuthenticated, isLoading, error, signinRedirect } = useAuth()
   const { pathname, search, hash } = useLocation()
   const returnTo = getDestination(pathname, search + hash)
   const [opening, setOpening] = useState<Form>()
   const ending = useSignedOut()
-  // Said until the person tries to sign in. Why that failed comes first.
+  // Said until the person tries to sign in, or opens another page. Why signing
+  // in failed comes first.
   const isExpired = ending === 'expired' && !error?.source.startsWith('signin')
   const isDue =
     !isExpired && !isAuthenticated && !isLoading && isSessionCheckDue(error)
@@ -68,5 +80,11 @@ export function RequireAuth() {
       />
     )
   }
-  return <SignIn returnTo={returnTo} opening={opening} onOpen={open} />
+  if (returnTo.startsWith('/join/'))
+    return <SignIn opening={opening} onOpen={open} />
+  return (
+    <Suspense fallback={<Opening />}>
+      <LandingPage opening={opening} onOpen={open} />
+    </Suspense>
+  )
 }

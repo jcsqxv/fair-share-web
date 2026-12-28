@@ -43,6 +43,10 @@ export const shapes: readonly Shape[] = bases.flatMap(([name, turns, path]) =>
   turns.map((turn) => ({ name, path, turn })),
 )
 
+/** One for a picture, the way up it is drawn. */
+export const shapeNamed = (name: string): Shape =>
+  shapes.find((shape) => shape.name === name && shape.turn === 0)!
+
 /** FNV-1a, 32 bits. Ids are plain ASCII, so a character is a byte. */
 export function hash(text: string): number {
   let value = 0x811c9dc5

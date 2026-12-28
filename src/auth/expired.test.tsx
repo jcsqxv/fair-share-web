@@ -121,7 +121,7 @@ it('says nothing when the refused request had no token', async () => {
   mockGetError('/api/v1/account', errors.unauthorized)
   await ask()
   expect(
-    screen.getByRole('button', { name: 'Create account' }),
+    await screen.findByRole('heading', { name: 'Share costs. End up square.' }),
   ).toBeInTheDocument()
 })
 

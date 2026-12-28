@@ -102,7 +102,7 @@ CI fails if they don't match. Don't edit `schema.d.ts` by hand.
 | `e2e`               | Tests in a browser: `mocked` for CI, `real` for the real API |
 | `src/api`           | Typed client, `ApiError`, generated types                    |
 | `src/app`           | Routes, page frame, query settings                           |
-| `src/auth`          | Keycloak session and the sign-in screen                      |
+| `src/auth`          | Keycloak session, and the pages for signing in and out       |
 | `src/components/ui` | shadcn/ui components; add with `npx shadcn@latest add`       |
 | `src/config`        | Reads the settings above                                     |
 | `src/pages`         | Screens                                                      |
