@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
+import { ApiError } from '@/api/errors'
+import type { components } from '@/api/schema'
 import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
 import { useVisited } from '@/app/visited'
@@ -18,9 +20,20 @@ import {
   useCanChange,
   useEditExpense,
   useExpense,
+  useLoadExpense,
   useUndoExpense,
 } from './useExpense'
 import { useSendPhotos } from './usePhotos'
+
+type Expense = components['schemas']['ExpenseDetailDTO']
+
+/** What the form starts with. */
+type Start = {
+  /** Goes with the version to send, so a later copy can't take its place. */
+  expense: Expense
+  draft: Draft
+  photos: readonly File[]
+}
 
 export function EditExpensePage() {
   usePageTitle('Edit expense')
@@ -38,10 +51,19 @@ export function EditExpensePage() {
   const sendPhotos = useSendPhotos()
   const tell = useTell()
   const undo = useUndoExpense(id)
-  /** What it was, to go back to. */
-  const previous = useRef<ReturnType<typeof toRequest>>(undefined)
+  const heading = useRef<HTMLHeadingElement>(null)
   const saved = useRef(false)
-  const edit = useEditExpense(id, expenseId, () => {
+  function leave() {
+    if (before?.path === page) goBack()
+    else void navigate(page, { replace: true })
+  }
+
+  /** Who can be on it, also if a later copy has them no longer. */
+  const peopleOn = (one: Expense) =>
+    group.data && you
+      ? peopleFor(group.data.activeMembers, you, [...one.payers, ...one.splits])
+      : []
+  const edit = useEditExpense(id, expenseId, ({ version }, old) => {
     saved.current = true
     sendPhotos({
       groupId: id,
@@ -49,25 +71,34 @@ export function EditExpensePage() {
       photos: photos.current,
       withExpense: true,
     })
-    const old = previous.current
-    tell('Changes saved', old && { undo: () => undo.edited(expenseId, old) })
-    if (before?.path === page) goBack()
-    else void navigate(page, { replace: true })
+    const people = peopleOn(old)
+    const draft = draftOf(old, people)
+    const body = toRequest(draft, people, workOut(draft, people))
+    tell('Changes saved', {
+      undo: () => undo.edited(expenseId, { ...body, version }),
+    })
+    leave()
   })
 
   // Saving replaces the whole expense, so a copy from a while ago would undo
   // what others changed since. Later on, a reload mustn't undo what was typed.
-  const [start, setStart] = useState<Draft>()
-  const people =
-    expense.data && group.data && you
-      ? peopleFor(group.data.activeMembers, you, [
-          ...expense.data.payers,
-          ...expense.data.splits,
-        ])
-      : []
-  if (!start && expense.data && people.length > 0 && !expense.isFetching) {
-    setStart(draftOf(expense.data, people))
+  const [start, setStart] = useState<Start>()
+  const startFrom = (one: Expense, chosen: readonly File[] = []) =>
+    setStart({
+      expense: one,
+      draft: draftOf(one, peopleOn(one)),
+      photos: chosen,
+    })
+  if (!start && expense.data && group.data && you && !expense.isFetching) {
+    startFrom(expense.data)
   }
+  const newest = useLoadExpense(id, expenseId, (theirs) => {
+    // Then there is nothing to start from, and what was typed can stay.
+    if (theirs.deleted) return
+    startFrom(theirs, photos.current)
+    edit.reset()
+    setTimeout(() => heading.current?.focus())
+  })
 
   if (expense.isLoadingError) {
     return (
@@ -93,31 +124,70 @@ export function EditExpensePage() {
             </Button>
           }
         >
-          You can’t change this expense. Only the person who added it or an
-          admin can, while the group is active.
+          {expense.data.deleted
+            ? 'You can’t change this expense, because it has been deleted.'
+            : 'You can’t change this expense. Only the person who added it or an admin can, while the group is active.'}
         </Notice>
       </>
     )
   }
 
+  const isGone =
+    expense.data.deleted ||
+    (edit.error instanceof ApiError && edit.error.code === 'EXPENSE_NOT_FOUND')
   return (
     <>
-      <h1 className="sr-only">Edit expense</h1>
+      <h1 ref={heading} tabIndex={-1} className="sr-only">
+        Edit expense
+      </h1>
       <ExpenseForm
+        key={start.expense.version}
         groupId={id}
         groupCurrency={group.data.currency}
-        start={start}
-        people={people}
+        start={start.draft}
+        startPhotos={start.photos}
+        people={peopleOn(start.expense)}
         shapes={shapes}
         isNew={false}
         saved={saved}
         savedPhotos={expense.data.photos.length}
         isSaving={edit.isPending || edit.isSuccess}
         error={edit.error}
-        onSave={(body, chosen) => {
+        theirs={{
+          isLoading: newest.isPending,
+          error: newest.error,
+          onSee: (chosen) => {
+            if (newest.isPending) return
+            photos.current = chosen
+            newest.mutate()
+          },
+        }}
+        gone={
+          isGone
+            ? {
+                reason:
+                  'This expense has been deleted, so it can’t be changed.',
+                action: (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      // Nothing typed can be saved, so there is no question.
+                      saved.current = true
+                      leave()
+                    }}
+                  >
+                    Back to the expense
+                  </Button>
+                ),
+              }
+            : undefined
+        }
+        onSave={(body, chosen, _, anyway) => {
+          if (newest.isPending) return
+          newest.reset()
           photos.current = chosen
-          previous.current = toRequest(start, people, workOut(start, people))
-          edit.mutate(body)
+          edit.mutate({ body, before: anyway ? 'newest' : start.expense })
         }}
       />
     </>

@@ -22,17 +22,36 @@ export const detailKey = (groupId: string, expenseId: string) => [
   expenseId,
 ]
 
+const load = (groupId: string, expenseId: string) =>
+  unwrap(
+    api.GET('/api/v1/groups/{groupId}/expenses/{expenseId}', {
+      params: { path: { groupId, expenseId } },
+    }),
+  )
+
 /** Asks for nothing while there is no `expenseId`. */
 export function useExpense(groupId: string, expenseId = '') {
   return useQuery({
     enabled: Boolean(expenseId),
     queryKey: detailKey(groupId, expenseId),
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/groups/{groupId}/expenses/{expenseId}', {
-          params: { path: { groupId, expenseId } },
-        }),
-      ),
+    queryFn: () => load(groupId, expenseId),
+  })
+}
+
+/** Loads it as it is now, for someone who asked to see that. */
+export function useLoadExpense(
+  groupId: string,
+  expenseId: string,
+  onLoaded: (expense: Expense) => void,
+) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: () => load(groupId, expenseId),
+    onSuccess: (expense) => {
+      queryClient.setQueryData(detailKey(groupId, expenseId), expense)
+      onLoaded(expense)
+    },
   })
 }
 
@@ -152,20 +171,34 @@ export function useAddExpense(
   })
 }
 
+type Edit = {
+  body: Schemas['ExpenseRequest']
+  /**
+   * What the edit was made on. The API refuses it when that has changed since,
+   * unless it's to replace the newest one, whatever that is.
+   */
+  before: Expense | 'newest'
+}
+
 export function useEditExpense(
   groupId: string,
   expenseId: string,
-  onSaved: () => void,
+  /** Also given the expense that was replaced. */
+  onSaved: (expense: Expense, before: Expense) => void,
 ) {
   const queryClient = useQueryClient()
   return useMutation({
     networkMode: 'always',
-    mutationFn: (body: Schemas['ExpenseRequest']) =>
-      put(groupId, expenseId, body),
+    mutationFn: async ({ body, before: on }: Edit) => {
+      const before = on === 'newest' ? await load(groupId, expenseId) : on
+      const { version } = before
+      const expense = await put(groupId, expenseId, { ...body, version })
+      return { expense, before }
+    },
     onSettled: () => reload(queryClient, groupId),
-    onSuccess: (expense) => {
+    onSuccess: ({ expense, before }) => {
       queryClient.setQueryData(detailKey(groupId, expenseId), expense)
-      onSaved()
+      onSaved(expense, before)
     },
   })
 }

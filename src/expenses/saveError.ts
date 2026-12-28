@@ -28,6 +28,9 @@ export function describeSaveError(
         `We couldn’t get the exchange rate, so nothing was saved. Try again in a few minutes, or enter the amount in ${groupCurrency}.`,
       )
     }
+    if (error.code === 'EDIT_CONFLICT') {
+      return say('Someone changed this while you were editing.')
+    }
     // The API's own words for these have an id or raw numbers in them.
     if (error.code === 'ARCHIVED_GROUP') {
       return say('This group has been archived, so nothing can be saved in it.')

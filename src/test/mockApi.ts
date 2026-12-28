@@ -93,8 +93,11 @@ type PostAnswer<Path extends SendPath<'post'>> =
 /** The same for a PUT. */
 export const mockPut = <Path extends SendPath<'put'>>(
   path: Path,
-  answer: NoInfer<SendBody<Path, 'put'>> | MockError | 'no connection',
+  answer: PutAnswer<Path> | readonly PutAnswer<Path>[],
 ) => mockSend('put', path, answer)
+
+type PutAnswer<Path extends SendPath<'put'>> =
+  NoInfer<SendBody<Path, 'put'>> | MockError | 'no connection'
 
 /** The same for a PATCH. */
 export const mockPatch = <Path extends SendPath<'patch'>>(

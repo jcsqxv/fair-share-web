@@ -71,6 +71,19 @@ export const errors = {
     message: 'Expense with ID 88888888-8888-4888-8888-888888888888 not found',
     details: [],
   },
+  editConflict: {
+    status: 409,
+    code: 'EDIT_CONFLICT',
+    message:
+      'This expense has changed since you opened it. Open it again before editing it.',
+    details: [],
+  },
+  recurringEnded: {
+    status: 400,
+    code: 'INVALID_STATE_TRANSITION',
+    message: "This recurring expense has ended, so it can't be changed.",
+    details: [],
+  },
   formerMember: {
     status: 400,
     code: 'BUSINESS_RULE_VIOLATION',
