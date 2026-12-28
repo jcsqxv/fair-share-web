@@ -1,5 +1,6 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
+import { chooseAppearance } from '@/app/appearance'
 import { endSession, userManager } from './session'
 import { skipSessionCheck } from './sessionCheck'
 
@@ -11,9 +12,18 @@ type Ending = 'signed-out' | 'here-only' | 'deleted' | 'expired'
 
 // Signing out leads through Keycloak, so the tab has to remember it.
 const KEY = 'signedOut'
+// Says that the person has seen how it ended, which then isn't said again.
+const SEEN = 'signedOutSeen'
 const listeners = new Set<() => void>()
 
+// Looked up once: what is on the screen stays there until the next page load.
+let wasSeenBefore = sessionStorage.getItem(SEEN) !== null
+// On the way to Keycloak the page shows for a moment, which isn't seeing it.
+let isLeaving = false
+
 function set(ending: Ending | undefined) {
+  wasSeenBefore = false
+  sessionStorage.removeItem(SEEN)
   if (ending) sessionStorage.setItem(KEY, ending)
   else sessionStorage.removeItem(KEY)
   listeners.forEach((listener) => listener())
@@ -21,6 +31,9 @@ function set(ending: Ending | undefined) {
 
 /** Signs out here and at Keycloak, also after the account was deleted. */
 export async function signOut(ending: 'signed-out' | 'deleted') {
+  // The next person here may not want it, and Keycloak follows the device.
+  chooseAppearance('device')
+  isLeaving = true
   set(ending)
   // Or the tab would ask Keycloak at once whether they are signed in there.
   skipSessionCheck()
@@ -29,6 +42,10 @@ export async function signOut(ending: 'signed-out' | 'deleted') {
   } catch {
     if (ending === 'signed-out') set('here-only')
     await endSession()
+  } finally {
+    // Only when the page is still here, or was brought back by the browser.
+    isLeaving = false
+    listeners.forEach((listener) => listener())
   }
 }
 
@@ -54,8 +71,16 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener)
 }
 
+/** How the session ended, until a page load after the person saw it. */
 export const useSignedOut = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => sessionStorage.getItem(KEY) as Ending | null,
+  useSyncExternalStore(subscribe, () =>
+    wasSeenBefore ? null : (sessionStorage.getItem(KEY) as Ending | null),
   )
+
+/** For the page that says how the session ended. */
+export function useSeeingSignedOut() {
+  const isSeen = useSyncExternalStore(subscribe, () => !isLeaving)
+  useEffect(() => {
+    if (isSeen) sessionStorage.setItem(SEEN, 'yes')
+  }, [isSeen])
+}

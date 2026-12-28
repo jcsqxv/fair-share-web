@@ -72,7 +72,7 @@ describe('the tour', () => {
     await waitFor(() => expect(marked).toEqual(['tour']))
   })
 
-  it('goes through its steps, to the first group', async () => {
+  it('goes through its steps, then leaves the choice to Home', async () => {
     const router = await openAs([], '/')
     await step(1)
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
@@ -81,9 +81,13 @@ describe('the tour', () => {
       expect(await step(next)).toHaveFocus()
     }
     expect(screen.getByRole('link', { name: 'Close' })).toBeInTheDocument()
-    await press('link', 'Make your first group')
-    expect(await screen.findByLabelText('Group name')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/groups/new')
+    await press('link', 'Done')
+    expect(await firstGroup()).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'New group' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Join a group' }),
+    ).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
   })
 
   it('leaves the pictures out for screen readers', async () => {

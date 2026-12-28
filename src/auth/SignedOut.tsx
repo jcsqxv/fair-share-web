@@ -1,7 +1,7 @@
 import { usePageTitle } from '@/app/usePageTitle'
 import { LogoBar } from '@/components/Logo'
 import { Button } from '@/components/ui/button'
-import { useSignedOut } from './signOut'
+import { useSeeingSignedOut, useSignedOut } from './signOut'
 
 const words = {
   'signed-out': { title: 'You’re signed out', message: 'See you next time.' },
@@ -26,9 +26,10 @@ type SignedOutProps = { isOpening: boolean; onSignIn: () => void }
 export function SignedOut({ isOpening, onSignIn }: SignedOutProps) {
   const { title, message } = words[useSignedOut() ?? 'signed-out']
   usePageTitle(title)
+  useSeeingSignedOut()
   return (
     <div className="flex min-h-svh flex-col">
-      <LogoBar />
+      <LogoBar isLink />
       <main className="flex flex-1 flex-col items-center justify-center px-5 py-10 text-center">
         <h1 className="text-4xl leading-[1.05] tracking-[-0.04em] md:text-[3.25rem]">
           {title}

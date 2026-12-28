@@ -182,6 +182,7 @@ it('deletes after asking, then ends the session', async () => {
   const leave = vi
     .spyOn(userManager, 'signoutRedirect')
     .mockImplementation(() => userManager.removeUser())
+  chooseAppearance('dark')
   await openApp('/account/delete')
   expect(
     await screen.findByText(/at once.*“Deleted user”.*sign-in itself stays/),
@@ -194,6 +195,7 @@ it('deletes after asking, then ends the session', async () => {
   ).toBeInTheDocument()
   expect(sent).toHaveLength(1)
   expect(leave).toHaveBeenCalledOnce()
+  expect(localStorage.getItem('appearance')).toBeNull()
 })
 
 it('lists what the API says is in the way, and stays signed in', async () => {
@@ -245,6 +247,7 @@ it('signs out after asking, and signs in again from there', async () => {
 
 it('ends the session here when Keycloak can’t be reached', async () => {
   vi.spyOn(userManager, 'signoutRedirect').mockRejectedValue(new Error('down'))
+  chooseAppearance('light')
   await openApp('/account')
   await press('Sign out')
   await confirm('Sign out')
@@ -252,4 +255,6 @@ it('ends the session here when Keycloak can’t be reached', async () => {
     await screen.findByRole('heading', { name: 'You’re signed out here' }),
   ).toBeInTheDocument()
   expect(await userManager.getUser()).toBeNull()
+  expect(document.documentElement).not.toHaveAttribute('data-appearance')
+  expect(localStorage.getItem('appearance')).toBeNull()
 })
