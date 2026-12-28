@@ -1,5 +1,6 @@
 import { describeFailure } from '@/api/describeFailure'
 import type { components } from '@/api/schema'
+import { ErrorReference } from '@/components/ErrorReference'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Notice } from '@/components/ui/notice'
 import { useUpdateAccount } from './useUpdateAccount'
@@ -49,6 +50,7 @@ function EmailKind({ field, label, description, isOn }: EmailKindProps) {
       {update.error && (
         <Notice role="alert" tone="problem" className="mt-3 md:px-5">
           {describeFailure(update.error)}
+          <ErrorReference error={update.error} />
         </Notice>
       )}
     </div>

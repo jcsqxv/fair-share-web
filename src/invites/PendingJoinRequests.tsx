@@ -6,6 +6,7 @@ import { formErrors } from '@/api/formErrors'
 import type { components } from '@/api/schema'
 import { dayInText } from '@/app/dates'
 import { useTell } from '@/app/messages'
+import { ErrorReference } from '@/components/ErrorReference'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
@@ -36,6 +37,7 @@ export function PendingJoinRequests({ onWithdrawn }: PendingJoinRequestsProps) {
             }
           >
             Couldn’t load your requests to join groups.
+            <ErrorReference error={requests.error} />
           </Notice>
         </li>
       )}
@@ -43,6 +45,7 @@ export function PendingJoinRequests({ onWithdrawn }: PendingJoinRequestsProps) {
         <li>
           <Notice role="alert" tone="problem" className="md:px-5">
             {formErrors(withdraw.error, []).general.join(' ')}
+            <ErrorReference error={withdraw.error} />
           </Notice>
         </li>
       )}

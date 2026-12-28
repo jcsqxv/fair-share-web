@@ -3,6 +3,7 @@ import { Outlet, ScrollRestoration, useLocation } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
 import { describeError } from '@/api/describeError'
+import { ErrorReference } from '@/components/ErrorReference'
 import { Tips } from '@/components/Tips'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -87,6 +88,7 @@ export function Layout() {
                     }
                   >
                     {describeError(account.error, 'your account').title}
+                    <ErrorReference error={account.error} />
                   </Notice>
                 )}
                 <Outlet />

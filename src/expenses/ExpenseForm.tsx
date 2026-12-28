@@ -12,6 +12,7 @@ import { describeFailure } from '@/api/describeFailure'
 import { ApiError } from '@/api/errors'
 import type { components } from '@/api/schema'
 import { formatDate, nameDate, onDate, today } from '@/app/dates'
+import { ErrorReference } from '@/components/ErrorReference'
 import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { FormRow } from '@/components/FormRow'
 import { PhotosField } from '@/components/PhotosField'
@@ -296,8 +297,12 @@ export function ExpenseForm({
               }
             >
               {gone?.reason || notice || failure.general}
+              <ErrorReference error={error} />
               {!gone && isConflict && theirs?.error && (
-                <span className="block">{describeFailure(theirs.error)}</span>
+                <span className="block">
+                  {describeFailure(theirs.error)}
+                  <ErrorReference error={theirs.error} />
+                </span>
               )}
             </Notice>
           )}

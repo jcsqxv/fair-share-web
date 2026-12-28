@@ -9,6 +9,7 @@ import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
 import { useVisited } from '@/app/visited'
 import { usePeople } from '@/balances/usePeople'
+import { ErrorReference } from '@/components/ErrorReference'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
@@ -99,6 +100,7 @@ export function ExpensePage() {
       {problem && (
         <Notice role="alert" tone="problem">
           {problem}
+          <ErrorReference error={remove.error ?? restore.error} />
         </Notice>
       )}
       <PhotoNotice expenseId={expenseId} withExpense />

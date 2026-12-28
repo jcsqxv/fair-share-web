@@ -8,6 +8,7 @@ import { useTell } from '@/app/messages'
 import { moves } from '@/app/movement'
 import { useIsWide } from '@/app/useIsWide'
 import { usePageTitle } from '@/app/usePageTitle'
+import { ErrorReference } from '@/components/ErrorReference'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
@@ -119,6 +120,7 @@ export function NotificationsPage() {
         <div className="px-5 md:px-10">
           <Notice role="alert" tone="problem" className="mb-4 md:px-5">
             {describeFailure(markAll.error)}
+            <ErrorReference error={markAll.error} />
           </Notice>
         </div>
       )}
@@ -191,6 +193,7 @@ export function NotificationsPage() {
             {list.isFetchNextPageError && (
               <Notice role="alert" tone="problem" className="mt-4 md:px-5">
                 {describeFailure(list.error)}
+                <ErrorReference error={list.error} />
               </Notice>
             )}
             {list.data && !list.isPlaceholderData && (
@@ -244,6 +247,7 @@ function NotFound({ error, onRetry }: { error: Error; onRetry: () => void }) {
       }
     >
       {describeFailure(error)}
+      <ErrorReference error={error} />
     </Notice>
   )
 }

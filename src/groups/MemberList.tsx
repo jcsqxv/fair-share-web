@@ -7,6 +7,7 @@ import { useTell } from '@/app/messages'
 import { netBalances } from '@/balances/standing'
 import { useAllPayments, useBalances } from '@/balances/useBalances'
 import { usePeople } from '@/balances/usePeople'
+import { ErrorReference } from '@/components/ErrorReference'
 import { Section } from '@/components/Section'
 import { ShowMore } from '@/components/ShowMore'
 import { Slides } from '@/components/Slides'
@@ -118,6 +119,7 @@ export function MemberList({ group }: { group: Group }) {
           }
         >
           Couldn’t load who owes what.
+          <ErrorReference error={balances.error} />
         </Notice>
       )}
       <ul className="border-b empty:hidden">
@@ -266,6 +268,7 @@ function MemberActions({
       {error && (
         <Notice role="alert" tone="problem" className="mb-3 md:px-5">
           {describeAdminError(error)}
+          <ErrorReference error={error} />
         </Notice>
       )}
       <div className="flex flex-wrap items-center gap-2">

@@ -1,3 +1,4 @@
+import { ErrorReference } from '@/components/ErrorReference'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
@@ -42,6 +43,7 @@ export function CurrencySelect({
             >
               Try again
             </Button>
+            <ErrorReference error={currencies.error} />
           </>
         )
       }

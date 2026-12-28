@@ -68,3 +68,15 @@ it('does not show what the server said about its own failure', () => {
   expect(screen.getByRole('alert')).not.toHaveTextContent('NullPointer')
   expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
 })
+
+it('gives the reference of the API’s own failure, and of each new one', () => {
+  const { change } = show(apiError(errors.serverError))
+  expect(screen.getByText('7KQ2-MX9D')).toBeInTheDocument()
+
+  change(apiError({ ...errors.serverError, reference: 'B4TN-6WQE' }))
+  expect(screen.getByText('B4TN-6WQE')).toBeInTheDocument()
+  expect(screen.queryByText('7KQ2-MX9D')).not.toBeInTheDocument()
+
+  change(new TypeError('Failed to fetch'))
+  expect(screen.queryByText(/Reference/)).not.toBeInTheDocument()
+})

@@ -8,6 +8,7 @@ import type { components } from '@/api/schema'
 import { useTell } from '@/app/messages'
 import { useVisited } from '@/app/visited'
 import { useBalances, useOwnPayments } from '@/balances/useBalances'
+import { ErrorReference } from '@/components/ErrorReference'
 import { Section } from '@/components/Section'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -25,12 +26,13 @@ const all = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 export function LeaveGroup({ group }: { group: Group }) {
   const { canChange } = useGroup(group.id)
   const leave = useLeave(group)
-  const { reasons, isKnown, failed, retry } = useReasonsToStay(group)
+  const { reasons, isKnown, failed, error, retry } = useReasonsToStay(group)
   return (
     <Section title="Leave this group">
       {leave.error && (
         <Notice role="alert" tone="problem" className="mb-3 md:px-5">
           {describeLeaveError(leave.error)}
+          <ErrorReference error={leave.error} />
         </Notice>
       )}
       {!canChange ? (
@@ -67,6 +69,7 @@ export function LeaveGroup({ group }: { group: Group }) {
           }
         >
           Couldn’t check whether you can leave.
+          <ErrorReference error={error} />
         </Notice>
       ) : (
         isKnown && (
@@ -161,6 +164,7 @@ function useReasonsToStay(group: Group) {
     reasons,
     isKnown: Boolean(you && balances.data && payments.data),
     failed: balances.isLoadingError || payments.isLoadingError,
+    error: balances.isLoadingError ? balances.error : payments.error,
     retry: () => {
       if (balances.isLoadingError) void balances.refetch()
       if (payments.isLoadingError) void payments.refetch()

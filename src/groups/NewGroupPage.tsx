@@ -10,6 +10,7 @@ import { formErrors } from '@/api/formErrors'
 import type { components } from '@/api/schema'
 import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
+import { ErrorReference } from '@/components/ErrorReference'
 import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { PageTitle } from '@/components/PageTitle'
 import { ShapeArt } from '@/components/ShapeArt'
@@ -144,6 +145,7 @@ export function NewGroupPage() {
             failure.general.length > 0 && (
               <Notice role="alert" tone="problem" className="md:px-5">
                 {failure.general.join(' ')}
+                <ErrorReference error={create.error} />
               </Notice>
             )
           )}

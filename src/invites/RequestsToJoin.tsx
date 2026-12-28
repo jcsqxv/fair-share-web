@@ -4,6 +4,7 @@ import { shapeOf } from '@/account/shapes'
 import { ApiError } from '@/api/errors'
 import { dayInText } from '@/app/dates'
 import { useTell } from '@/app/messages'
+import { ErrorReference } from '@/components/ErrorReference'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -56,7 +57,7 @@ export function RequestsToJoin({ groupId, only }: RequestsToJoinProps) {
       if (given.letIn) return
       forget(given.request.id)
       // By now the person may be on another page.
-      tell(describeAnswerError(error, given), { isProblem: true })
+      tell(describeAnswerError(error, given), { isProblem: true, error })
     },
   )
   function decline(request: JoinRequest) {
@@ -92,11 +93,13 @@ export function RequestsToJoin({ groupId, only }: RequestsToJoinProps) {
           }
         >
           Couldn’t load who wants to join.
+          <ErrorReference error={requests.error} />
         </Notice>
       )}
       {answer.error && answer.variables.letIn && (
         <Notice role="alert" tone="problem" className="mb-1 md:px-5">
           {describeAnswerError(answer.error, answer.variables)}
+          <ErrorReference error={answer.error} />
         </Notice>
       )}
       {hasTools && (

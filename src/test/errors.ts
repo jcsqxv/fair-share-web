@@ -4,6 +4,7 @@ import type { components } from '@/api/schema'
 export type MockError = components['schemas']['ErrorBody'] & {
   status: number
   retryAfter?: number
+  reference?: string
 }
 
 /** Errors with the codes and wording of the API. */
@@ -51,6 +52,13 @@ export const errors = {
     message: 'Too many requests. Try again in 12 seconds.',
     details: [],
     retryAfter: 12,
+  },
+  serverError: {
+    status: 500,
+    code: 'INTERNAL_ERROR',
+    message: 'An unexpected error occurred.',
+    details: [],
+    reference: '7KQ2-MX9D',
   },
   unavailable: {
     status: 503,
@@ -172,18 +180,15 @@ export const errors = {
 
 /** The error as the API sends it. */
 export function errorResponse(error: MockError): Response {
-  const { status, retryAfter, ...body } = error
-  return Response.json(
-    { error: body },
-    {
-      status,
-      headers: retryAfter ? { 'Retry-After': String(retryAfter) } : undefined,
-    },
-  )
+  const { status, retryAfter, reference, ...body } = error
+  const headers = new Headers()
+  if (retryAfter) headers.set('Retry-After', String(retryAfter))
+  if (reference) headers.set('X-Request-Reference', reference)
+  return Response.json({ error: body }, { status, headers })
 }
 
 /** The error as `unwrap` throws it. */
 export function apiError(error: MockError): ApiError {
-  const { status: _, retryAfter: __, ...body } = error
+  const { status: _, retryAfter: __, reference: ___, ...body } = error
   return new ApiError(errorResponse(error), { error: body })
 }

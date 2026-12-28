@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
 import { usePageTitle } from '@/app/usePageTitle'
+import { ErrorReference } from '@/components/ErrorReference'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
@@ -126,6 +127,7 @@ export function GroupsPage() {
           }
         >
           Couldn’t load what needs you.
+          <ErrorReference error={toDo.error} />
         </Notice>
       )}
       <ToDoList items={toDo.data ?? []} />
@@ -178,6 +180,7 @@ export function GroupsPage() {
               }
             >
               That didn’t work, so these are the groups from before.
+              <ErrorReference error={search.error} />
             </Notice>
           )}
         </div>

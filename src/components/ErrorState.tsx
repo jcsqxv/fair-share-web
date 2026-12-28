@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { describeError } from '@/api/describeError'
 import { ApiError } from '@/api/errors'
+import { ErrorReference } from '@/components/ErrorReference'
 import { Button } from '@/components/ui/button'
 import { PlainPage } from './PlainPage'
 
@@ -19,7 +20,16 @@ export function ErrorState({ error, what, onRetry }: ErrorStateProps) {
   const wait = useWait(error)
 
   return (
-    <PlainPage isAlert title={title} message={message}>
+    <PlainPage
+      isAlert
+      title={title}
+      message={
+        <>
+          {message}
+          <ErrorReference error={error} />
+        </>
+      }
+    >
       {/* The countdown stays out of the alert, or it would be read out every
           second. */}
       {canRetry ? (

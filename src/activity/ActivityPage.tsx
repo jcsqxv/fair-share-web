@@ -7,6 +7,7 @@ import { ApiError } from '@/api/errors'
 import { nameDay } from '@/app/dates'
 import { usePageTitle } from '@/app/usePageTitle'
 import { usePeople } from '@/balances/usePeople'
+import { ErrorReference } from '@/components/ErrorReference'
 import { EmptyState } from '@/components/EmptyState'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
@@ -153,6 +154,7 @@ function Feed({ groupId, currency }: { groupId: string; currency: string }) {
           {data
             ? 'That didn’t work, so these are the changes from before.'
             : 'Couldn’t load the activity.'}
+          <ErrorReference error={list.error} />
         </Notice>
       )}
       <ul
@@ -178,6 +180,7 @@ function Feed({ groupId, currency }: { groupId: string; currency: string }) {
       {list.isFetchNextPageError && (
         <Notice role="alert" tone="problem" className="mt-4">
           Couldn’t load more of the activity. Try again.
+          <ErrorReference error={list.error} />
         </Notice>
       )}
       {list.data && !list.isPlaceholderData && (

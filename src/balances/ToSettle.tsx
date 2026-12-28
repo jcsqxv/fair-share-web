@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import type { components } from '@/api/schema'
+import { ErrorReference } from '@/components/ErrorReference'
 import { Section } from '@/components/Section'
 import { ShowMore } from '@/components/ShowMore'
 import { Avatar } from '@/components/ui/avatar'
@@ -60,6 +61,7 @@ export function ToSettle({ groupId, plan, currency }: ToSettleProps) {
           }
         >
           Couldn’t check what is already paid.
+          <ErrorReference error={payments.error} />
         </Notice>
       )}
       <ul className="grid gap-1">

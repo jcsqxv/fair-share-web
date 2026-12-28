@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 
 import type { components } from '@/api/schema'
 import { usePageTitle } from '@/app/usePageTitle'
+import { ErrorReference } from '@/components/ErrorReference'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
@@ -129,6 +130,7 @@ function Totals({ groupId }: { groupId: string }) {
           }
         >
           Couldn’t load everyone’s figures.
+          <ErrorReference error={totals.error} />
         </Notice>
       )}
       {hasTools && (

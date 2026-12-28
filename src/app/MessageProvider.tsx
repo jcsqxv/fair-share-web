@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { useLocation } from 'react-router'
 
+import { ErrorReference } from '@/components/ErrorReference'
 import { ApiError } from '@/api/errors'
 import { MessagesContext, type Tell, type Telling } from './messages'
 
@@ -73,7 +74,7 @@ export function MessageProvider({ page, children }: MessageProviderProps) {
       await message?.undo?.()
       setUndone(true)
     } catch (error) {
-      tell(describeUndoError(error), { isProblem: true })
+      tell(describeUndoError(error), { isProblem: true, error })
     }
   }
 
@@ -116,6 +117,7 @@ export function MessageProvider({ page, children }: MessageProviderProps) {
             >
               <span className="min-w-0 py-2 pr-3 wrap-anywhere">
                 {message.text}
+                <ErrorReference error={message.error} onInk />
               </span>
               {message.isProblem ? (
                 <MessageButton onClick={close}>Close</MessageButton>
