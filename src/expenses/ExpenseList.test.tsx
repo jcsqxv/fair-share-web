@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http } from 'msw'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import {
@@ -8,14 +9,16 @@ import {
   debt,
   esi,
   expense,
+  expenseDetail,
   group,
   kofi,
   pageOf,
 } from '@/test/data'
-import { errors } from '@/test/errors'
-import { mockGet, mockGetError } from '@/test/mockApi'
+import { errorResponse, errors } from '@/test/errors'
+import { mockDelete, mockGet, mockGetError, mockPost } from '@/test/mockApi'
 import { mockGroup } from '@/test/mockGroup'
 import { openApp } from '@/test/openApp'
+import { server } from '@/test/server'
 
 const url = '/api/v1/groups/{groupId}/expenses'
 const home = `/groups/${group.id}`
@@ -183,6 +186,116 @@ it('offers nothing to add in an archived group', async () => {
   await screen.findByRole('heading', { name: 'Nothing here yet' })
   expect(screen.queryByRole('link', { name: /^(Add|Invite)/ })).toBeNull()
   expect(await screen.findByText(/Archived, read only/)).toBeVisible()
+})
+
+const mistake = expense('Mistake', [ama], { deleted: true })
+const showDeleted = { name: 'Show deleted expenses' }
+
+/** A group with nothing but a deleted expense. Gives back what was asked. */
+const mockOnlyDeleted = () => {
+  const asked: URLSearchParams[] = []
+  mockGet(url, ({ searchParams }) => {
+    asked.push(searchParams)
+    return pageOf(searchParams.has('includeDeleted') ? [mistake] : [])
+  })
+  return asked
+}
+
+it('leads to the deleted expenses when nothing else is left', async () => {
+  const asked = mockOnlyDeleted()
+  const router = await openApp(home)
+  await userEvent.click(await screen.findByRole('link', showDeleted))
+  // No more than it takes to know whether there are any.
+  expect(asked[1]?.get('size')).toBe('1')
+  expect(router.state.location.search).toBe('?deleted=1')
+  expect(await row('Mistake')).toBeVisible()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+  expect(await screen.findByRole('link', showDeleted)).toBeVisible()
+
+  await userEvent.click(screen.getByRole('link', showDeleted))
+  await row('Mistake')
+  await router.navigate(-1)
+  expect(await screen.findByRole('link', showDeleted)).toBeVisible()
+  expect(router.state.location.search).toBe('')
+})
+
+it('shows no way to deleted expenses when there are none', async () => {
+  const asked: URLSearchParams[] = []
+  mockGet(url, ({ searchParams }) => {
+    asked.push(searchParams)
+    return pageOf([])
+  })
+  await openApp(home)
+  await screen.findByRole('heading', { name: 'Nothing here yet' })
+  await waitFor(() => expect(asked).toHaveLength(2))
+  expect(screen.queryByRole('link', showDeleted)).toBeNull()
+})
+
+it('does without it when that cannot be found out', async () => {
+  mockGet(url, pageOf([]))
+  let failed = false
+  server.use(
+    http.get('http://api.test/api/v1/groups/:groupId/expenses', (info) => {
+      if (!new URL(info.request.url).searchParams.has('includeDeleted')) return
+      failed = true
+      return errorResponse(errors.rateLimited)
+    }),
+  )
+  await openApp(home)
+  await screen.findByRole('heading', { name: 'Nothing here yet' })
+  await waitFor(() => expect(failed).toBe(true))
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.queryByRole('link', showDeleted)).toBeNull()
+})
+
+it('asks nothing about deleted ones while there are expenses', async () => {
+  const asked: URLSearchParams[] = []
+  mockGet(url, ({ searchParams }) => {
+    asked.push(searchParams)
+    return pageOf([expense('Groceries', [ama])])
+  })
+  await openApp(home)
+  await row('Groceries')
+  expect(asked).toHaveLength(1)
+})
+
+it('lets an archived group read its deleted expenses', async () => {
+  mockGet('/api/v1/groups/{groupId}', { ...group, status: 'ARCHIVED' })
+  mockOnlyDeleted()
+  await openApp(home)
+  expect(await screen.findByRole('link', showDeleted)).toBeVisible()
+  expect(screen.getByText('There are no expenses in this group.')).toBeVisible()
+  expect(screen.queryByText(/Nobody added/)).toBeNull()
+})
+
+it('follows the last expense being deleted, and put back', async () => {
+  const groceries = expenseDetail('Groceries', {
+    amount: 30000,
+    paid: [[ama, 30000]],
+    shares: [[ama, 30000]],
+  })
+  let isDeleted = false
+  mockGet(url, ({ searchParams }) => {
+    const all = [expense('Groceries', [ama], { deleted: isDeleted })]
+    return pageOf(isDeleted && !searchParams.has('includeDeleted') ? [] : all)
+  })
+  mockGet('/api/v1/groups/{groupId}/expenses/{expenseId}', groceries)
+  mockDelete('/api/v1/groups/{groupId}/expenses/{expenseId}', 'deleted')
+  mockPost('/api/v1/groups/{groupId}/expenses/{expenseId}/restore', groceries)
+  await openApp(home)
+  await userEvent.click(await row('Groceries'))
+  await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+  isDeleted = true
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Delete expense' }),
+  )
+  expect(await screen.findByRole('link', showDeleted)).toBeVisible()
+
+  isDeleted = false
+  await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(await row('Groceries')).toBeVisible()
+  expect(screen.queryByRole('link', showDeleted)).toBeNull()
 })
 
 it('offers another try when the expenses cannot be loaded', async () => {
