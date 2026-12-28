@@ -147,6 +147,19 @@ it.each([
   expect(within(alert).queryByRole('button', { name: /again/ })).toBeNull()
 })
 
+it('says which photo can’t be made small enough, without sending it', async () => {
+  await open()
+  const sent = mockPost(photosUrl, withPhotos)
+  const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'huge.jpg', {
+    type: 'image/jpeg',
+  })
+  await user.upload(picker(), big)
+  const alert = await section().findByRole('alert')
+  expect(alert).toHaveTextContent('Can’t open huge.jpg to make it smaller.')
+  expect(within(alert).queryByRole('button', { name: /again/ })).toBeNull()
+  expect(sent).toHaveLength(0)
+})
+
 it('opens one over the page, and goes to the others', async () => {
   await open(withPhotos)
   const viewer = await view(/^Added by you/)

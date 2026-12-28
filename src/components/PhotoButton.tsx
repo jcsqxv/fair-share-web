@@ -16,7 +16,7 @@ type PhotoButtonProps = FileButtonProps & {
   onRefuse: (reason: string) => void
 }
 
-/** Takes one photo that the API will accept, as soon as it's chosen. */
+/** Takes one photo of a type the API accepts, as soon as it's chosen. */
 export function PhotoButton({
   onChoose,
   onRefuse,

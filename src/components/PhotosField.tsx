@@ -1,13 +1,18 @@
-import { useId, useRef, useState } from 'react'
-import { XIcon } from 'lucide-react'
+import {
+  useId,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react'
 
-import { Button } from '@/components/ui/button'
+import { ChosenPhoto } from './ChosenPhoto'
 import { PhotosButton } from './PhotoButton'
 import { MOST_PHOTOS, pickPhotos } from './photos'
 
 type PhotosFieldProps = {
   photos: readonly File[]
-  onPhotosChange: (photos: File[]) => void
+  onPhotosChange: Dispatch<SetStateAction<readonly File[]>>
   /** How many there are already. */
   saved?: number
 }
@@ -27,12 +32,14 @@ export function PhotosField({
     setRefusals(picked.refusals)
     if (picked.photos.length > 0) onPhotosChange([...photos, ...picked.photos])
   }
+  const remove = (photo: File) =>
+    onPhotosChange((all) => all.filter((one) => one !== photo))
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p id={id} className="min-w-0 flex-[1_1_12rem] text-muted-foreground">
-          Up to {MOST_PHOTOS} photos, 5 MB each
+          Up to {MOST_PHOTOS} photos
           {saved > 0 && `. It has ${saved} already`}
         </p>
         <PhotosButton ref={input} describedBy={id} onChoose={choose}>
@@ -53,23 +60,19 @@ export function PhotosField({
             <li
               // Two can have the same name.
               key={`${index}-${photo.name}`}
-              className="flex items-center gap-1 font-medium"
             >
-              <span className="min-w-0 wrap-anywhere">{photo.name}</span>
-              <Button
-                type="button"
-                variant="link"
-                className="px-3"
-                aria-label={`Remove ${photo.name}`}
-                data-tip="Remove"
-                onClick={() => {
+              <ChosenPhoto
+                photo={photo}
+                onRemove={() => {
                   setRefusals([])
-                  onPhotosChange(photos.filter((_, at) => at !== index))
+                  remove(photo)
                   input.current?.focus()
                 }}
-              >
-                <XIcon aria-hidden="true" />
-              </Button>
+                onRefuse={(reason) => {
+                  setRefusals((before) => [...before, reason])
+                  remove(photo)
+                }}
+              />
             </li>
           ))}
         </ul>

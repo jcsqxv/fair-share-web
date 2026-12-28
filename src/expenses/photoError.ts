@@ -1,5 +1,6 @@
 import { ApiError } from '@/api/errors'
-import { MOST_PHOTOS } from '@/components/photos'
+import { MOST_PHOTOS, sayTooBig } from '@/components/photos'
+import { PhotoRefused } from '@/components/shrinkPhoto'
 
 /** Whether the expense isn't what the page shows, so it has to load again. */
 export function isOutdated(error: Error | null): boolean {
@@ -16,6 +17,7 @@ export function isOutdated(error: Error | null): boolean {
 
 /** Whether the same photo may be taken the next time. */
 export function canRetry(error: Error | null): boolean {
+  if (error instanceof PhotoRefused) return false
   return (
     !(error instanceof ApiError) || error.status >= 500 || error.status === 429
   )
@@ -23,12 +25,13 @@ export function canRetry(error: Error | null): boolean {
 
 /** Why a photo wasn't added. */
 export function describePhotoError(error: Error | null, name: string): string {
+  if (error instanceof PhotoRefused) return error.message
   if (!(error instanceof ApiError) || error.status >= 500) {
     return `${name} didn’t upload.`
   }
   switch (error.code) {
     case 'FILE_TOO_LARGE':
-      return `${name} is too big. Use a JPEG, PNG or WebP of up to 5 MB.`
+      return sayTooBig(name)
     case 'PHOTO_LIMIT_REACHED':
       return `Others added photos meanwhile, and ${MOST_PHOTOS} is the most an expense can have.`
     // The API names both by their ids.
