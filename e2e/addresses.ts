@@ -6,3 +6,6 @@ export const mockEnv = {
   VITE_OIDC_AUTHORITY: 'http://keycloak.test/realms/fairshare-dev',
   VITE_OIDC_CLIENT_ID: 'fairshare-api',
 }
+
+/** The commit that the tested app says it was built from. */
+export const commit = '0123456789abcdef0123456789abcdef01234567'

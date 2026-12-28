@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
+import { hostingFiles } from './build/hostingFiles.ts'
 import { preloadSignedIn } from './build/preloadSignedIn.ts'
 import { previewPicture } from './build/previewPicture.ts'
 
@@ -11,7 +12,13 @@ import { previewPicture } from './build/previewPicture.ts'
 const server = { port: 3000, strictPort: true }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), preloadSignedIn(), previewPicture()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    preloadSignedIn(),
+    previewPicture(),
+    hostingFiles(),
+  ],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
