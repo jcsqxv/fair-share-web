@@ -129,6 +129,10 @@ test('shows a photo from the storage', async ({ page, api }) => {
 
 // Every other test counts on the same list being empty.
 test('notices what the policy blocks', async ({ page, api }) => {
+  // Asking Keycloak, which isn't there, can stop the page from loading.
+  await page.addInitScript(() =>
+    sessionStorage.setItem('sessionChecked', 'yes'),
+  )
   await page.goto('/')
   await page.evaluate(() => {
     const script = document.createElement('script')

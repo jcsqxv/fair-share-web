@@ -154,6 +154,10 @@ test('leaves the size to a browser that follows the device', async ({
 })
 
 test('leaves the size alone on a computer', async ({ page }) => {
+  // Asking Keycloak, which isn't there, can stop the page from loading.
+  await page.addInitScript(() =>
+    sessionStorage.setItem('sessionChecked', 'yes'),
+  )
   await page.goto('/')
   await expect(page.locator('html')).toHaveCSS('font-size', '16px')
   expect(await rootSize(page)).toBe('')
