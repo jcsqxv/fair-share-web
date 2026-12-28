@@ -41,7 +41,9 @@ function Pay({ groupId, recipient }: { groupId: string; recipient: string }) {
   // instead of recording a second one.
   const key = useRef('')
   const tell = useTell()
+  const saved = useRef(false)
   const pay = usePay(groupId, (payment) => {
+    saved.current = true
     tell(`Sent to ${payment.recipient.displayName}`)
     void navigate(`/groups/${groupId}/settlements/${payment.id}`, {
       replace: true,
@@ -118,6 +120,7 @@ function Pay({ groupId, recipient }: { groupId: string; recipient: string }) {
         isSaving={pay.isPending || pay.isSuccess}
         error={pay.error}
         recorded={toBalances}
+        saved={saved}
         onSave={(body, photo) => {
           key.current ||= crypto.randomUUID()
           pay.mutate({ body, photo, idempotencyKey: key.current })

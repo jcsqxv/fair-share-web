@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
@@ -43,7 +43,9 @@ export function EditRecurringPage() {
   const { before, goBack } = useVisited()
   const tell = useTell()
   const undo = useUndoRecurring(id, recurringId)
+  const saved = useRef(false)
   const edit = useEditRecurring(id, recurringId, () => {
+    saved.current = true
     // As it was. Someone who left can't go back on it.
     const old =
       start &&
@@ -115,6 +117,7 @@ export function EditRecurringPage() {
         shapes={shapes}
         isNew={false}
         isRecurring
+        saved={saved}
         isSaving={edit.isPending || edit.isSuccess}
         error={edit.error}
         onSave={(body, _, repeat) => {

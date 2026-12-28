@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ama, esi, expenseDetail, kofi, yaw } from '@/test/data'
 import {
   draftOf,
+  isChanged,
   newDraft,
   peopleFor,
   toRequest,
@@ -399,4 +400,39 @@ it('uses first names, unless two people share one', () => {
   expect(peopleFor([ama, kofi, esi, two], a).map(({ short }) => short)).toEqual(
     ['You', 'Kofi Mensah', 'Esi', 'Kofi Boateng'],
   )
+})
+
+describe('whether anything was changed', () => {
+  const changed = (changes: Partial<Draft>, from: Partial<Draft> = {}) =>
+    isChanged(draft({ ...from, ...changes }), draft(from))
+
+  it('looks past spaces and the order people were chosen in', () => {
+    expect(changed({ title: ' Groceries ', included: [e, a, k] })).toBe(false)
+  })
+
+  it('leaves out what is hidden', () => {
+    expect(
+      changed({ payments: { [k]: '5' }, shares: { [k]: '0' }, endDate: 'x' }),
+    ).toBe(false)
+    expect(changed({ payer: k }, { paidBy: 'several' })).toBe(false)
+  })
+
+  it('takes an emptied amount of a person as blank', () => {
+    expect(changed({ shares: { [a]: '' } }, { split: 'exact' })).toBe(false)
+  })
+
+  it('sees what was typed or chosen', () => {
+    for (const changes of [
+      { title: 'Rent' },
+      { amount: '3' },
+      { payer: k },
+      { included: [a] },
+      { split: 'exact' },
+      { repeats: 'WEEKLY' },
+      { category: 'Food' },
+      { notes: 'MoMo' },
+    ] satisfies Partial<Draft>[]) {
+      expect(changed(changes)).toBe(true)
+    }
+  })
 })

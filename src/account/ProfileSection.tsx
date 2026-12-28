@@ -5,6 +5,7 @@ import { ApiError } from '@/api/errors'
 import { formErrors } from '@/api/formErrors'
 import type { components } from '@/api/schema'
 import { useTell } from '@/app/messages'
+import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -19,12 +20,18 @@ type ProfileSectionProps = { account: components['schemas']['UserDetailDTO'] }
 export function ProfileSection({ account }: ProfileSectionProps) {
   const [name, setName] = useState(account.displayName)
   const [currency, setCurrency] = useState(account.defaultCurrency)
+  // As the form started. Another tab can change the account meanwhile.
+  const [start] = useState(account)
   // From the first try on, the message keeps up with what is typed.
   const [tries, setTries] = useState(0)
   const tell = useTell()
   const update = useUpdateAccount(() => tell('Changes saved'))
 
   const problem = checkName(name)
+  const isChanged =
+    (name.trim() !== start.displayName &&
+      name.trim() !== account.displayName) ||
+    (currency !== start.defaultCurrency && currency !== account.defaultCurrency)
   const isInvalid =
     update.error instanceof ApiError && update.error.code === 'VALIDATION_ERROR'
   const refused = formErrors(isInvalid ? update.error : null, fields)
@@ -62,6 +69,7 @@ export function ProfileSection({ account }: ProfileSectionProps) {
       onSubmit={submit}
       className="flex flex-col gap-5.5"
     >
+      <AskBeforeLeaving isChanged={isChanged} />
       {general && (
         <Notice role="alert" tone="problem" className="md:px-5">
           {general}

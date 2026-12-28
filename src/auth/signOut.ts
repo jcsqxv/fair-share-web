@@ -29,6 +29,9 @@ export async function signOut(ending: 'signed-out' | 'deleted') {
   }
 }
 
+/** Whether the app itself is ending the session. */
+export const isSigningOut = () => sessionStorage.getItem(KEY) !== null
+
 /** For once someone signs in again. */
 export const forgetSignedOut = () => set(undefined)
 

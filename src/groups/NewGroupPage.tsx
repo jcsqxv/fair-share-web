@@ -9,6 +9,7 @@ import { formErrors } from '@/api/formErrors'
 import type { components } from '@/api/schema'
 import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
+import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { PageTitle } from '@/components/PageTitle'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -34,6 +35,8 @@ export function NewGroupPage() {
   // The default arrives late, and mustn't replace what the person chose.
   const currency = chosenCurrency ?? account.data?.defaultCurrency ?? ''
 
+  const saved = useRef(false)
+
   const create = useMutation({
     mutationFn: (body: components['schemas']['CreateGroupRequest']) =>
       unwrap(api.POST('/api/v1/groups', { body })),
@@ -41,6 +44,7 @@ export function NewGroupPage() {
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ['groups', 'list'] }),
     onSuccess: (group) => {
+      saved.current = true
       tell(`${group.name} is ready`)
       return navigate(`/groups/${group.id}`, { replace: true })
     },
@@ -60,6 +64,11 @@ export function NewGroupPage() {
   useEffect(() => {
     form.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus()
   }, [tries, create.error])
+
+  const isChanged =
+    details.name.trim() !== '' ||
+    details.description.trim() !== '' ||
+    currency !== (account.data?.defaultCurrency ?? '')
 
   // A second click can come before the button is drawn as disabled.
   const saving = useRef(false)
@@ -99,6 +108,7 @@ export function NewGroupPage() {
           onSubmit={submit}
           className="flex flex-col items-start gap-5.5 px-5 pb-10 *:not-last:w-full md:pr-14 md:pb-16 md:pl-10"
         >
+          <AskBeforeLeaving isChanged={isChanged} saved={saved} />
           {maybeCreated ? (
             <Notice
               role="alert"

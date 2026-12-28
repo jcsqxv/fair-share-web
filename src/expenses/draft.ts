@@ -211,6 +211,33 @@ export function draftOf(
   }
 }
 
+/** Whether anything in the form differs from what it started with. */
+export const isChanged = (draft: Draft, start: Draft) =>
+  JSON.stringify(entered(draft)) !== JSON.stringify(entered(start))
+
+/** What the form shows as entered, leaving out what is hidden. */
+function entered(draft: Draft) {
+  const texts = (typed: Readonly<Record<string, string>>) =>
+    Object.entries(typed)
+      .map(([userId, text]) => [userId, text.trim()])
+      .filter(([, text]) => text)
+      .toSorted()
+  return [
+    draft.title.trim(),
+    draft.amount.trim(),
+    draft.currency,
+    draft.date,
+    draft.repeats,
+    draft.repeats && draft.endDate,
+    draft.category,
+    draft.notes.trim(),
+    draft.paidBy,
+    draft.paidBy === 'one' ? draft.payer : texts(draft.payments),
+    draft.split,
+    draft.split === 'equal' ? draft.included.toSorted() : texts(draft.shares),
+  ]
+}
+
 /** Everyone's payment and share so far, and what is wrong. */
 export function workOut(draft: Draft, people: readonly Person[]): Sums {
   const { currency } = draft
