@@ -1,6 +1,13 @@
-import { UserManager, WebStorageStateStore, type User } from 'oidc-client-ts'
+import {
+  ErrorResponse,
+  UserManager,
+  WebStorageStateStore,
+  type User,
+} from 'oidc-client-ts'
 
 import { env } from '@/config/env'
+import { skipSessionCheck } from './sessionCheck'
+import { expireSession, forgetSignedOut } from './signOut'
 
 // Authorization code flow with PKCE, which oidc-client-ts always uses.
 export const userManager = new UserManager({
@@ -14,20 +21,37 @@ export const userManager = new UserManager({
   automaticSilentRenew: true,
 })
 
+// A sign-in or a renewal, not the reading of a stored session, which can come
+// after that session was refused.
+userManager.events.addUserLoaded(() => forgetSignedOut())
+
 let renewal: Promise<User | null> | undefined
 
 // Calls made together share one renewal, so a refresh token is never used twice.
 function renew(): Promise<User | null> {
   renewal ??= userManager
     .signinSilent()
-    .catch(() => null)
+    .catch(async (error: unknown) => {
+      if (!isRefusal(error)) throw error
+      await expireSession()
+      return null
+    })
     .finally(() => {
       renewal = undefined
     })
   return renewal
 }
 
-/** The stored user, renewed first if the token ran out, such as after sleep. */
+// Keycloak answering no, rather than not answering or being in trouble.
+const isRefusal = (error: unknown) =>
+  error instanceof ErrorResponse &&
+  error.error !== 'server_error' &&
+  error.error !== 'temporarily_unavailable'
+
+/**
+ * The stored user, renewed first if the token ran out, such as after sleep.
+ * Throws when Keycloak couldn't be asked, which leaves the session as it is.
+ */
 export async function getSession(): Promise<User | null> {
   const user = await userManager.getUser()
   return user?.expired ? renew() : user
@@ -35,6 +59,7 @@ export async function getSession(): Promise<User | null> {
 
 /** Forgets the tokens, which takes the person to the sign-in screen. */
 export async function endSession(): Promise<void> {
+  skipSessionCheck()
   await userManager.removeUser()
 }
 

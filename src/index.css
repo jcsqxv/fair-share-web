@@ -1,38 +1,129 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/schibsted-grotesk';
 
+/* light-dark() picks a value by the colour scheme, which is the system's
+   setting unless the person chose one. */
 :root {
   color-scheme: light dark;
-  --radius: 0.625rem;
-  --background: light-dark(oklch(1 0 0), oklch(0.145 0 0));
-  --foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
-  --card: light-dark(oklch(1 0 0), oklch(0.205 0 0));
-  --card-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
-  --popover: light-dark(oklch(1 0 0), oklch(0.205 0 0));
-  --popover-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
-  --primary: light-dark(oklch(0.205 0 0), oklch(0.922 0 0));
-  --primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.205 0 0));
-  --secondary: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
-  --secondary-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
-  --muted: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
-  --muted-foreground: light-dark(oklch(0.556 0 0), oklch(0.708 0 0));
-  --accent: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
-  --accent-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
-  --destructive: light-dark(
-    oklch(0.577 0.245 27.325),
-    oklch(0.704 0.191 22.216)
-  );
-  --border: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%));
-  --input: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 15%));
-  --ring: light-dark(oklch(0.708 0 0), oklch(0.556 0 0));
+  --background: light-dark(#ffffff, #18181c);
+  /* Behind an opened photo: darker than the page, so that the photo stands
+     out. */
+  --behind-photo: light-dark(#ffffff, #101013);
+  /* Text, main buttons, lines under inputs. The same everywhere, while
+     --foreground is the text colour of the block it's in. */
+  --ink: light-dark(#17171c, #f4f4f6);
+  --foreground: var(--ink);
+
+  /* Colours with a meaning. Always put a word beside one. The fill and the shape
+     are see-through, so never put one block inside another. */
+  /* What the person is owed, their share and their payments. */
+  --you: light-dark(rgb(91 50 230 / 20%), rgb(139 108 255 / 30%));
+  --you-shape: light-dark(rgb(91 50 230 / 18%), rgb(139 108 255 / 30%));
+  --you-text: light-dark(#33189e, #d3c8ff);
+  --you-icon: #8b6cff;
+  /* What the person owes, and someone else's share and payments. */
+  --other: light-dark(rgb(31 184 150 / 24%), rgb(69 211 179 / 20%));
+  --other-shape: light-dark(rgb(31 184 150 / 26%), rgb(69 211 179 / 22%));
+  --other-text: light-dark(#07503f, #8debd5);
+  --other-icon: #45d3b3;
+  /* Someone needs to answer. */
+  --waiting: light-dark(rgb(255 138 31 / 26%), rgb(255 138 61 / 22%));
+  --waiting-shape: light-dark(rgb(255 138 31 / 28%), rgb(255 138 61 / 26%));
+  --waiting-text: light-dark(#6e3300, #ffc48a);
+  --waiting-icon: #ff8a3d;
+  /* A mistake, or a payment that didn't arrive. Never without its bar. */
+  --problem: light-dark(rgb(229 36 59 / 12%), rgb(255 84 104 / 24%));
+  --problem-shape: light-dark(rgb(229 36 59 / 12%), rgb(255 84 104 / 22%));
+  --problem-text: light-dark(#8e1023, #ffb6be);
+  --problem-icon: light-dark(#e5243b, #ff5468);
+  /* Square, cancelled, paused, deleted or archived. */
+  --settled: light-dark(#eaeaee, #303038);
+  --settled-shape: light-dark(rgb(23 23 28 / 7%), rgb(244 244 246 / 7%));
+  --settled-text: var(--ink);
+  --settled-icon: var(--settled);
+  /* The shape inside an icon, except on grey. */
+  --on-icon: #17171c;
+
+  /* Only the outline and text of what deletes or ends something. */
+  --destructive: light-dark(#c4183c, #ff8a9b);
+  --muted: light-dark(#f4f4f6, #222228);
+  --muted-foreground: light-dark(#5c5c66, #ababb6);
+  --disabled: var(--settled);
+  --disabled-foreground: var(--muted-foreground);
+  --border: light-dark(#dadae0, #3b3b44);
+  /* The outline of a block that has not arrived. */
+  --placeholder: var(--muted-foreground);
+  --ring: var(--ink);
+
+  /* For everything that moves. Nothing bounces. */
+  --ease-move: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* The names shadcn/ui components expect. */
+  --card: var(--background);
+  --card-foreground: var(--ink);
+  --popover: var(--background);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--background);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--ink);
+  --accent: var(--muted);
+  --accent-foreground: var(--ink);
+  --input: var(--ink);
+}
+
+/* The choice of appearance. It has to be in the stylesheet too: the build
+   rewrites light-dark() so that only a color-scheme written here reaches it. */
+:root[data-appearance='light'] {
+  color-scheme: only light;
+}
+:root[data-appearance='dark'] {
+  color-scheme: dark;
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: 'Schibsted Grotesk Variable', Arial, sans-serif;
+  /* No rounded corners, not even by accident. */
+  --radius-*: initial;
+  /* Each weight has one job: 900 for the big amount in a block, 700 for titles
+     and the current page or tab, 500 for names, amounts and buttons. */
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --font-weight-black: 900;
   --color-background: var(--background);
+  --color-behind-photo: var(--behind-photo);
   --color-foreground: var(--foreground);
+  --color-ink: var(--ink);
+  --color-you: var(--you);
+  --color-you-shape: var(--you-shape);
+  --color-you-text: var(--you-text);
+  --color-you-icon: var(--you-icon);
+  --color-other: var(--other);
+  --color-other-shape: var(--other-shape);
+  --color-other-text: var(--other-text);
+  --color-other-icon: var(--other-icon);
+  --color-waiting: var(--waiting);
+  --color-waiting-shape: var(--waiting-shape);
+  --color-waiting-text: var(--waiting-text);
+  --color-waiting-icon: var(--waiting-icon);
+  --color-problem: var(--problem);
+  --color-problem-shape: var(--problem-shape);
+  --color-problem-text: var(--problem-text);
+  --color-problem-icon: var(--problem-icon);
+  --color-settled: var(--settled);
+  --color-settled-shape: var(--settled-shape);
+  --color-settled-icon: var(--settled-icon);
+  --color-on-icon: var(--on-icon);
+  --color-destructive: var(--destructive);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-disabled: var(--disabled);
+  --color-disabled-foreground: var(--disabled-foreground);
+  --color-border: var(--border);
+  --color-placeholder: var(--placeholder);
+  --color-ring: var(--ring);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
@@ -41,21 +132,373 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
   --color-input: var(--input);
-  --color-ring: var(--ring);
+}
+
+/* For words that only a slow connection should get to see. */
+@utility animate-appear-late {
+  animation: appear-late 200ms 5s backwards;
+}
+@keyframes appear-late {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Blocks standing in for content. Late enough not to flicker when it's quick. */
+@utility animate-waiting {
+  animation: appear-late 200ms 150ms backwards;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation:
+      appear-late 200ms 150ms backwards,
+      waiting 1.6s 1s ease-in-out infinite;
+  }
+}
+@keyframes waiting {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* A short message, coming up from the bottom edge. */
+@utility animate-message {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: message 260ms var(--ease-move);
+  }
+}
+@keyframes message {
+  from {
+    transform: translateY(160%);
+  }
+}
+
+@utility animate-tip {
+  animation: appear-late 110ms backwards;
+}
+
+/* A new row, for as long as it takes to find it. */
+@utility lit-up {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 -0.75rem;
+    background: var(--you);
+    pointer-events: none;
+    animation: go-out 1.6s 500ms both;
+  }
+}
+@keyframes go-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* A block of one colour. Its text and focus outlines change to match, so use
+   these rather than `bg-you` and the like. */
+@utility block-you {
+  --foreground: var(--you-text);
+  --ring: var(--you-text);
+  background: var(--you);
+  color: var(--foreground);
+}
+@utility block-other {
+  --foreground: var(--other-text);
+  --ring: var(--other-text);
+  background: var(--other);
+  color: var(--foreground);
+}
+@utility block-waiting {
+  --foreground: var(--waiting-text);
+  --ring: var(--waiting-text);
+  background: var(--waiting);
+  color: var(--foreground);
+}
+@utility block-problem {
+  --foreground: var(--problem-text);
+  --ring: var(--problem-text);
+  background: var(--problem);
+  color: var(--foreground);
+  box-shadow: inset 7px 0 0 var(--problem-icon);
+  /* Which drops backgrounds and shadows, but keeps borders. */
+  @media (forced-colors: active) {
+    border-left: 7px solid;
+  }
+}
+@utility block-ink {
+  --foreground: var(--background);
+  --ring: var(--background);
+  background: var(--ink);
+  color: var(--foreground);
+}
+/* A whole block or row to press. Its text keeps its colour. */
+@utility pressable {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: currentcolor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms;
+  }
+  /* The shape and the arrow in it. */
+  @media (prefers-reduced-motion: no-preference) {
+    & .grows {
+      transform-origin: 100% 100%;
+      transition: scale 260ms var(--ease-move);
+    }
+    & .nudges {
+      transition: translate 160ms var(--ease-move);
+    }
+    @variant hover {
+      & .grows {
+        scale: 1.12;
+      }
+      & .nudges {
+        translate: 3px;
+      }
+    }
+    &:active .grows {
+      scale: 1.04;
+    }
+  }
+  @variant hover {
+    &::after {
+      opacity: 0.05;
+    }
+  }
+  &:active::after {
+    opacity: 0.12;
+  }
+}
+/* A field with a mistake in it. What's typed keeps its colour. */
+@utility field-problem {
+  background: var(--problem);
+  border-color: var(--problem-icon);
+  box-shadow: inset 7px 0 0 var(--problem-icon);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+  }
+  html {
+    /* Keeps what has focus clear of the bars at the top and bottom. */
+    scroll-padding: 5rem 0 6rem;
+    @variant md {
+      scroll-padding-top: 8.75rem;
+    }
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-bold tracking-[-0.03em] text-balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+}
+
+/* From one page to the next. React gives what moves a name and one of these
+   classes, and only while it moves. */
+@keyframes page-out {
+  from,
+  to {
+    translate: 0 var(--scrolled-by, 0);
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-from-right {
+  from {
+    opacity: 0;
+    translate: 28px;
+  }
+}
+@keyframes page-from-left {
+  from {
+    opacity: 0;
+    translate: -28px;
+  }
+}
+@keyframes page-rise {
+  from {
+    opacity: 0;
+    translate: 0 64px;
+  }
+}
+@keyframes page-sink {
+  from {
+    translate: 0 var(--scrolled-by, 0);
+  }
+  to {
+    opacity: 0;
+    translate: 0 calc(var(--scrolled-by, 0px) + 64px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+::view-transition {
+  pointer-events: none;
+}
+/* Only what has a name moves, not the page as a whole. */
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(*) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease-move);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 200ms;
+}
+/* Without this, Safari doesn't draw the new picture until the movement ends. */
+::view-transition-new(*) {
+  object-fit: none;
+  object-position: 0 0;
+  overflow: clip;
+}
+/* Pages pass below what stays in reach. */
+::view-transition-group(add) {
+  z-index: 1;
+}
+::view-transition-group(bar) {
+  z-index: 2;
+}
+::view-transition-group(message) {
+  z-index: 3;
+}
+
+/* The new page is in its place from the start, whatever was scrolled. */
+::view-transition-group(.page-in),
+::view-transition-group(.page-back),
+::view-transition-group(.page-up),
+::view-transition-group(.page-down),
+::view-transition-group(.page-still),
+::view-transition-group(.tab) {
+  animation: none;
+}
+::view-transition-old(.page-in),
+::view-transition-old(.page-back) {
+  animation: page-out 130ms both;
+}
+::view-transition-new(.page-in) {
+  animation: page-from-right 280ms 50ms var(--ease-move) both;
+}
+::view-transition-new(.page-back) {
+  animation: page-from-left 280ms 50ms var(--ease-move) both;
+}
+/* A form covers the page it came from. Pages are see-through by themselves. */
+::view-transition-new(.page-up),
+::view-transition-old(.page-down) {
+  background: var(--background);
+}
+::view-transition-old(.page-up) {
+  animation: page-out 100ms both;
+}
+::view-transition-new(.page-up) {
+  animation: page-rise 320ms var(--ease-move) both;
+}
+::view-transition-old(.page-down) {
+  z-index: 1;
+  animation: page-sink 240ms ease-in both;
+}
+::view-transition-new(.page-down) {
+  animation: none;
+}
+/* The title and tabs, which are the same on the next one. */
+::view-transition-old(.page-still) {
+  display: none;
+}
+::view-transition-new(.page-still) {
+  animation: none;
+}
+::view-transition-old(.tab) {
+  animation: page-out 80ms both;
+}
+::view-transition-new(.tab) {
+  animation: fade-in 160ms 70ms both;
+}
+::view-transition-old(.tab-line) {
+  display: none;
+}
+::view-transition-new(.tab-line) {
+  height: 100%;
+  object-fit: cover;
+  animation: none;
+}
+
+/* A group's block keeps its proportions, and is cut off instead. */
+::view-transition-group(.block-moves) {
+  overflow: clip;
+}
+::view-transition-old(.block-moves),
+::view-transition-new(.block-moves) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 0;
+}
+::view-transition-old(.block-moves),
+::view-transition-new(.block-moves) {
+  animation-duration: 170ms;
+  animation-delay: 50ms;
+}
+/* Its words stay where they are while it widens or narrows. */
+::view-transition-group(.block-narrows),
+::view-transition-group(.block-widens) {
+  animation-delay: 70ms;
+}
+::view-transition-old(.block-narrows),
+::view-transition-new(.block-widens) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: 0 0;
+  overflow: clip;
+  animation: none;
+}
+::view-transition-new(.block-narrows),
+::view-transition-old(.block-widens) {
+  display: none;
+}
+
+/* The rows of a list that is filtered or sorted. */
+::view-transition-old(.row) {
+  display: none;
+}
+::view-transition-new(.row) {
+  animation: none;
+}
+::view-transition-old(.row-out) {
+  animation: page-out 70ms both;
+}
+::view-transition-new(.row-in) {
+  animation: fade-in 140ms 190ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

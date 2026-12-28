@@ -5,9 +5,225 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FairShare</title>
+    <meta
+      name="description"
+      content="Add what you spend together, see who owes whom, and pay each other back with proof."
+    />
+    <!-- What messaging apps show for a link: the same for every one, as
+         anyone who sees the message could read it. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="FairShare" />
+    <meta
+      property="og:description"
+      content="Add what you spend together, see who owes whom, and pay each other back with proof."
+    />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- The browser's bar, in the colour of the app's own. -->
+    <meta
+      name="theme-color"
+      data-scheme="light"
+      media="(prefers-color-scheme: light)"
+      content="#ffffff"
+    />
+    <meta
+      name="theme-color"
+      data-scheme="dark"
+      media="(prefers-color-scheme: dark)"
+      content="#18181c"
+    />
+    <script>
+      // Before anything shows, or a dark app would flash white. The app's own
+      // part is src/app/appearance.ts.
+      try {
+        const appearance = localStorage.getItem('appearance')
+        if (appearance === 'light' || appearance === 'dark') {
+          const { style, dataset } = document.documentElement
+          dataset.appearance = appearance
+          style.colorScheme = appearance
+          // Or Safari may recolour a light page for a dark device.
+          if (appearance === 'light') style.colorScheme = 'only light'
+          for (const bar of document.querySelectorAll('meta[name=theme-color]'))
+            bar.content = appearance === 'dark' ? '#18181c' : '#ffffff'
+        }
+      } catch {
+        // Not allowed to look, so it follows the device.
+      }
+    </script>
+    <script>
+      // A tab that the browser brings back after a release asks for files that
+      // are gone. Load once more then, and say so if that doesn't help. The
+      // app may be what is missing, so this can't be part of it.
+      ;(() => {
+        const RELOADED = 'reloaded'
+        let hasFailed = false
+        let isReloading = false
+        const onError = ({ target }) => {
+          const address =
+            target.tagName === 'SCRIPT'
+              ? target.src
+              : /^(stylesheet|modulepreload)$/.test(target.rel)
+                ? target.href
+                : ''
+          // Only the app's own files, not one an extension adds.
+          if (!address?.startsWith(location.origin + '/')) return
+          hasFailed = true
+          try {
+            // Remembered first, or it could go round in circles.
+            if (sessionStorage.getItem(RELOADED)) return
+            sessionStorage.setItem(RELOADED, 'yes')
+          } catch {
+            return
+          }
+          isReloading = true
+          location.reload()
+        }
+        addEventListener('error', onError, true)
+        // Forgotten once everything came, and the first page's code with it
+        // (src/app/lazyPages.tsx). Then loading once more may be tried again.
+        let awaited = 2
+        const arrived = () => {
+          if (--awaited || hasFailed) return
+          try {
+            sessionStorage.removeItem(RELOADED)
+          } catch {
+            // Then nothing was remembered either.
+          }
+        }
+        addEventListener('pageready', arrived, { once: true })
+        addEventListener('load', () => {
+          // Later files are a page's, which src/app/lazyPages.tsx looks after,
+          // and may only be fetched ahead of anyone asking.
+          removeEventListener('error', onError, true)
+          if (isReloading) return
+          if (!hasFailed) {
+            arrived()
+            return
+          }
+          // Gone once the app has drawn a page.
+          const main = document.querySelector('#opening main')
+          if (!main) return
+          main.innerHTML =
+            '<h1>Something went wrong</h1><p>Try again, or go to Home.</p>' +
+            '<button type="button">Try again</button> <a href="/">Go to Home</a>'
+          main.querySelector('button').onclick = () => location.reload()
+        })
+      })()
+    </script>
+    <style>
+      /* Only for #opening, which shows until the app has arrived. It looks like
+         src/auth/Opening.tsx, whose styles come with the app. */
+      :root {
+        color-scheme: light dark;
+        background: light-dark(#ffffff, #18181c);
+      }
+      body {
+        margin: 0;
+      }
+      #opening {
+        color: light-dark(#17171c, #f4f4f6);
+        font:
+          1rem/1.5 Arial,
+          sans-serif;
+      }
+      #opening header {
+        display: flex;
+        box-sizing: border-box;
+        height: 4rem;
+        align-items: center;
+        border-bottom: 1px solid light-dark(#dadae0, #3b3b44);
+        padding: 0 1.25rem;
+      }
+      #opening svg {
+        width: 1.75rem;
+      }
+      #opening main {
+        padding: 1.5rem 1.25rem;
+      }
+      #opening i {
+        display: block;
+        height: 4rem;
+        margin-bottom: 0.25rem;
+        background: light-dark(#eaeaee, #303038);
+      }
+      #opening i:first-child {
+        width: min(18.75rem, 70%);
+        height: 3rem;
+        margin-bottom: 1.625rem;
+      }
+      #opening i:nth-child(2) {
+        height: 12.5rem;
+        margin-bottom: 1.625rem;
+      }
+      #opening .late {
+        margin: 1.625rem 0 0;
+        color: light-dark(#5c5c66, #ababb6);
+        animation: opening-late 200ms 5s backwards;
+      }
+      @keyframes opening-late {
+        from {
+          opacity: 0;
+        }
+      }
+      /* For when a file is missing. */
+      #opening h1 {
+        margin: 0;
+        padding-top: clamp(0.75rem, 6vw, 3.5rem);
+        font-size: clamp(2rem, 5vw, 3rem);
+        line-height: 1.1;
+      }
+      #opening h1 + p {
+        margin: 0.875rem 0 1.625rem;
+        font-size: 1.125rem;
+      }
+      #opening button,
+      #opening a {
+        display: inline-flex;
+        box-sizing: border-box;
+        min-height: 3.5rem;
+        align-items: center;
+        border: 2px solid;
+        padding: 0 1.625rem;
+        margin: 0 0.625rem 0.625rem 0;
+        color: inherit;
+        background: none;
+        font: inherit;
+        font-weight: 500;
+        vertical-align: top;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      #opening button {
+        border-color: light-dark(#17171c, #f4f4f6);
+        color: light-dark(#ffffff, #18181c);
+        background: light-dark(#17171c, #f4f4f6);
+      }
+      @media (min-width: 48rem) {
+        #opening header,
+        #opening main {
+          padding-inline: 2.5rem;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="opening">
+        <header>
+          <svg viewBox="0 0 100 100" role="img" aria-label="FairShare">
+            <rect width="100" height="100" fill="#45d3b3" />
+            <path
+              d="M0 100V20.21A79.79 79.79 0 0 1 79.79 100Z"
+              fill="#5b32e7"
+            />
+          </svg>
+        </header>
+        <main>
+          <i></i><i></i><i></i><i></i><i></i>
+          <p class="late">Still loading. Your connection may be slow.</p>
+        </main>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

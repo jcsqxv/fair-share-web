@@ -92,4 +92,26 @@ describe('api client', () => {
       retryAfter: undefined,
     })
   })
+
+  it.each([
+    [500, '7KQ2-MX9D', '7KQ2-MX9D'],
+    [503, '7KQ2-MX9D', '7KQ2-MX9D'],
+    [500, undefined, undefined],
+    [409, '7KQ2-MX9D', undefined],
+  ])(
+    'keeps the reference of a %i with the header %s',
+    async (status, header, reference) => {
+      server.use(
+        http.get(
+          url,
+          () =>
+            new HttpResponse(null, {
+              status,
+              headers: header ? { 'X-Request-Reference': header } : undefined,
+            }),
+        ),
+      )
+      await expect(getAccount()).rejects.toMatchObject({ status, reference })
+    },
+  )
 })

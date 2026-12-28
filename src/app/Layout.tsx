@@ -1,40 +1,102 @@
-import { useQuery } from '@tanstack/react-query'
-import { useAuth } from 'react-oidc-context'
-import { Link, Outlet } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, ViewTransition } from 'react'
+import { Outlet, ScrollRestoration, useLocation } from 'react-router'
 
-import { api, unwrap } from '@/api/client'
+import { useAccount } from '@/account/useAccount'
+import { describeError } from '@/api/describeError'
+import { ErrorReference } from '@/components/ErrorReference'
+import { Tips } from '@/components/Tips'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
+import { MessageProvider } from './MessageProvider'
+import { moves } from './movement'
+import { usePlace } from './place'
+import { TopBar } from './TopBar'
+import { VisitedProvider } from './VisitedProvider'
+
+const pageMoves = moves({
+  in: 'page-in',
+  back: 'page-back',
+  up: 'page-up',
+  down: 'page-down',
+  tab: 'page-still',
+})
 
 export function Layout() {
-  const auth = useAuth()
-  const account = useQuery({
-    queryKey: ['account'],
-    queryFn: () => unwrap(api.GET('/api/v1/account')),
-  })
+  const account = useAccount()
+
+  const main = useRef<HTMLElement>(null)
+  const { pathname } = useLocation()
+  // Choosing from a list beside what it shows keeps the focus in the list.
+  const spot = usePlace().spot ?? pathname
+  const shown = useRef(spot)
+
+  // The old page fades where it was, however far it was scrolled.
+  const scrolled = useRef(0)
+  useEffect(() => {
+    const note = () => {
+      scrolled.current = window.scrollY
+    }
+    note()
+    window.addEventListener('scroll', note, { passive: true })
+    return () => window.removeEventListener('scroll', note)
+  }, [])
+  useLayoutEffect(() => {
+    document.documentElement.style.setProperty(
+      '--scrolled-by',
+      `${window.scrollY - scrolled.current}px`,
+    )
+  }, [pathname])
+
+  // Without a page load, focus would stay on a link that may be gone. The
+  // first page is left alone, as the browser starts at its top anyway.
+  useEffect(() => {
+    if (shown.current === spot) return
+    shown.current = spot
+    const target =
+      main.current?.querySelector<HTMLElement>('[data-takes-focus]') ??
+      main.current
+    target?.focus({ preventScroll: true })
+  }, [spot])
 
   return (
-    <div className="mx-auto max-w-4xl p-6">
-      <header className="mb-8 flex items-center gap-4">
-        <Link to="/" className="mr-auto text-lg font-semibold">
-          FairShare
-        </Link>
-        {account.isError && (
-          <span role="alert" className="text-sm text-destructive">
-            {account.error.message}
-          </span>
-        )}
-        <span className="text-sm">{account.data?.displayName}</span>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => void auth.signoutRedirect()}
-        >
-          Sign out
-        </Button>
-      </header>
-      <main>
-        <Outlet />
-      </main>
-    </div>
+    <VisitedProvider>
+      <div className="flex min-h-svh flex-col">
+        <ScrollRestoration />
+        <Tips />
+        <TopBar />
+        <MessageProvider page={main}>
+          {(message) => (
+            <ViewTransition default="none" update={pageMoves}>
+              <main
+                ref={main}
+                tabIndex={-1}
+                className="flex min-w-0 flex-1 flex-col outline-none"
+              >
+                {/* First, so that its Undo is the next stop after a page opens. */}
+                {message}
+                {account.isLoadingError && (
+                  <Notice
+                    role="alert"
+                    tone="problem"
+                    action={
+                      <Button
+                        variant="outline"
+                        onClick={() => void account.refetch()}
+                      >
+                        Try again
+                      </Button>
+                    }
+                  >
+                    {describeError(account.error, 'your account').title}
+                    <ErrorReference error={account.error} />
+                  </Notice>
+                )}
+                <Outlet />
+              </main>
+            </ViewTransition>
+          )}
+        </MessageProvider>
+      </div>
+    </VisitedProvider>
   )
 }

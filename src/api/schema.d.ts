@@ -68,6 +68,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/seen/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Marks a tour or hint as seen by the caller, listed in `seen` on their account. The name has 1 to 40 lowercase letters, digits and hyphens (`INVALID_SEEN_NAME`), and an account has at most 50 (`SEEN_LIMIT_REACHED`). Marking one again changes nothing. Nothing marks one as unseen. */
+        put: operations["markSeen"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/to-do": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What is waiting for the caller across their active groups, newest first: payments to check, disputed payments to send again, and requests to join. At most the newest 100. Something answered is gone on the next request. */
+        get: operations["getToDo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/currencies/supported": {
         parameters: {
             query?: never;
@@ -107,6 +141,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description The caller's groups. Paged with `page` and `size` (default 20, at most 100). `sort` by `lastActivityAt` or `name`; without it, most recent activity comes first. */
         get: operations["getGroups"];
         put?: never;
         post: operations["createGroup"];
@@ -171,6 +206,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description The group's activity, for its admins. `q` looks in the name of whoever did it, and in the title of the expense it was about. */
         get: operations["getAuditLogs"];
         put?: never;
         post?: never;
@@ -188,6 +224,23 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getBalances"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}/balances/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description How each member's balance came about: what they paid, their share, and what was paid back. For any active member of the group. */
+        get: operations["getTotals"];
         put?: never;
         post?: never;
         delete?: never;
@@ -228,6 +281,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/groups/{groupId}/expenses/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/groups/{groupId}/expenses/{expenseId}": {
         parameters: {
             query?: never;
@@ -236,6 +305,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getExpense"];
+        /** @description Replaces the whole expense. With the `version` the edit was made on, `409 EDIT_CONFLICT` when it has changed since, unless what is stored is already the same as the request, as after a retry. */
         put: operations["updateExpense"];
         post?: never;
         delete: operations["deleteExpense"];
@@ -244,7 +314,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/groups/{groupId}/expenses/{expenseId}/payers/{userId}/proof": {
+    "/api/v1/groups/{groupId}/expenses/{expenseId}/photos": {
         parameters: {
             query?: never;
             header?: never;
@@ -253,14 +323,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["attachPayerProof"];
-        delete: operations["removePayerProof"];
+        /** @description Adds one photo: a JPEG, PNG or WebP of up to 5 MB. Only whoever added the expense, anyone who paid it or an admin. `400 PHOTO_LIMIT_REACHED` when the expense has 5 already. `409 PHOTO_ALREADY_ADDED` when the same file is on it already, unless this is a retry with the same `Idempotency-Key`. */
+        post: operations["addPhoto"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/groups/{groupId}/expenses/{expenseId}/receipt": {
+    "/api/v1/groups/{groupId}/expenses/{expenseId}/photos/{photoId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -269,8 +340,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["attachReceipt"];
-        delete: operations["removeReceipt"];
+        post?: never;
+        delete: operations["removePhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}/expenses/{expenseId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Brings a deleted expense back as it was, with the exchange rate it had. Allowed to whoever may delete it. One that isn't deleted is answered as it is. `400 FORMER_MEMBER_BALANCE` when someone who has left the group would have a balance again; the message has their names. */
+        post: operations["restoreExpense"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -395,6 +483,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Everyone who was ever in the group, for any active member: active members first, then by the date they joined. People who left or were removed are included so that old expenses can show their names. For the current members only, keep those whose `status` is `ACTIVE`. */
         get: operations["getGroupMembers"];
         put?: never;
         post?: never;
@@ -476,6 +565,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get"];
+        /** @description Replaces the whole template. With the `version` the edit was made on, `409 EDIT_CONFLICT` when it has changed since, unless what is stored is already the same as the request, as after a retry. */
         put: operations["update"];
         post?: never;
         delete?: never;
@@ -612,6 +702,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invites/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getInvite"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -619,6 +725,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description The caller's notifications, newest first. `q` looks in the title and the body. */
         get: operations["getNotifications"];
         put?: never;
         post?: never;
@@ -682,7 +789,7 @@ export interface components {
     schemas: {
         AuditLogDTO: {
             /** @enum {string} */
-            action: "EXPENSE_CREATED" | "EXPENSE_UPDATED" | "EXPENSE_DELETED" | "RECURRING_EXPENSE_CREATED" | "RECURRING_EXPENSE_UPDATED" | "RECURRING_EXPENSE_PAUSED" | "RECURRING_EXPENSE_RESUMED" | "RECURRING_EXPENSE_ENDED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "MEMBER_ROLE_CHANGED" | "GROUP_CREATED" | "GROUP_UPDATED" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "INVITE_CREATED" | "INVITE_DEACTIVATED" | "INVITE_DELETED" | "JOIN_REQUESTED" | "JOIN_REQUEST_APPROVED" | "JOIN_REQUEST_REJECTED" | "JOIN_REQUEST_CANCELLED" | "ACCOUNT_DELETED";
+            action: "EXPENSE_CREATED" | "EXPENSE_UPDATED" | "EXPENSE_DELETED" | "EXPENSE_RESTORED" | "RECURRING_EXPENSE_CREATED" | "RECURRING_EXPENSE_UPDATED" | "RECURRING_EXPENSE_PAUSED" | "RECURRING_EXPENSE_RESUMED" | "RECURRING_EXPENSE_ENDED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "MEMBER_ROLE_CHANGED" | "GROUP_CREATED" | "GROUP_UPDATED" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "INVITE_CREATED" | "INVITE_DEACTIVATED" | "INVITE_DELETED" | "JOIN_REQUESTED" | "JOIN_REQUEST_APPROVED" | "JOIN_REQUEST_REJECTED" | "JOIN_REQUEST_CANCELLED" | "ACCOUNT_DELETED";
             actor: components["schemas"]["UserSummaryDTO"];
             after?: {
                 [key: string]: unknown;
@@ -716,6 +823,13 @@ export interface components {
              */
             totalOwing: number;
         };
+        BalanceTotalsDTO: {
+            currency: string;
+            /** Format: uuid */
+            groupId: string;
+            /** @description Every active member, and anyone who left or was removed if one of their figures isn't zero. Active members come first, then by the date they joined. */
+            members: components["schemas"]["MemberTotalsDTO"][];
+        };
         BilateralBalanceDTO: {
             /**
              * Format: int64
@@ -737,6 +851,11 @@ export interface components {
         };
         Currency: {
             code: string;
+            /**
+             * Format: int32
+             * @description How many decimals the API counts this currency's amounts in: 2 for GHS, so 1050 is 10.50; 0 for JPY; 3 for KWD. Use this rather than a browser's or library's own figure, which can differ (HUF is 2 here).
+             */
+            decimals: number;
             /** Format: date */
             endDate: string;
             name: string;
@@ -748,6 +867,11 @@ export interface components {
             code: string;
             details: components["schemas"]["ErrorDetail"][];
             message: string;
+            /**
+             * @description Only on an unexpected error (500): the request's reference, to pass on when reporting it.
+             * @example 7KQ2-MX9D
+             */
+            reference?: string;
         };
         ErrorDetail: {
             field?: string;
@@ -760,9 +884,11 @@ export interface components {
             category?: string | null;
             /** Format: date-time */
             createdAt: string;
-            /** Format: uuid */
-            createdBy: string;
+            createdBy: components["schemas"]["UserSummaryDTO"];
             deleted: boolean;
+            /** Format: date-time */
+            deletedAt?: string | null;
+            deletedBy?: components["schemas"]["UserSummaryDTO"] | null;
             exchangeRate: number;
             /** Format: date */
             expenseDate: string;
@@ -784,9 +910,9 @@ export interface components {
             originalAmount: number;
             originalCurrency: string;
             payers: components["schemas"]["ExpensePayerDTO"][];
+            photos: components["schemas"]["ExpensePhotoDTO"][];
             /** Format: date */
             rateDate: string;
-            receiptUrl?: string | null;
             /** Format: uuid */
             recurringExpenseId?: string | null;
             /** @enum {string} */
@@ -795,6 +921,11 @@ export interface components {
             title: string;
             /** Format: date-time */
             updatedAt: string;
+            /**
+             * Format: int64
+             * @description Goes up each time the content changes. Send it back when editing.
+             */
+            version: number;
         };
         ExpensePayerDTO: {
             displayName: string;
@@ -808,7 +939,6 @@ export interface components {
              * @description Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
              */
             originalAmount: number;
-            proofUrl?: string | null;
             /** Format: uuid */
             userId: string;
         };
@@ -820,6 +950,14 @@ export interface components {
             amount?: number | null;
             /** Format: uuid */
             userId: string;
+        };
+        ExpensePhotoDTO: {
+            /** Format: date-time */
+            addedAt: string;
+            addedBy: components["schemas"]["UserSummaryDTO"];
+            /** Format: uuid */
+            id: string;
+            url: string;
         };
         ExpenseRequest: {
             /**
@@ -838,6 +976,11 @@ export interface components {
             splitType: "EQUAL" | "EXACT";
             splits: components["schemas"]["ExpenseSplitRequestDTO"][];
             title: string;
+            /**
+             * Format: int64
+             * @description Only for editing: the version the edit was made on. When it isn't the current one, the edit is refused with `409 EDIT_CONFLICT`. Without it, the edit is saved whatever the current version is.
+             */
+            version?: number | null;
         };
         ExpenseSplitDTO: {
             displayName: string;
@@ -876,9 +1019,11 @@ export interface components {
             category?: string | null;
             /** Format: date-time */
             createdAt: string;
-            /** Format: uuid */
-            createdBy: string;
+            createdBy: components["schemas"]["UserSummaryDTO"];
             deleted: boolean;
+            /** Format: date-time */
+            deletedAt?: string | null;
+            deletedBy?: components["schemas"]["UserSummaryDTO"] | null;
             /** Format: date */
             expenseDate: string;
             /**
@@ -899,7 +1044,8 @@ export interface components {
             originalAmount: number;
             originalCurrency: string;
             payers: components["schemas"]["ExpensePayerDTO"][];
-            receiptUrl?: string | null;
+            /** Format: uuid */
+            recurringExpenseId?: string | null;
             /** @enum {string} */
             splitType: "EQUAL" | "EXACT";
             title: string;
@@ -909,8 +1055,13 @@ export interface components {
              * Format: int64
              * @description Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
              */
+            yourGroupShare: number;
+            /**
+             * Format: int64
+             * @description Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
             yourShare: number;
-            yourShareCurrency: string;
+            yourShareCurrency?: string | null;
         };
         GroupDetailDTO: {
             activeMembers: components["schemas"]["GroupMemberDTO"][];
@@ -954,7 +1105,10 @@ export interface components {
             joinedAt: string;
             /** @enum {string} */
             role: "ADMIN" | "MEMBER";
-            /** @enum {string} */
+            /**
+             * @description `ACTIVE`: in the group now. `LEFT`: left the group, or deleted their account. `REMOVED`: removed by an admin, and needs an admin's approval to come back. `INVITED`: not used at present.
+             * @enum {string}
+             */
             status: "ACTIVE" | "INVITED" | "LEFT" | "REMOVED";
             /** Format: uuid */
             userId: string;
@@ -964,6 +1118,7 @@ export interface components {
             activeMembers: number;
             /** Format: date-time */
             createdAt: string;
+            createdBy: components["schemas"]["UserSummaryDTO"];
             currency: string;
             description?: string | null;
             /** Format: uuid */
@@ -982,6 +1137,14 @@ export interface components {
         InviteDurationRequest: {
             /** @enum {string|null} */
             duration: "SIX_HOURS" | "ONE_DAY" | "SEVEN_DAYS" | "THIRTY_DAYS" | null;
+        };
+        InvitePreviewDTO: {
+            approvalRequired: boolean;
+            /** Format: uuid */
+            groupId?: string | null;
+            groupName: string;
+            /** Format: int32 */
+            memberCount: number;
         };
         JoinGroupRequest: {
             code: string;
@@ -1004,7 +1167,47 @@ export interface components {
             /** Format: int32 */
             updated: number;
         };
+        MemberTotalsDTO: {
+            avatarUrl?: string | null;
+            /**
+             * Format: int64
+             * @description Positive: they are owed this much. Negative: they owe it. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            balance: number;
+            displayName: string;
+            /**
+             * Format: int64
+             * @description What they paid towards expenses. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            paid: number;
+            /**
+             * Format: int64
+             * @description What others paid back to them, in confirmed settlements. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            received: number;
+            /**
+             * Format: int64
+             * @description What they paid back to others, in confirmed settlements. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            sent: number;
+            /**
+             * Format: int64
+             * @description Their part of the expenses. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            share: number;
+            /** @enum {string} */
+            status: "ACTIVE" | "INVITED" | "LEFT" | "REMOVED";
+            /** Format: uuid */
+            userId: string;
+        };
+        NotificationActorDTO: {
+            displayName: string;
+            /** Format: uuid */
+            id: string;
+        };
         NotificationDTO: {
+            /** @description Who it is about; null when it is about nobody in particular, such as a reminder. */
+            actor?: components["schemas"]["NotificationActorDTO"] | null;
             body?: string | null;
             /** Format: date-time */
             createdAt: string;
@@ -1021,7 +1224,7 @@ export interface components {
             resourceType?: "EXPENSE" | "SETTLEMENT" | "GROUP" | "MEMBER" | "RECURRING_EXPENSE" | "JOIN_REQUEST" | null;
             title: string;
             /** @enum {string} */
-            type: "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "EXPENSE_ADDED" | "EXPENSE_EDITED" | "EXPENSE_DELETED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "BALANCE_REMINDER" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "RECURRING_EXPENSE_PAUSED" | "JOIN_REQUESTED" | "JOIN_APPROVED" | "JOIN_REJECTED";
+            type: "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "EXPENSE_ADDED" | "EXPENSE_EDITED" | "EXPENSE_DELETED" | "EXPENSE_RESTORED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "BALANCE_REMINDER" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "RECURRING_EXPENSE_PAUSED" | "JOIN_REQUESTED" | "JOIN_APPROVED" | "JOIN_REJECTED";
         };
         PageMetadata: {
             /** Format: int64 */
@@ -1108,6 +1311,11 @@ export interface components {
             title: string;
             /** Format: date-time */
             updatedAt: string;
+            /**
+             * Format: int64
+             * @description Goes up each time it is edited, paused, resumed or ended, not when it adds an expense. Send it back when editing.
+             */
+            version: number;
         };
         RecurringExpensePartDTO: {
             /**
@@ -1140,6 +1348,11 @@ export interface components {
             /** Format: date */
             startDate: string;
             title: string;
+            /**
+             * Format: int64
+             * @description Only for editing: the version the edit was made on. When it isn't the current one, the edit is refused with `409 EDIT_CONFLICT`. Without it, the edit is saved whatever the current version is.
+             */
+            version?: number | null;
         };
         SettlementDTO: {
             /**
@@ -1195,6 +1408,34 @@ export interface components {
             /** Format: uuid */
             recipientUserId: string;
         };
+        ToDoDTO: {
+            /**
+             * Format: int64
+             * @description The payment, or null for a join request. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            amount?: number | null;
+            /** @description The group's currency, or null for a join request. */
+            currency?: string | null;
+            /** Format: uuid */
+            groupId: string;
+            groupName: string;
+            /**
+             * Format: date-time
+             * @description When the payment was recorded or disputed, or when the person asked to join.
+             */
+            happenedAt: string;
+            person: components["schemas"]["UserSummaryDTO"];
+            /**
+             * Format: uuid
+             * @description The settlement's id, or the join request's.
+             */
+            resourceId: string;
+            /**
+             * @description `SETTLEMENT_TO_CONFIRM`: `person` says they paid the caller, who confirms or disputes it. `SETTLEMENT_DISPUTED`: `person` says the caller's payment didn't arrive, and the caller can still pay them. `JOIN_REQUEST`: `person` asks to join a group the caller is an admin of.
+             * @enum {string}
+             */
+            type: "SETTLEMENT_TO_CONFIRM" | "SETTLEMENT_DISPUTED" | "JOIN_REQUEST";
+        };
         UnreadCountDTO: {
             /** Format: int64 */
             count: number;
@@ -1232,6 +1473,7 @@ export interface components {
             id: string;
             linkedProviders: string[];
             reminderEmails: boolean;
+            seen: string[];
         };
         UserSummaryDTO: {
             avatarUrl?: string | null;
@@ -1311,6 +1553,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     deleteAccount: {
@@ -1367,6 +1618,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1436,6 +1696,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1515,6 +1784,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     deleteAvatar: {
@@ -1571,6 +1849,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1636,6 +1923,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1710,6 +2006,163 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    markSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getToDo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToDoDTO"][];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getSupportedCurrencies: {
@@ -1775,6 +2228,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     unsubscribe: {
@@ -1824,11 +2286,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getGroups: {
         parameters: {
             query?: {
+                /** @description Any part of the group's name, its description or the name of another active member, in any case. Empty means no search. */
+                q?: string;
+                /** @description How the caller stands in the group. Repeat it for groups that match any of the values. */
+                balance?: ("OWED" | "OWING" | "SQUARE")[];
+                status?: "ACTIVE" | "ARCHIVED";
                 /** @description Zero-based page index (0..N) */
                 page?: number;
                 /** @description The size of the page to be returned */
@@ -1889,6 +2365,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1958,6 +2443,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2043,6 +2537,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getGroup: {
@@ -2103,6 +2606,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2181,6 +2693,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     archiveGroup: {
@@ -2246,12 +2767,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getAuditLogs: {
         parameters: {
             query?: {
                 resourceType?: "EXPENSE" | "RECURRING_EXPENSE" | "SETTLEMENT" | "GROUP" | "MEMBER" | "INVITE" | "JOIN_REQUEST" | "USER";
+                /** @description Only what this person did. */
+                actorId?: string;
+                /** @description Any part of the text, in any case. Empty means no search. */
+                q?: string;
                 /** @description Zero-based page index (0..N) */
                 page?: number;
                 /** @description The size of the page to be returned */
@@ -2321,6 +2855,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getBalances: {
@@ -2381,6 +2924,91 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getTotals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceTotalsDTO"];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2456,6 +3084,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getExpenses: {
@@ -2466,6 +3103,8 @@ export interface operations {
                 fromDate?: string;
                 toDate?: string;
                 includeDeleted?: boolean;
+                /** @description Any part of the title, the category, the notes or the name of someone who paid, in any case. Empty means no search. */
+                q?: string;
                 /** @description Zero-based page index (0..N) */
                 page?: number;
                 /** @description The size of the page to be returned */
@@ -2528,6 +3167,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2608,6 +3256,91 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getExpense: {
@@ -2669,6 +3402,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2748,6 +3490,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     deleteExpense: {
@@ -2814,16 +3565,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
-    attachPayerProof: {
+    addPhoto: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
             path: {
                 groupId: string;
                 expenseId: string;
-                userId: string;
             };
             cookie?: never;
         };
@@ -2836,8 +3597,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2890,16 +3651,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
-    removePayerProof: {
+    removePhoto: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 groupId: string;
                 expenseId: string;
-                userId: string;
+                photoId: string;
             };
             cookie?: never;
         };
@@ -2957,9 +3727,18 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
-    attachReceipt: {
+    restoreExpense: {
         parameters: {
             query?: never;
             header?: never;
@@ -2969,14 +3748,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "multipart/form-data": {
-                    /** Format: binary */
-                    file: string;
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -3032,65 +3804,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-        };
-    };
-    removeReceipt: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                groupId: string;
-                expenseId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description No valid access token: `UNAUTHORIZED`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
-            429: {
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3158,6 +3873,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3236,6 +3960,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     deactivateInvite: {
@@ -3307,6 +4040,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getPending: {
@@ -3367,6 +4109,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3442,6 +4193,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     reject: {
@@ -3510,6 +4270,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     leaveGroup: {
@@ -3568,6 +4337,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3642,6 +4420,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     removeMember: {
@@ -3701,6 +4488,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3780,6 +4576,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     reactivateGroup: {
@@ -3838,6 +4643,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3919,6 +4733,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     create: {
@@ -3992,6 +4815,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     get: {
@@ -4053,6 +4885,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4132,6 +4973,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     end: {
@@ -4193,6 +5043,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4268,6 +5127,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     resume: {
@@ -4336,6 +5204,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getSettlements: {
@@ -4343,6 +5220,8 @@ export interface operations {
             query?: {
                 status?: ("PENDING" | "CONFIRMED" | "DISPUTED" | "CANCELLED")[];
                 userId?: string;
+                /** @description Any part of the payer's or recipient's name, the note or the payment reference, in any case. Empty means no search. */
+                q?: string;
                 /** @description Zero-based page index (0..N) */
                 page?: number;
                 /** @description The size of the page to be returned */
@@ -4405,6 +5284,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4490,6 +5378,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getSettlement: {
@@ -4551,6 +5448,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4626,6 +5532,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     confirm: {
@@ -4687,6 +5602,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4766,6 +5690,91 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitePreviewDTO"];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getNotifications: {
@@ -4773,6 +5782,8 @@ export interface operations {
             query?: {
                 read?: boolean;
                 groupId?: string;
+                /** @description Any part of the text, in any case. Empty means no search. */
+                q?: string;
                 /** @description Zero-based page index (0..N) */
                 page?: number;
                 /** @description The size of the page to be returned */
@@ -4833,6 +5844,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4907,6 +5927,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getUnreadCount: {
@@ -4965,6 +5994,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5032,6 +6070,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

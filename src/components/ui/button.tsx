@@ -1,27 +1,25 @@
 import type { ComponentProps } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
+import { cn } from 'cn'
 import { Slot } from 'radix-ui'
 
-import { cn } from '@/lib/utils'
-
 const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50',
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 text-base leading-tight font-medium whitespace-nowrap transition-[background-color,opacity] duration-120 disabled:pointer-events-none disabled:border-transparent disabled:bg-disabled disabled:text-disabled-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
-        destructive: 'bg-destructive text-white hover:bg-destructive/90',
-        outline: 'border bg-background hover:bg-accent',
-        secondary:
-          'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        ghost: 'hover:bg-accent hover:text-accent-foreground',
-        link: 'text-primary underline-offset-4 hover:underline',
+        /** The one main thing to do on the page. */
+        default:
+          'bg-primary text-primary-foreground hover:opacity-88 active:opacity-75',
+        outline: 'border-2 border-ink text-ink hover:bg-ink/9 active:bg-ink/18',
+        /** Never filled, and never on a coloured block, where red is hard to read. */
+        destructive:
+          'border-2 border-destructive text-destructive hover:bg-destructive/9 active:bg-destructive/18',
+        link: 'text-foreground underline underline-offset-4 hover:no-underline',
       },
       size: {
-        default: 'h-9 px-4 py-2',
-        sm: 'h-8 px-3',
-        lg: 'h-10 px-6',
-        icon: 'size-9',
+        default: 'min-h-12 px-5.5',
+        lg: 'min-h-14 px-7 text-lg',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },

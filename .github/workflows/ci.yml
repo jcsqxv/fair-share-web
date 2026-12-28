@@ -39,3 +39,28 @@ jobs:
         run: |
           npm run api:types
           git diff --exit-code src/api/schema.d.ts
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Install browsers
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      # With a fake API, so nothing of the backend is needed.
+      - name: Test in browsers
+        run: npm run e2e

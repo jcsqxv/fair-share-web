@@ -11,6 +11,8 @@ export class ApiError extends Error {
   readonly details: ErrorDetail[]
   /** Seconds to wait, given with a 429. */
   readonly retryAfter: number | undefined
+  /** Finds the request in the API's log. Only when the fault is the API's. */
+  readonly reference: string | undefined
 
   constructor(response: Response, body: unknown) {
     const error = isErrorResponse(body) ? body.error : undefined
@@ -20,6 +22,9 @@ export class ApiError extends Error {
     this.details = error?.details ?? []
     const seconds = Number(response.headers.get('Retry-After') ?? NaN)
     this.retryAfter = Number.isFinite(seconds) ? seconds : undefined
+    this.reference =
+      (response.status >= 500 && response.headers.get('X-Request-Reference')) ||
+      undefined
   }
 }
 

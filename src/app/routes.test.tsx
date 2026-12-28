@@ -1,13 +1,14 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
 import { AuthProvider } from 'react-oidc-context'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { userManager } from '@/auth/session'
-import { server } from '@/test/server'
+import { account, invite } from '@/test/data'
+import { mockGet, mockPost } from '@/test/mockApi'
+import { mockGroup } from '@/test/mockGroup'
 import { testUser } from '@/test/user'
 import { queryClient } from './queryClient'
 import { routes } from './routes'
@@ -31,31 +32,30 @@ afterEach(() => {
 
 describe('routes', () => {
   it.each([
-    ['/join/abc', 'Join a group'],
-    ['/groups/1', 'Group'],
+    ['/join/abc', 'Sunday football'],
+    ['/groups/1', 'Flat 4B'],
     ['/groups/1/balances', 'Balances'],
-    ['/groups/1/expenses/2', 'Expense'],
-    ['/groups/1/settlements/2', 'Settlement'],
-    ['/groups/1/recurring-expenses/2', 'Recurring expense'],
-    ['/groups/1/join-requests', 'Join requests'],
+    ['/groups/1/expenses/2', 'Groceries'],
+    ['/groups/1/settlements/2', 'Did this arrive from Kofi?'],
+    ['/groups/1/recurring-expenses/2', 'Rent'],
+    ['/groups/1/join-requests', 'People'],
   ])('serves %s, which the API links to', async (path, title) => {
     await userManager.storeUser(testUser('token'))
-    server.use(
-      http.get('http://api.test/api/v1/account', () =>
-        HttpResponse.json({ displayName: 'Ama' }),
-      ),
-    )
+    mockGet('/api/v1/account', account)
+    mockGroup()
+    mockGet('/api/v1/invites/{code}', invite)
     open(path)
     expect(
       await screen.findByRole('heading', { name: title }),
     ).toBeInTheDocument()
-    expect(await screen.findByText('Ama')).toBeInTheDocument()
+    expect(screen.getByRole('banner')).toBeInTheDocument()
   })
 
   it('serves /unsubscribe without signing in', async () => {
+    mockPost('/api/v1/email/unsubscribe', { unsubscribed: 'ACTIVITY' })
     open('/unsubscribe?token=abc')
     expect(
-      await screen.findByRole('heading', { name: 'Unsubscribe' }),
+      await screen.findByRole('heading', { name: 'You’re unsubscribed' }),
     ).toBeInTheDocument()
   })
 
