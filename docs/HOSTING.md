@@ -100,7 +100,8 @@ Cloudflare's proxy, so they don't notice.
 
 1. `palmcircuit.com` > **SSL/TLS** > **Edge Certificates**: turn **Always Use HTTPS** on.
 2. **Web Analytics**: if `palmcircuit.com` is listed, select **Manage site** > **Disable**. Cloudflare may have turned
-   it on by itself. It adds a script to the page, which the content policy blocks.
+   it on by itself. It adds a script to the pages of the domain. The app's page asks Cloudflare not to change it
+   (`no-transform`), and the content policy blocks what is added anyway.
 3. `palmcircuit.com` > **Security Settings**, filtered by **Bot traffic**: turn **Bot fight mode** off. It can
    refuse the check after a deploy, which would then go back to the version before.
 
