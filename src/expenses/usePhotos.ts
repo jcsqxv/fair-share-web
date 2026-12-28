@@ -7,6 +7,7 @@ import {
 import { api, unwrap } from '@/api/client'
 import { ApiError } from '@/api/errors'
 import type { components } from '@/api/schema'
+import { shrinkPhoto } from '@/components/shrinkPhoto'
 import { isOutdated } from './photoError'
 import { detailKey, reload } from './useExpense'
 
@@ -40,9 +41,14 @@ function useSendPhoto() {
     networkMode: 'always',
     // Keeps a photo that failed for as long as someone may try it again.
     gcTime: 30 * 60_000,
-    mutationFn: ({ groupId, expenseId, photo, idempotencyKey }: SentPhoto) => {
+    mutationFn: async ({
+      groupId,
+      expenseId,
+      photo,
+      idempotencyKey,
+    }: SentPhoto) => {
       const form = new FormData()
-      form.append('file', photo)
+      form.append('file', await shrinkPhoto(photo))
       return unwrap(
         api.POST('/api/v1/groups/{groupId}/expenses/{expenseId}/photos', {
           params: {

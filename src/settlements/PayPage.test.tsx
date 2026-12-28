@@ -140,6 +140,19 @@ it('refuses a file that is not a photo', async () => {
   expect(screen.getByRole('alert')).toHaveTextContent('Can’t use transfer.pdf')
 })
 
+it('refuses a photo that can’t be made small enough', async () => {
+  await openApp(form)
+  await amount()
+  const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'huge.png', {
+    type: 'image/png',
+  })
+  await userEvent.upload(screen.getByLabelText('Add a photo'), big)
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Can’t open huge.png to make it smaller.',
+  )
+  expect(screen.getByLabelText('Add a photo')).toBeInTheDocument()
+})
+
 it('has the date and the note in rows that open', async () => {
   const sent = mockPost(url, toKofi)
   await openApp(form)

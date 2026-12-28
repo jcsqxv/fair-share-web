@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
+import { shrinkPhoto } from '@/components/shrinkPhoto'
 import { paymentKey, reload } from './usePayment'
 
 type Schemas = components['schemas']
@@ -23,7 +24,7 @@ export function usePay(
   return useMutation({
     // Offline it would otherwise wait, and send itself later on.
     networkMode: 'always',
-    mutationFn: ({ body, photo, idempotencyKey }: NewPayment) => {
+    mutationFn: async ({ body, photo, idempotencyKey }: NewPayment) => {
       const params = {
         path: { groupId },
         header: { 'Idempotency-Key': idempotencyKey },
@@ -35,7 +36,7 @@ export function usePay(
         'settlement',
         new Blob([JSON.stringify(body)], { type: 'application/json' }),
       )
-      form.append('proof', photo)
+      form.append('proof', await shrinkPhoto(photo))
       return unwrap(api.POST(url, { params, body, bodySerializer: () => form }))
     },
     // After a failure too, as the payment may have been recorded.

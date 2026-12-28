@@ -1,8 +1,7 @@
 import { useId, useRef, useState } from 'react'
-import { XIcon } from 'lucide-react'
 
+import { ChosenPhoto } from '@/components/ChosenPhoto'
 import { PhotoButton } from '@/components/PhotoButton'
-import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 
@@ -75,23 +74,20 @@ export function PayProof({
         </p>
       )}
       {photo ? (
-        <p className="mt-1 flex items-center gap-1 font-medium text-ink">
-          <span className="min-w-0 wrap-anywhere">{photo.name}</span>
-          <Button
-            type="button"
-            variant="link"
-            className="px-3"
-            aria-label={`Remove ${photo.name}`}
-            data-tip="Remove"
-            onClick={() => {
+        <div className="mt-1">
+          <ChosenPhoto
+            photo={photo}
+            onRemove={() => {
               setRefused('')
               onPhotoChange(undefined)
               input.current?.focus()
             }}
-          >
-            <XIcon aria-hidden="true" />
-          </Button>
-        </p>
+            onRefuse={(reason) => {
+              setRefused(reason)
+              onPhotoChange(undefined)
+            }}
+          />
+        </div>
       ) : (
         <p className="mt-2 text-muted-foreground">
           A screenshot of the transfer works well.

@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it } from 'vitest'
 
@@ -121,10 +121,28 @@ it.each([
   await fill()
   await user.upload(field(), photo())
   await user.upload(field(), wrong)
-  expect(screen.getByRole('alert')).toHaveTextContent('Use a JPEG, PNG or WebP')
+  // A big one is refused only once it can't be made smaller.
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Use a JPEG, PNG or WebP',
+  )
   expect(screen.getByText('receipt.jpg')).toBeVisible()
   await save()
   await waitFor(() => expect(sent).toHaveLength(1))
+})
+
+it('says which photo it is making smaller, and drops one it can’t', async () => {
+  await fill()
+  const big = photo('huge.jpg', 'image/jpeg', 5 * 1024 * 1024 + 1)
+  fireEvent.change(field(), { target: { files: [photo(), big] } })
+  expect(
+    screen.getByText('Making it smaller…').parentElement,
+  ).toHaveTextContent('huge.jpg')
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Can’t open huge.jpg to make it smaller.',
+  )
+  expect(screen.queryByText('Making it smaller…')).toBeNull()
+  expect(screen.queryByText('huge.jpg')).toBeNull()
+  expect(screen.getByText('receipt.jpg')).toBeVisible()
 })
 
 it('can leave the photo out again', async () => {

@@ -1,5 +1,6 @@
 import { ApiError } from '@/api/errors'
 import { formErrors } from '@/api/formErrors'
+import { PhotoRefused } from '@/components/shrinkPhoto'
 
 const fields = ['amount', 'proofReference', 'settledAt', 'note'] as const
 
@@ -26,6 +27,9 @@ export function describePayError(
     ...more,
   })
   if (!error) return say('')
+  if (error instanceof PhotoRefused) {
+    return { fields: { proofReference: error.message }, general: '' }
+  }
   if (!(error instanceof ApiError) || error.status >= 500) {
     return say(
       'We can’t tell whether that was saved. Nothing you typed is lost, and trying again won’t record it twice.',
