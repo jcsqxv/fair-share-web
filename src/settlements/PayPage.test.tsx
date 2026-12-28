@@ -75,6 +75,7 @@ it('records a payment of all that is owed, with a reference', async () => {
       `${home}/settlements/${toKofi.id}`,
     ),
   )
+  expect(screen.getByText('Sent to Kofi')).toBeInTheDocument()
   expect(sent).toEqual([
     {
       path: `/api/v1${home}/settlements`,

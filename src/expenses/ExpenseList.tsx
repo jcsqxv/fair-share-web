@@ -8,7 +8,7 @@ import { Slides } from '@/components/Slides'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
-import { useMembers } from '@/groups/useMembers'
+import { usePeople } from '@/balances/usePeople'
 import { useKept } from '@/lists/useKept'
 import { describeFound } from '@/lists/words'
 import { matching } from '@/recurring/matching'
@@ -176,7 +176,7 @@ type ExpensesProps = {
 /** Under a heading for each day, or under a single one for another order. */
 function Expenses({ groupId, expenses, sort }: ExpensesProps) {
   const you = useAccount().data?.id
-  const { shapes } = useMembers(groupId)
+  const { shapes, nameOf } = usePeople(groupId)
   const byDay = sort === 'newest' || sort === 'oldest'
 
   const parts = new Map<string, Expense[]>()
@@ -196,6 +196,7 @@ function Expenses({ groupId, expenses, sort }: ExpensesProps) {
               expense={expense}
               you={you}
               shapes={shapes}
+              nameOf={nameOf}
               showDate={!byDay}
             />
           </Slides>

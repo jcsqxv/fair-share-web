@@ -159,10 +159,10 @@ it('takes off someone who left, then starts again', async () => {
   const puts = mockPut(url, { ...recurring, ...paused })
   const resumes = mockPost(`${url}/resume`, recurring)
   await open(withoutYaw)
-  expect(screen.getByText(/^Yaw Darko left the group/)).toBeVisible()
+  expect(screen.getByText(/^Yaw left the group/)).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Start again' })).toBeNull()
   mockGet(url, recurring)
-  await userEvent.click(button('Take Yaw Darko off and start again'))
+  await userEvent.click(button('Take Yaw off and start again'))
   expect(await screen.findByText(/^Recurring, every month/)).toBeVisible()
   expect(resumes).toHaveLength(1)
   expect(puts[0]?.body).toMatchObject({
@@ -184,7 +184,7 @@ it('says it is still paused when only starting again fails', async () => {
   mockPost(`${url}/resume`, 'no connection')
   await open(withoutYaw)
   mockGet(url, off)
-  await userEvent.click(button('Take Yaw Darko off and start again'))
+  await userEvent.click(button('Take Yaw off and start again'))
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'They were taken off, but it’s still paused.',
   )
@@ -194,7 +194,7 @@ it('says it is still paused when only starting again fails', async () => {
 it('doesn’t say anyone was taken off when that fails', async () => {
   mockPut(url, errors.rateLimited)
   await open(withoutYaw)
-  await userEvent.click(button('Take Yaw Darko off and start again'))
+  await userEvent.click(button('Take Yaw off and start again'))
   const alert = await screen.findByRole('alert')
   expect(alert).toHaveTextContent('Too many requests')
   expect(alert).not.toHaveTextContent('taken off')
@@ -204,7 +204,7 @@ it('doesn’t take anyone off one that someone changed meanwhile', async () => {
   const puts = mockPut(url, errors.editConflict)
   const resumes = mockPost(`${url}/resume`, recurring)
   await open({ ...withoutYaw, version: 4 })
-  await userEvent.click(button('Take Yaw Darko off and start again'))
+  await userEvent.click(button('Take Yaw off and start again'))
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Someone changed this meanwhile. Check it, then try again.',
   )

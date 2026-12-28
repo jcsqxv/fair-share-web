@@ -66,9 +66,22 @@ it('makes a large photo a JPEG of at most 2,000 pixels', async () => {
 })
 
 it('goes by the longest side', async () => {
-  side = { width: 1500, height: 6000 }
+  side = { width: 3000, height: 4000 }
   await shrinkPhoto(photo(3 * MB))
-  expect(canvases).toEqual([{ width: 500, height: 2000 }])
+  expect(canvases).toEqual([{ width: 1500, height: 2000 }])
+})
+
+it.each([
+  ['a tall screenshot', [1080, 9000], [1000, 8333]],
+  ['a wide one', [9000, 1080], [8333, 1000]],
+  // What was narrower already stays as it is.
+  ['a narrow one', [800, 6000], [800, 6000]],
+  // Or a phone couldn't draw it.
+  ['a very long one', [2000, 40_000], [894, 17_889]],
+])('keeps %s readable', async (_, [width, height], [across, down]) => {
+  side = { width: width!, height: height! }
+  await shrinkPhoto(photo(6 * MB))
+  expect(canvases).toEqual([{ width: across, height: down }])
 })
 
 it('leaves a small file alone, without opening it', async () => {

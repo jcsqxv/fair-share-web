@@ -8,7 +8,7 @@ const kinds = [
   {
     field: 'activityEmails',
     label: 'Activity',
-    description: 'When someone adds, changes or pays something',
+    description: 'Payments, requests to join and changes to a group',
   },
   {
     field: 'reminderEmails',

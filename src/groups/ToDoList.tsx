@@ -6,6 +6,7 @@ import type { components } from '@/api/schema'
 import { ActionWord } from '@/balances/ActionWord'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import { firstName } from '@/expenses/draft'
 import { formatMoney } from '@/money/money'
 
 type ToDo = components['schemas']['ToDoDTO']
@@ -17,13 +18,23 @@ const FEW = 3
 export function ToDoList({ items }: { items: readonly ToDo[] }) {
   const [isAll, setIsAll] = useState(false)
   if (items.length === 0) return null
+  // Several groups mix here, so a first name has to do for all of them.
+  const people = new Map(items.map(({ person }) => [person.id, person]))
+  const firsts = [...people.values()].map((one) => firstName(one.displayName))
+  const nameOf = ({ type, person }: ToDo) => {
+    // Admins have to recognise who asks to join.
+    if (type === 'JOIN_REQUEST') return person.displayName
+    const first = firstName(person.displayName)
+    const isShared = firsts.indexOf(first) !== firsts.lastIndexOf(first)
+    return isShared ? person.displayName : first
+  }
   const shown = isAll || items.length <= MOST ? items : items.slice(0, FEW)
   return (
     <section aria-label="Needs you">
       <ul className="grid gap-1">
         {shown.map((item) => (
           <li key={item.resourceId}>
-            <ToDoBlock item={item} />
+            <ToDoBlock item={item} name={nameOf(item)} />
           </li>
         ))}
       </ul>
@@ -63,7 +74,7 @@ const kinds = {
   },
 } as const
 
-function ToDoBlock({ item }: { item: ToDo }) {
+function ToDoBlock({ item, name }: { item: ToDo; name: string }) {
   const { type, person, groupId, groupName, resourceId } = item
   const { says, action, tone, block } = kinds[type]
   const { amount, currency } = item
@@ -75,7 +86,7 @@ function ToDoBlock({ item }: { item: ToDo }) {
       <Avatar shape={shapeOf(person.id)} tone={tone} className="size-11" />
       <span className="min-w-0 flex-1 wrap-anywhere">
         <span className="block text-[1.0625rem] leading-tight font-medium md:text-lg md:leading-tight">
-          {person.displayName} {says}
+          {name} {says}
         </span>{' '}
         {amount != null && currency && `${formatMoney(amount, currency)}, `}
         {groupName}
