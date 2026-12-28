@@ -1,6 +1,7 @@
 import createClient, { type Middleware } from 'openapi-fetch'
 
-import { endSession, getSession } from '@/auth/session'
+import { getSession } from '@/auth/session'
+import { expireSession } from '@/auth/signOut'
 import { env } from '@/config/env'
 import { ApiError } from './errors'
 import type { paths } from './schema'
@@ -12,8 +13,10 @@ const session: Middleware = {
       request.headers.set('Authorization', `Bearer ${user.access_token}`)
     return request
   },
-  async onResponse({ response }) {
-    if (response.status === 401) await endSession()
+  async onResponse({ request, response }) {
+    // Without a token there was no session for the API to refuse.
+    if (response.status === 401 && request.headers.has('Authorization'))
+      await expireSession()
     return response
   },
 }

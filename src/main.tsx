@@ -13,7 +13,8 @@ import './index.css'
 
 // Renew a token that ran out while the tab was closed or asleep before the
 // first render, so the sign-in screen doesn't show to someone signed in.
-await getSession()
+// Without an answer from Keycloak the app starts all the same.
+await getSession().catch(() => null)
 
 // One person's data must not stay in memory for the next.
 userManager.events.addUserUnloaded(() => queryClient.clear())

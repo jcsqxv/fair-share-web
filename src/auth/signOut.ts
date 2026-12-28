@@ -3,8 +3,11 @@ import { useSyncExternalStore } from 'react'
 import { endSession, userManager } from './session'
 import { skipSessionCheck } from './sessionCheck'
 
-/** How the session ended. "here-only": Keycloak still knows the person. */
-type Ending = 'signed-out' | 'here-only' | 'deleted'
+/**
+ * How the session ended. "here-only": Keycloak still knows the person.
+ * "expired": the API or Keycloak refused it.
+ */
+type Ending = 'signed-out' | 'here-only' | 'deleted' | 'expired'
 
 // Signing out leads through Keycloak, so the tab has to remember it.
 const KEY = 'signedOut'
@@ -27,6 +30,12 @@ export async function signOut(ending: 'signed-out' | 'deleted') {
     if (ending === 'signed-out') set('here-only')
     await endSession()
   }
+}
+
+/** Ends a session that was refused. One ended on purpose keeps its words. */
+export async function expireSession() {
+  if (!isSigningOut()) set('expired')
+  await endSession()
 }
 
 /** Whether the app itself is ending the session. */
