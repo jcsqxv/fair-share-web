@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
 import { formatBalance } from '@/money/money'
+import { Hint } from '@/tour/Hint'
+import { useGroupHint } from '@/tour/useNeedsTour'
 import { ActionWord } from './ActionWord'
 import { paymentState } from './paymentState'
 import { withPayments, type PlannedPayment } from './standing'
@@ -80,13 +82,23 @@ export function ToSettle({ groupId, plan, currency }: ToSettleProps) {
         onMore={() => setMost(most + STEP)}
         onLess={() => setMost(STEP)}
       />
+      <WorkedOutLink groupId={groupId} />
+    </Section>
+  )
+}
+
+function WorkedOutLink({ groupId }: { groupId: string }) {
+  const hint = useGroupHint(groupId, 'hint-worked-out')
+  return (
+    <div className="mt-2.5">
       <Link
         to={`/groups/${groupId}/balances/worked-out`}
-        className="mt-2.5 inline-flex min-h-11 items-center underline underline-offset-4 hover:decoration-2"
+        className="inline-flex min-h-11 items-center underline underline-offset-4 hover:decoration-2"
       >
         See how this was worked out
       </Link>
-    </Section>
+      {hint && <Hint name="hint-worked-out" className="mt-2" />}
+    </div>
   )
 }
 

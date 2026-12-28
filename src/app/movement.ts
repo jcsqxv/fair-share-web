@@ -28,6 +28,8 @@ export function movementOf(
   const [before, now] = [pathOf(from), pathOf(to)]
   if (before === now) return []
   const [old, next] = [placeOf(from), placeOf(to)]
+  // The first step has the shortest address.
+  if (old.isTour && next.isTour) return [now < before ? 'back' : 'in']
   if (next.task) return ['up']
   if (old.task) return ['down']
 

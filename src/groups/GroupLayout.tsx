@@ -9,6 +9,7 @@ import { PageTitle } from '@/components/PageTitle'
 import { Button } from '@/components/ui/button'
 import { describeCurrency } from '@/money/describeCurrency'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
+import { TourLine } from '@/tour/TourLine'
 import { GroupDescription } from './GroupDescription'
 import { GroupTabs } from './GroupTabs'
 import { useGroup } from './useGroup'
@@ -69,35 +70,38 @@ function GroupTitle({ id }: { id: string }) {
   const members = group.activeMembers.length
   const { name, symbol } = describeCurrency(group.currency)
   return (
-    <PageTitle
-      actions={
-        canChange && (
-          <Button
-            asChild
-            // On a phone it stays within reach of the thumb, on the tabs
-            // where it's the likely next thing.
-            className={`max-md:fixed max-md:right-5 max-md:bottom-5 max-md:z-5 max-md:[view-transition-name:add] max-md:ring-4 max-md:ring-background ${title === 'Expenses' || title === 'Balances' ? '' : 'max-md:hidden'}`}
-          >
-            <Link to={`/groups/${id}/expenses/new`}>Add expense</Link>
-          </Button>
-        )
-      }
-      detail={
-        <>
-          <p>
-            <span className="max-md:hidden">{name}, </span>
-            {group.currency}
-            {symbol && ` (${symbol})`}. {members}{' '}
-            {members === 1 ? 'member' : 'members'}
-            {group.status === 'ARCHIVED' && '. Archived, read only'}
-          </p>
-          {group.description && (
-            <GroupDescription key={id}>{group.description}</GroupDescription>
-          )}
-        </>
-      }
-    >
-      {group.name}
-    </PageTitle>
+    <>
+      <PageTitle
+        actions={
+          canChange && (
+            <Button
+              asChild
+              // On a phone it stays within reach of the thumb, on the tabs
+              // where it's the likely next thing.
+              className={`max-md:fixed max-md:right-5 max-md:bottom-5 max-md:z-5 max-md:[view-transition-name:add] max-md:ring-4 max-md:ring-background ${title === 'Expenses' || title === 'Balances' ? '' : 'max-md:hidden'}`}
+            >
+              <Link to={`/groups/${id}/expenses/new`}>Add expense</Link>
+            </Button>
+          )
+        }
+        detail={
+          <>
+            <p>
+              <span className="max-md:hidden">{name}, </span>
+              {group.currency}
+              {symbol && ` (${symbol})`}. {members}{' '}
+              {members === 1 ? 'member' : 'members'}
+              {group.status === 'ARCHIVED' && '. Archived, read only'}
+            </p>
+            {group.description && (
+              <GroupDescription key={id}>{group.description}</GroupDescription>
+            )}
+          </>
+        }
+      >
+        {group.name}
+      </PageTitle>
+      <TourLine key={id} groupId={id} />
+    </>
   )
 }

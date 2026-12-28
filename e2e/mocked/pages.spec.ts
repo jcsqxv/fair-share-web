@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 
 import { sections } from '../../src/account/sections'
 import {
+  account,
   ama,
   balancesOf,
   debt,
@@ -20,6 +21,10 @@ const g = `/groups/${group.id}`
 /** Every page, by its address. */
 const pages = {
   Home: '/',
+  'The tour': '/tour',
+  'The tour, an expense': '/tour/2',
+  'The tour, balances': '/tour/3',
+  'The tour, a payment': '/tour/4',
   'New group': '/groups/new',
   'Join a group': '/join',
   'An invite': '/join/aB3_x-9',
@@ -98,6 +103,31 @@ for (const [name, path] of Object.entries(pages)) {
     }
   })
 }
+
+for (const [name, path] of [
+  ['recurring expenses', `${g}/expenses/new`],
+  ['how it was worked out', `${g}/balances`],
+  ['approving people', `${g}/people`],
+] as const)
+  test(`the hint about ${name} is accessible and fits`, async ({
+    page,
+    api,
+  }) => {
+    api.set({
+      'GET /account': { ...account, seen: ['tour'] },
+    })
+    await signIn(page)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(page, path)
+    await expect(page.getByRole('button', { name: 'Got it' })).toBeVisible()
+    await expectAccessible(page)
+    await page.setViewportSize({ width: 320, height: 800 })
+    await expectAccessible(page)
+    const over = await page.evaluate(
+      () => document.documentElement.scrollWidth - innerWidth,
+    )
+    expect(over).toBeLessThanOrEqual(0)
+  })
 
 test('the sign-in page is accessible', async ({ page }) => {
   // It asks Keycloak once whether the person is signed in there.

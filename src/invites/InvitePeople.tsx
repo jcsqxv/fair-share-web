@@ -12,6 +12,9 @@ import { Segmented } from '@/components/ui/segmented'
 import { describeAdminError } from '@/groups/describeAdminError'
 import { useGroup } from '@/groups/useGroup'
 import { useUpdateGroup } from '@/groups/useManageGroup'
+import { Hint } from '@/tour/Hint'
+import { useGroupHint } from '@/tour/useNeedsTour'
+import { useSeen } from '@/tour/useSeen'
 import {
   useInviteLinks,
   useMakeLink,
@@ -224,6 +227,9 @@ function ApproveFirst({ groupId }: { groupId: string }) {
   const { joinApprovalRequired } =
     (change.isPending ? change.variables : group.data) ?? {}
   const isOn = joinApprovalRequired ?? false
+  const { see } = useSeen()
+  // It's about turning this off.
+  const hint = useGroupHint(groupId, 'hint-approve-people', isOn)
   return (
     <div className="mt-3.5">
       <Checkbox
@@ -235,10 +241,12 @@ function ApproveFirst({ groupId }: { groupId: string }) {
         }
         checked={isOn}
         onChange={(event) => {
+          see('hint-approve-people')
           if (!change.isPending)
             change.mutate({ joinApprovalRequired: event.target.checked })
         }}
       />
+      {hint && <Hint name="hint-approve-people" className="mt-2" />}
       {change.error && (
         <Notice role="alert" tone="problem" className="mt-3 md:px-5">
           {describeAdminError(change.error)}

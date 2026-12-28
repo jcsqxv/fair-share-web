@@ -39,6 +39,12 @@ it('raises a form, and drops it again', async () => {
   ).toEqual(['up', 'down', 'up', 'down'])
 })
 
+it('goes from step to step in the tour, which itself is raised', async () => {
+  expect(
+    await moving(['/', '/tour', '/tour/2', '/tour/3', -1, '/tour', '/']),
+  ).toEqual(['up', 'in', 'in', 'back', 'back', 'down'])
+})
+
 it('stays when only the tab changes, and says how the balance does', async () => {
   expect(
     await moving([
