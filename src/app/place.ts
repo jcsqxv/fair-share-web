@@ -21,6 +21,8 @@ export type Place = {
    * its own.
    */
   partOf?: Place
+  /** A step of the tour, which has a bar of its own. */
+  isTour?: boolean
   /** One of a group's tabs, rather than a page inside. */
   isTab?: boolean
 }
@@ -45,5 +47,6 @@ export function usePlace() {
     expenseId: params.expenseId,
     recurringId: params.recurringId,
     paymentId: params.settlementId,
+    tourStep: params.step,
   }
 }

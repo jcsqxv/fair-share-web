@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { ArrowLeftIcon, BellIcon, XIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -16,6 +16,7 @@ import { PayTitle } from '@/settlements/PayTitle'
 import { usePaymentName } from '@/settlements/usePayment'
 import { usePlace } from './place'
 import { useHasScrolled } from './useHasScrolled'
+import { useLeave } from './useLeave'
 import { useVisited, useVisitName } from './visited'
 
 type Crumb = { label: string; to: string }
@@ -27,6 +28,7 @@ const home: Crumb = { label: 'Home', to: '/' }
 /** Says where the person is, and leads back or out of a form. */
 export function TopBar() {
   const place = usePlace()
+  if (place.isTour) return <TourBar isLast={place.tourStep === '4'} />
   if (place.groupId) return <GroupTopBar place={place} id={place.groupId} />
   return place.task ? <FormBar place={place} /> : <MainBar place={place} />
 }
@@ -117,13 +119,13 @@ type BackLinkProps = {
 }
 
 function BackLink({ back, className, children }: BackLinkProps) {
-  const { onClick } = useBack()
+  const leave = useLeave()
   return (
     <Link
       to={back.to}
       // Going up takes this page's place, or "Back" there would return here.
       replace
-      onClick={onClick}
+      onClick={leave}
       aria-label={`Back to ${back.label}`}
       data-tip={children ? undefined : `Back to ${back.label}`}
       className={className}
@@ -184,6 +186,27 @@ function Account() {
   )
 }
 
+/** Nothing but the way out, as the tour is a page to itself. */
+function TourBar({ isLast }: { isLast: boolean }) {
+  const leave = useLeave()
+  return (
+    <header className="sticky top-0 z-10 [view-transition-name:bar] flex h-16 items-center justify-between gap-4 border-b bg-background px-5 md:px-10">
+      <Link to="/" className="inline-flex min-h-11 shrink-0 items-center">
+        <Logo />
+        <span className="sr-only">, home</span>
+      </Link>
+      <Link
+        to="/"
+        replace
+        onClick={leave}
+        className="inline-flex min-h-12 shrink-0 items-center px-1 text-[1.0625rem] font-medium underline underline-offset-4 hover:no-underline"
+      >
+        {isLast ? 'Close' : 'Skip'}
+      </Link>
+    </header>
+  )
+}
+
 type TrailProps = { above: Crumb[]; here: string; children: ReactNode }
 
 /** Stays under the bar, with a line only once something scrolls below it. */
@@ -227,7 +250,7 @@ type FormBarProps = { place: Place; group?: string; expense?: string }
 
 /** Nothing but the way out, so that a form isn't left by accident. */
 function FormBar({ place, group = '', expense = 'expense' }: FormBarProps) {
-  const { onClick } = useBack()
+  const leave = useLeave()
   return (
     <header className="sticky top-0 z-10 [view-transition-name:bar] flex h-16 items-center justify-between gap-4 border-b bg-background px-5 text-[1.0625rem] md:px-10">
       <span data-tip-cut className="truncate font-bold">
@@ -241,27 +264,13 @@ function FormBar({ place, group = '', expense = 'expense' }: FormBarProps) {
         to={place.up ?? '/'}
         replace
         className="inline-flex min-h-12 shrink-0 items-center gap-2 hover:underline"
-        onClick={onClick}
+        onClick={leave}
       >
         <XIcon aria-hidden="true" className="size-4.5" strokeWidth={2.5} />
         Cancel
       </Link>
     </header>
   )
-}
-
-/** Makes a link go back to the page before. Without one, it goes where it says. */
-function useBack() {
-  const { before, goBack } = useVisited()
-  return {
-    onClick: (event: MouseEvent) => {
-      // Those keys open the link in a new tab or window.
-      const { metaKey, ctrlKey, shiftKey, altKey } = event
-      if (!before || metaKey || ctrlKey || shiftKey || altKey) return
-      event.preventDefault()
-      goBack()
-    },
-  }
 }
 
 function upLabel(up: string, group?: Crumb): string {

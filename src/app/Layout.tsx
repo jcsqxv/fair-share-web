@@ -51,7 +51,10 @@ export function Layout() {
   useEffect(() => {
     if (shown.current === spot) return
     shown.current = spot
-    main.current?.focus({ preventScroll: true })
+    const target =
+      main.current?.querySelector<HTMLElement>('[data-takes-focus]') ??
+      main.current
+    target?.focus({ preventScroll: true })
   }, [spot])
 
   return (

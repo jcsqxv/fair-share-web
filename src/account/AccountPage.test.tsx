@@ -53,6 +53,7 @@ it('lists the sections, with the first one open', async () => {
     'Profile Ama Owusu, GHS',
     'Colours What they mean',
     'Emails Activity and reminders',
+    'How FairShare works The tour, in four steps',
     'Delete your account 2 groups to settle first',
   ])
   expect(nav.getByRole('link', { current: true })).toHaveTextContent(

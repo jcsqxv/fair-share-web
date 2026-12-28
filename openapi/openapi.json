@@ -185,6 +185,11 @@
           },
           "message" : {
             "type" : "string"
+          },
+          "reference" : {
+            "description" : "Only on an unexpected error (500): the request's reference, to pass on when reporting it.",
+            "example" : "7KQ2-MX9D",
+            "type" : "string"
           }
         },
         "required" : [ "code", "details", "message" ]
@@ -1529,9 +1534,15 @@
           },
           "reminderEmails" : {
             "type" : "boolean"
+          },
+          "seen" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           }
         },
-        "required" : [ "activityEmails", "createdAt", "defaultCurrency", "displayName", "email", "id", "linkedProviders", "reminderEmails" ],
+        "required" : [ "activityEmails", "createdAt", "defaultCurrency", "displayName", "email", "id", "linkedProviders", "reminderEmails", "seen" ],
         "type" : "object"
       },
       "UserSummaryDTO" : {
@@ -1560,7 +1571,7 @@
     }
   },
   "info" : {
-    "description" : "Shared expenses and balances for groups. Every endpoint needs a Keycloak access token unless marked otherwise. Lists are paged with `page` (from 0) and `size` (20 by default; at most 50, or 100 for audit logs), and some take `sort=field,asc|desc`.",
+    "description" : "Shared expenses and balances for groups. Every endpoint needs a Keycloak access token unless marked otherwise. Lists are paged with `page` (from 0) and `size` (20 by default; at most 50, or 100 for audit logs), and some take `sort=field,asc|desc`. Every response has an `X-Request-Reference` header, such as `7KQ2-MX9D`, which finds the request in the API's logs.",
     "title" : "FairShare API",
     "version" : "v1"
   },
@@ -1622,6 +1633,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "user-controller" ]
@@ -1688,6 +1709,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "user-controller" ]
@@ -1764,6 +1795,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "user-controller" ]
@@ -1825,6 +1866,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "user-controller" ]
@@ -1907,6 +1958,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "user-controller" ]
@@ -1978,6 +2039,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "account-join-request-controller" ]
@@ -2055,9 +2126,99 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "account-join-request-controller" ]
+      }
+    },
+    "/api/v1/account/seen/{name}" : {
+      "put" : {
+        "description" : "Marks a tour or hint as seen by the caller, listed in `seen` on their account. The name has 1 to 40 lowercase letters, digits and hyphens (`INVALID_SEEN_NAME`), and an account has at most 50 (`SEEN_LIMIT_REACHED`). Marking one again changes nothing. Nothing marks one as unseen.",
+        "operationId" : "markSeen",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`."
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "No valid access token: `UNAUTHORIZED`."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not found, or not visible to this person: a `*_NOT_FOUND` code."
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
+          }
+        },
+        "tags" : [ "user-controller" ]
       }
     },
     "/api/v1/account/to-do" : {
@@ -2127,6 +2288,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "to-do-controller" ]
@@ -2198,6 +2369,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "currency-controller" ]
@@ -2254,6 +2435,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "security" : [ ],
@@ -2387,6 +2578,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "group-controller" ]
@@ -2463,6 +2664,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "group-controller" ]
@@ -2551,6 +2762,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "group-invite-controller" ]
@@ -2628,6 +2849,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "group-controller" ]
@@ -2713,6 +2944,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "group-controller" ]
@@ -2783,6 +3024,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "group-controller" ]
@@ -2920,6 +3171,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "audit-log-controller" ]
@@ -2997,6 +3258,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "balance-controller" ]
@@ -3075,6 +3346,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "balance-controller" ]
@@ -3160,6 +3441,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "balance-controller" ]
@@ -3317,6 +3608,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "expense-controller" ]
@@ -3410,6 +3711,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "expense-controller" ]
@@ -3490,6 +3801,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "expense-controller" ]
@@ -3568,6 +3889,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "expense-controller" ]
@@ -3651,6 +3982,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "expense-controller" ]
@@ -3745,6 +4086,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "expense-controller" ]
@@ -3855,6 +4206,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "expense-controller" ]
@@ -3941,6 +4302,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "expense-controller" ]
@@ -4027,6 +4398,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "expense-controller" ]
@@ -4104,6 +4485,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "group-invite-controller" ]
@@ -4191,6 +4582,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "group-invite-controller" ]
@@ -4278,6 +4679,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "group-invite-controller" ]
@@ -4358,6 +4769,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "join-request-controller" ]
@@ -4443,6 +4864,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "join-request-controller" ]
@@ -4528,6 +4959,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "join-request-controller" ]
@@ -4598,6 +5039,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "group-controller" ]
@@ -4679,6 +5130,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "group-controller" ]
@@ -4757,6 +5218,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "group-controller" ]
@@ -4852,6 +5323,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "group-controller" ]
@@ -4922,6 +5403,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "group-controller" ]
@@ -5031,6 +5522,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "recurring-expense-controller" ]
@@ -5124,6 +5625,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "recurring-expense-controller" ]
@@ -5209,6 +5720,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "recurring-expense-controller" ]
@@ -5303,6 +5824,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "recurring-expense-controller" ]
@@ -5388,6 +5919,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "recurring-expense-controller" ]
@@ -5473,6 +6014,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "recurring-expense-controller" ]
@@ -5558,6 +6109,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "recurring-expense-controller" ]
@@ -5696,6 +6257,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "settlement-controller" ]
@@ -5804,6 +6375,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "settlement-controller" ]
@@ -5889,6 +6470,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "settlement-controller" ]
@@ -5974,6 +6565,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "settlement-controller" ]
@@ -6059,6 +6660,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "settlement-controller" ]
@@ -6154,6 +6765,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "settlement-controller" ]
@@ -6230,6 +6851,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "invite-controller" ]
@@ -6356,6 +6987,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "notification-controller" ]
@@ -6433,6 +7074,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "notification-controller" ]
@@ -6501,6 +7152,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "notification-controller" ]
@@ -6578,6 +7239,16 @@
               }
             },
             "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
           }
         },
         "tags" : [ "notification-controller" ]

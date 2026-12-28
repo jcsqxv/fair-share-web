@@ -34,6 +34,9 @@ import {
   scheduleFrom,
   todayInUtc,
 } from '@/recurring/schedule'
+import { Hint } from '@/tour/Hint'
+import { useHint } from '@/tour/useHint'
+import { useSeen } from '@/tour/useSeen'
 import { isChanged, toRequest, workOut, type Draft, type Person } from './draft'
 import { EqualRows, ExactRows, PayerRows } from './PeopleRows'
 import { describeSaveError, type FieldErrors } from './saveError'
@@ -126,6 +129,14 @@ export function ExpenseForm({
     setDraft((before) => ({ ...before, ...changes }))
     setChanged((before) => new Set([...before, ...Object.keys(changes)]))
   }
+
+  const { see } = useSeen()
+  const hint = useHint(isNew ? ['hint-recurring', 'hint-photos'] : [])
+  const hinted = (name: 'hint-recurring' | 'hint-photos') =>
+    isNew && {
+      hint: hint === name && <Hint name={name} className="mb-4" />,
+      onOpen: () => see(name),
+    }
 
   const { currency, paidBy, split, repeats } = draft
   const sums = workOut(draft, people)
@@ -460,6 +471,7 @@ export function ExpenseForm({
             {(isNew || isRecurring) && (
               <FormRow
                 label="Recurring"
+                {...hinted('hint-recurring')}
                 value={
                   repeats && draft.date
                     ? describeSchedule(repeats, draft.date)
@@ -507,6 +519,7 @@ export function ExpenseForm({
             {!isRecurring && (
               <FormRow
                 label="Photos"
+                {...hinted('hint-photos')}
                 value={
                   repeats || photoCount === 0
                     ? 'None'

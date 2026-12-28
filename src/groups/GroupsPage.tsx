@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Link } from 'react-router'
+import { Link, Navigate } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
 import { usePageTitle } from '@/app/usePageTitle'
@@ -16,6 +16,7 @@ import { useChoices } from '@/lists/useChoices'
 import { useKept } from '@/lists/useKept'
 import { useMost } from '@/lists/useMost'
 import { describeFound, LONG } from '@/lists/words'
+import { useOpensTour } from '@/tour/useNeedsTour'
 import { GroupRow, GroupTiles } from './GroupTile'
 import { ToDoList } from './ToDoList'
 import { useGroups } from './useGroups'
@@ -52,6 +53,7 @@ export function GroupsPage() {
   const name = useAccount().data?.displayName.trim().split(/\s+/)[0]
   const groups = useGroups()
   const toDo = useToDo()
+  const opensTour = useOpensTour()
   const heading = useRef<HTMLHeadingElement>(null)
   const { query, values, all: chosen, tools } = useChoices(filters)
   const [most, setMost] = useMost(STEP, chosen)
@@ -97,6 +99,10 @@ export function GroupsPage() {
   ]
   const shown = rows.slice(0, most)
   const isFirst = groups.data?.length === 0
+  // Before anything shows that the tour would then take away.
+  if (isFirst && opensTour === undefined)
+    return <Loading label="Loading your groups…" />
+  if (isFirst && opensTour) return <Navigate to="/tour" />
   return (
     <>
       <PageTitle

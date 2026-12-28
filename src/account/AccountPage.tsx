@@ -1,6 +1,6 @@
-import { ViewTransition } from 'react'
+import { Fragment, ViewTransition } from 'react'
 import { ChevronRightIcon } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, type LinkProps } from 'react-router'
 
 import type { components } from '@/api/schema'
 import { appearances, useAppearance } from '@/app/appearance'
@@ -135,28 +135,47 @@ function SectionList({ account, open }: { account: Account; open: SectionId }) {
   return (
     <ul className="border-b">
       {sections.map(({ id, title }) => (
-        <li key={id} className="border-t">
-          <Link
+        <Fragment key={id}>
+          {id === 'delete' && (
+            <Row
+              to="/tour"
+              title="How FairShare works"
+              detail="The tour, in four steps"
+            />
+          )}
+          <Row
             to={`/account/${id}`}
+            title={title}
+            detail={details[id]}
             // Beside the list they are one page to go back from.
             replace={isWide}
             preventScrollReset={isWide}
             aria-current={isWide && id === open ? 'true' : undefined}
-            className="group flex min-h-19 pressable items-center gap-4 py-2.5 -outline-offset-3 md:px-4 md:aria-[current]:bg-muted md:aria-[current]:shadow-[inset_4px_0_0_var(--ink)]"
-          >
-            <span className="min-w-0 flex-1 wrap-anywhere">
-              <span className="block text-lg leading-[1.3] font-medium md:group-aria-[current]:font-bold">
-                {title}
-              </span>{' '}
-              <span className="block text-muted-foreground">{details[id]}</span>
-            </span>
-            <ChevronRightIcon aria-hidden="true" className="size-5 shrink-0" />
-          </Link>
-        </li>
+          />
+        </Fragment>
       ))}
     </ul>
   )
 }
+
+type RowProps = LinkProps & { title: string; detail: string }
+
+const Row = ({ title, detail, ...props }: RowProps) => (
+  <li className="border-t">
+    <Link
+      {...props}
+      className="group flex min-h-19 pressable items-center gap-4 py-2.5 -outline-offset-3 md:px-4 md:aria-[current]:bg-muted md:aria-[current]:shadow-[inset_4px_0_0_var(--ink)]"
+    >
+      <span className="min-w-0 flex-1 wrap-anywhere">
+        <span className="block text-lg leading-[1.3] font-medium md:group-aria-[current]:font-bold">
+          {title}
+        </span>{' '}
+        <span className="block text-muted-foreground">{detail}</span>
+      </span>
+      <ChevronRightIcon aria-hidden="true" className="size-5 shrink-0" />
+    </Link>
+  </li>
+)
 
 /** Which account this is. */
 function WhoAmI({ account }: { account: Account }) {

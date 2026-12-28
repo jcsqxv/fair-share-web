@@ -11,6 +11,9 @@ type FormRowProps = {
   hasProblem?: boolean
   /** Turns the whole row red, for when no single field is to blame. */
   isRed?: boolean
+  /** A line under the row, before what opens. */
+  hint?: ReactNode
+  onOpen?: () => void
   children: ReactNode
 }
 
@@ -21,6 +24,8 @@ export function FormRow({
   art,
   hasProblem = false,
   isRed = false,
+  hint,
+  onOpen,
   children,
 }: FormRowProps) {
   const id = useId()
@@ -36,7 +41,10 @@ export function FormRow({
         type="button"
         aria-expanded={isOpen}
         aria-controls={id}
-        onClick={() => setOpen(!isOpen)}
+        onClick={() => {
+          if (!isOpen) onOpen?.()
+          setOpen(!isOpen)
+        }}
         className={`flex min-h-16 w-full cursor-pointer items-center gap-3.5 py-1.5 text-left text-ink ${isRed ? '' : 'hover:bg-muted'}`}
       >
         <span className="w-24 shrink-0 text-muted-foreground">{label}</span>{' '}
@@ -49,6 +57,7 @@ export function FormRow({
           className={`size-5 shrink-0 ${isOpen ? 'rotate-180' : ''}`}
         />
       </button>
+      {hint}
       <div
         id={id}
         hidden={!isOpen}

@@ -17,6 +17,7 @@ import { useChoices } from '@/lists/useChoices'
 import { useMost } from '@/lists/useMost'
 import { describeFound, hasWords, LONG } from '@/lists/words'
 import { formatAmount } from '@/money/money'
+import { useSeeing } from '@/tour/useSeen'
 import { useBalances, useTotals } from './useBalances'
 import { usePeople } from './usePeople'
 
@@ -30,6 +31,7 @@ export function WorkedOutPage() {
   const { id = '' } = useParams()
   const group = useGroup(id).group.data
   const balances = useBalances(id)
+  useSeeing('hint-worked-out')
   usePageTitle(`How it was worked out, ${group?.name ?? 'Group'}`)
 
   if (balances.isLoadingError) {

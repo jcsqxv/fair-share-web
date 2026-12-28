@@ -85,6 +85,19 @@ const inLayout: RouteObject[] = [
     } satisfies Place,
   })),
   {
+    path: '/tour/:step?',
+    lazy: lazyPage(
+      () => import('@/tour/TourPage'),
+      ({ TourPage }) => <TourPage />,
+    ),
+    handle: {
+      title: 'How FairShare works',
+      up: '/',
+      task: true,
+      isTour: true,
+    } satisfies Place,
+  },
+  {
     path: '/groups/new',
     lazy: lazyPage(
       () => import('@/groups/NewGroupPage'),

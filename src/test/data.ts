@@ -16,6 +16,14 @@ export const account: Schemas['UserDetailDTO'] = {
   reminderEmails: true,
   linkedProviders: [],
   createdAt: '2026-01-01T09:00:00Z',
+  // All of it, so that only the tests about these see them.
+  seen: [
+    'hint-approve-people',
+    'hint-photos',
+    'hint-recurring',
+    'hint-worked-out',
+    'tour',
+  ],
 }
 
 const member = (
