@@ -241,9 +241,11 @@ function describeFailure(
     error instanceof ApiError && error.status < 500
       ? error.code === 'ARCHIVED_GROUP'
         ? 'This group has been archived, so nothing in it can be changed.'
-        : / not an active member /.test(error.message)
-          ? 'Someone on it isn’t in the group any more.'
-          : error.message
+        : error.code === 'EDIT_CONFLICT'
+          ? 'Someone changed this meanwhile. Check it, then try again.'
+          : / not an active member /.test(error.message)
+            ? 'Someone on it isn’t in the group any more.'
+            : error.message
       : 'We can’t tell whether that worked. Try again to be sure.'
   return change && isTakenOff
     ? `They were taken off, but it’s still paused. ${why}`

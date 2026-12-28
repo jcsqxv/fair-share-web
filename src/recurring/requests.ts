@@ -73,7 +73,7 @@ export function without(
     ...(amount == null ? {} : { amount }),
   })
   const { title, amount, currency, category, notes } = recurring
-  const { frequency, dayOfMonth, startDate, endDate } = recurring
+  const { frequency, dayOfMonth, startDate, endDate, version } = recurring
   return {
     title,
     amount,
@@ -89,5 +89,6 @@ export function without(
     dayOfMonth,
     startDate,
     endDate,
+    version,
   }
 }
