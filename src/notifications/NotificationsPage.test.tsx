@@ -234,7 +234,9 @@ it('goes straight to what it is about on a phone', async () => {
     ),
   )
   await waitFor(() => expect(sent).toHaveLength(1))
-  const [back] = screen.getAllByRole('link', { name: 'Back to Notifications' })
+  const [back] = await screen.findAllByRole('link', {
+    name: 'Back to Notifications',
+  })
   await userEvent.click(back!)
   expect(await row(/^Kofi says/)).not.toHaveTextContent('Unread')
 })
@@ -248,8 +250,11 @@ it('marks all as read', async () => {
   const done = await screen.findByText('All marked as read')
   expect(done.closest('[role=status]')).toHaveFocus()
   await waitFor(() => expect(bell()).toHaveAccessibleName('Notifications'))
-  expect((await list()).queryByText('Unread')).toBeNull()
-  expect(button).not.toBeInTheDocument()
+  const nav = await list()
+  await waitFor(() => {
+    expect(nav.queryByText('Unread')).toBeNull()
+    expect(button).not.toBeInTheDocument()
+  })
   expect(sent).toHaveLength(1)
 })
 
