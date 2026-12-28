@@ -12,7 +12,7 @@ import { openApp } from '@/test/openApp'
 import { server } from '@/test/server'
 import { testUser } from '@/test/user'
 import { userManager } from './session'
-import { signOut } from './signOut'
+import { isSigningOut, signOut } from './signOut'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -123,4 +123,13 @@ it('says nothing when the refused request had no token', async () => {
   expect(
     screen.getByRole('button', { name: 'Create account' }),
   ).toBeInTheDocument()
+})
+
+it('forgets why the last session ended at a sign-in, not at a stored one', async () => {
+  sessionStorage.setItem('signedOut', 'expired')
+  await openApp('/groups/new')
+  await screen.findByRole('textbox', { name: 'Group name' })
+  expect(isSigningOut()).toBe(true)
+  await act(() => userManager.events.load(testUser('new')))
+  expect(isSigningOut()).toBe(false)
 })
