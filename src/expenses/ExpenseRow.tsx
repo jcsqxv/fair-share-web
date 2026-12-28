@@ -14,6 +14,7 @@ type ExpenseRowProps = {
   /** The signed-in person's id. */
   you: string | undefined
   shapes: ReadonlyMap<string, Shape>
+  nameOf: (userId: string, fullName: string) => string
   /** For when no heading above says the date. */
   showDate: boolean
 }
@@ -23,6 +24,7 @@ export function ExpenseRow({
   expense,
   you,
   shapes,
+  nameOf,
   showDate,
 }: ExpenseRowProps) {
   const { groupAmount, groupCurrency, originalAmount, originalCurrency } =
@@ -33,7 +35,7 @@ export function ExpenseRow({
   const facts = expense.deleted
     ? ['Deleted, doesn’t count']
     : [
-        whoPaid(expense.payers, you),
+        whoPaid(expense.payers, you, nameOf),
         originalCurrency !== groupCurrency &&
           `was ${formatMoney(originalAmount, originalCurrency)}`,
         expense.recurringExpenseId && 'recurring',

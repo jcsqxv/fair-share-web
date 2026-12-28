@@ -7,7 +7,7 @@ import { ShapeArt } from '@/components/ShapeArt'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
-import { useMembers } from '@/groups/useMembers'
+import { usePeople } from './usePeople'
 import { BlockAmount } from '@/money/BlockAmount'
 import { formatBalance } from '@/money/money'
 import { ActionWord } from './ActionWord'
@@ -29,7 +29,7 @@ export function GroupStanding({ groupId }: { groupId: string }) {
   const balances = useBalances(groupId)
   const payments = useOwnPayments(groupId)
   const { canChange } = useGroup(groupId)
-  const { shapes } = useMembers(groupId)
+  const { shapes, nameOf } = usePeople(groupId)
   const you = account.data?.id
 
   if (balances.isLoadingError) {
@@ -138,7 +138,7 @@ export function GroupStanding({ groupId }: { groupId: string }) {
         {shown.map((person) => (
           <PersonBlock
             key={person.userId}
-            name={person.name}
+            name={nameOf(person.userId, person.name)}
             shape={shapes.get(person.userId)}
             {...describe(person)}
           >

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
+import { usePeople } from '@/balances/usePeople'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
@@ -28,6 +29,7 @@ export function PayPage() {
 function Pay({ groupId, recipient }: { groupId: string; recipient: string }) {
   const navigate = useNavigate()
   const { group, canChange } = useGroup(groupId)
+  const { nameOf } = usePeople(groupId)
   const { you, shapes, balances, payments, to, open, everyone } = usePayee(
     groupId,
     recipient,
@@ -44,7 +46,8 @@ function Pay({ groupId, recipient }: { groupId: string; recipient: string }) {
   const saved = useRef(false)
   const pay = usePay(groupId, (payment) => {
     saved.current = true
-    tell(`Sent to ${payment.recipient.displayName}`)
+    const { id, displayName } = payment.recipient
+    tell(`Sent to ${nameOf(id, displayName)}`)
     void navigate(`/groups/${groupId}/settlements/${payment.id}`, {
       replace: true,
     })

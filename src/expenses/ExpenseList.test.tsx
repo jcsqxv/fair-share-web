@@ -53,7 +53,7 @@ it('lists expenses by day, with who paid and each share', async () => {
   expect(groceries).toHaveTextContent('You paid 300.00 Your share 100.00')
   expect(groceries).toHaveAttribute('href', `${home}/expenses/groceries`)
   expect(await row('Electricity')).toHaveTextContent(
-    'Kofi Mensah and Esi Boateng paid 120.00 Your share 40.00',
+    'Kofi and Esi paid 120.00 Your share 40.00',
   )
   expect(
     screen.getAllByRole('heading', { level: 3 }).map((day) => day.textContent),
@@ -76,7 +76,7 @@ it('says what an expense was in another currency', async () => {
   )
   await openApp(home)
   expect(await row('Streaming')).toHaveTextContent(
-    'Esi Boateng paid, was USD 15.00 168.00 Your share 56.00',
+    'Esi paid, was USD 15.00 168.00 Your share 56.00',
   )
 })
 
@@ -114,7 +114,7 @@ it('marks what a recurring expense made, and what was deleted', async () => {
     ]),
   )
   await openApp(home)
-  expect(await row('Rent')).toHaveTextContent('Esi Boateng paid, recurring')
+  expect(await row('Rent')).toHaveTextContent('Esi paid, recurring')
   const mistake = await row('Mistake')
   expect(mistake).toHaveTextContent('Deleted, doesn’t count')
   expect(mistake).not.toHaveTextContent('Your share')

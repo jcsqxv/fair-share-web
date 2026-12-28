@@ -20,6 +20,9 @@ export function usePeople(groupId: string) {
     if (!person) return fullName
     return person.left ? `${person.short} (left)` : person.short
   }
+  /** The short name alone, without saying that they left. */
+  const shortOf = (userId: string, fullName: string) =>
+    people.get(userId)?.short ?? fullName
   /** Who does something to whom, such as "You pay Kofi". */
   const sentence = (
     from: { id: string; name: string },
@@ -29,5 +32,5 @@ export function usePeople(groupId: string) {
     from.id === you
       ? `You ${you_} ${nameOf(to.id, to.name)}`
       : `${nameOf(from.id, from.name)} ${they} ${nameOf(to.id, to.name)}`
-  return { you, shapes, nameOf, sentence }
+  return { you, shapes, nameOf, shortOf, sentence }
 }

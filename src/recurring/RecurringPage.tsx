@@ -40,7 +40,7 @@ export function RecurringPage() {
   const { id = '', recurringId = '' } = useParams()
   const recurring = useRecurring(id, recurringId)
   const group = useGroup(id).group.data
-  const { you, shapes, nameOf } = usePeople(id)
+  const { you, shapes, nameOf, shortOf } = usePeople(id)
   const canChange = useCanChangeRecurring(id, recurring.data)
   const navigate = useNavigate()
   const { forget } = useVisited()
@@ -156,6 +156,7 @@ export function RecurringPage() {
         <PeopleLeft
           recurring={recurring.data}
           left={left}
+          names={left.map(({ id, displayName }) => shortOf(id, displayName))}
           canChange={canChange}
           isPending={step.isPending}
           onTakeOff={(change) => step.mutate({ to: 'resume', change })}
@@ -255,6 +256,8 @@ function describeFailure(
 type PeopleLeftProps = {
   recurring: Recurring
   left: ReturnType<typeof whoLeft>
+  /** What to call them. */
+  names: string[]
   canChange: boolean
   isPending: boolean
   onTakeOff: (change: NonNullable<ReturnType<typeof without>>) => void
@@ -264,11 +267,12 @@ type PeopleLeftProps = {
 function PeopleLeft({
   recurring,
   left,
+  names: short,
   canChange,
   isPending,
   onTakeOff,
 }: PeopleLeftProps) {
-  const who = names.format(left.map(({ displayName }) => displayName))
+  const who = names.format(short)
   const them = left.length > 1 ? 'them' : who
   const change = without(recurring, left)
   let action: ReactNode

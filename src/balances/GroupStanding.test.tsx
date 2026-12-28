@@ -53,17 +53,17 @@ it('shows what is owed to the person, and by whom', async () => {
   expect(own).toHaveTextContent('You are owed GHS 140')
   expect(own).toHaveAttribute('href', balances)
   // What each can settle, not the 60 and 80 from before the plan.
-  const unpaid = await block(/^Kofi Mensah Not paid/)
+  const unpaid = await block(/^Kofi Not paid/)
   expect(unpaid).toHaveTextContent('GHS 50')
   expect(unpaid).toHaveAttribute('href', balances)
-  expect(await block(/^Esi Boateng Not paid/)).toHaveTextContent('GHS 90')
+  expect(await block(/^Esi Not paid/)).toHaveTextContent('GHS 90')
 })
 
 it('shows what the person owes, and leads to paying it', async () => {
   mockGet(balancesUrl, balancesOf([debt(ama, kofi, 6240)]))
   await open()
   expect(await block(/^You owe/)).toHaveTextContent('You owe GHS 62.40')
-  const unpaid = await block(/^Kofi Mensah Pay You haven’t paid/)
+  const unpaid = await block(/^Kofi Pay You haven’t paid/)
   expect(unpaid).toHaveTextContent('GHS 62.40')
   expect(unpaid).toHaveAttribute('href', `${home}/settle?to=${kofi.userId}`)
 })
@@ -78,8 +78,8 @@ it('leaves out whoever the plan pays through somebody else', async () => {
   )
   const region = await open()
   expect(await block(/^You are owed/)).toHaveTextContent('GHS 64.50')
-  expect(await block(/^Kofi Mensah/)).toHaveTextContent('GHS 64.50')
-  expect(region).not.toHaveTextContent('Esi Boateng')
+  expect(await block(/^Kofi/)).toHaveTextContent('GHS 64.50')
+  expect(region).not.toHaveTextContent('Esi')
 })
 
 it('shows decimals on every block when one of them needs them', async () => {
@@ -88,8 +88,8 @@ it('shows decimals on every block when one of them needs them', async () => {
     balancesOf([debt(kofi, ama, 9000), debt(esi, ama, 2550)]),
   )
   await open()
-  expect(await block(/^Kofi Mensah/)).toHaveTextContent('GHS 90.00')
-  expect(await block(/^Esi Boateng/)).toHaveTextContent('GHS 25.50')
+  expect(await block(/^Kofi/)).toHaveTextContent('GHS 90.00')
+  expect(await block(/^Esi/)).toHaveTextContent('GHS 25.50')
 })
 
 it('opens nothing when nobody owes anything', async () => {
@@ -161,7 +161,7 @@ it('asks to check a payment, and puts whoever made it first', async () => {
   )
   mockGet(paymentsUrl, pageOf([settlement]))
   const region = await open()
-  const claim = await block(/^Kofi Mensah Check Says it’s paid/)
+  const claim = await block(/^Kofi Check Says it’s paid/)
   expect(claim).toHaveTextContent('GHS 50')
   expect(claim).toHaveAttribute('href', payment)
   expect(within(region).getAllByRole('link')[1]).toBe(claim)
@@ -171,7 +171,7 @@ it('says how much was paid when it isn’t what they owe', async () => {
   mockGet(balancesUrl, balancesOf([debt(kofi, ama, 9050)]))
   mockGet(paymentsUrl, pageOf([settlement]))
   await open()
-  expect(await block(/^Kofi Mensah Check Says 50 is paid/)).toHaveTextContent(
+  expect(await block(/^Kofi Check Says 50 is paid/)).toHaveTextContent(
     'GHS 90.50',
   )
 })
@@ -180,7 +180,7 @@ it('says a payment of the person’s own waits for an answer', async () => {
   mockGet(balancesUrl, balancesOf([debt(ama, kofi, 5000)]))
   mockGet(paymentsUrl, pageOf([sent]))
   await open()
-  const waiting = await block(/^Kofi Mensah Waiting for an answer/)
+  const waiting = await block(/^Kofi Waiting for an answer/)
   expect(waiting).toHaveAttribute('href', payment)
   expect(waiting).not.toHaveTextContent('Pay')
 })
@@ -189,7 +189,7 @@ it('asks the person to fix their payment that didn’t arrive', async () => {
   mockGet(balancesUrl, balancesOf([debt(ama, kofi, 5000)]))
   mockGet(paymentsUrl, pageOf([{ ...sent, ...disputed }]))
   await open()
-  expect(await block(/^Kofi Mensah Fix Didn’t arrive/)).toHaveAttribute(
+  expect(await block(/^Kofi Fix Didn’t arrive/)).toHaveAttribute(
     'href',
     payment,
   )
@@ -199,7 +199,7 @@ it('leaves fixing to whoever made the payment', async () => {
   mockGet(balancesUrl, balancesOf([debt(kofi, ama, 5000)]))
   mockGet(paymentsUrl, pageOf([{ ...settlement, ...disputed }]))
   await open()
-  const missing = await block(/^Kofi Mensah Didn’t arrive/)
+  const missing = await block(/^Kofi Didn’t arrive/)
   expect(missing).toHaveAttribute('href', payment)
   expect(missing).not.toHaveTextContent('Fix')
 })
@@ -214,7 +214,7 @@ it('goes by the last payment between two people', async () => {
     ]),
   )
   await open()
-  expect(await block(/^Kofi Mensah Pay You haven’t paid/)).toBeVisible()
+  expect(await block(/^Kofi Pay You haven’t paid/)).toBeVisible()
 })
 
 it('asks for the person’s own payments, without cancelled ones', async () => {
@@ -225,7 +225,7 @@ it('asks for the person’s own payments, without cancelled ones', async () => {
     return pageOf([])
   })
   await open()
-  await block(/^Kofi Mensah Pay You haven’t paid/)
+  await block(/^Kofi Pay You haven’t paid/)
   expect(asked.searchParams.getAll('status')).toEqual([
     'PENDING',
     'CONFIRMED',
@@ -241,7 +241,7 @@ it('doesn’t offer to pay before it knows what was paid', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Couldn’t load the payments',
   )
-  const unknown = await block(/^Kofi Mensah You owe/)
+  const unknown = await block(/^Kofi You owe/)
   expect(unknown).toHaveAttribute('href', balances)
   expect(unknown).not.toHaveTextContent('Pay')
 })
@@ -254,11 +254,8 @@ it('asks for nothing in an archived group', async () => {
   )
   mockGet(paymentsUrl, pageOf([{ ...sent, ...disputed }]))
   const region = await open()
-  await block(/^Kofi Mensah Didn’t arrive/)
-  expect(await block(/^Esi Boateng You haven’t paid/)).toHaveAttribute(
-    'href',
-    balances,
-  )
+  await block(/^Kofi Didn’t arrive/)
+  expect(await block(/^Esi You haven’t paid/)).toHaveAttribute('href', balances)
   expect(region).not.toHaveTextContent(/Pay|Fix/)
 })
 
@@ -267,12 +264,12 @@ it('makes each block one stop for the keyboard', async () => {
   mockGet(paymentsUrl, pageOf([settlement]))
   await open()
   const own = await block(/^You are owed/)
-  await block(/^Kofi Mensah Check Says it’s paid/)
+  await block(/^Kofi Check Says it’s paid/)
   own.focus()
   await userEvent.tab()
-  expect(document.activeElement).toHaveTextContent(/^Kofi Mensah/)
+  expect(document.activeElement).toHaveTextContent(/^Kofi/)
   await userEvent.tab()
-  expect(document.activeElement).toHaveTextContent(/^Esi Boateng/)
+  expect(document.activeElement).toHaveTextContent(/^Esi/)
 })
 
 it('offers another try when the balances cannot be loaded', async () => {
