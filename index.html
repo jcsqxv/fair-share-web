@@ -5,13 +5,43 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FairShare</title>
+    <meta
+      name="description"
+      content="Add what you spend together, see who owes whom, and pay each other back with proof."
+    />
+    <!-- What messaging apps show for a link: the same for every one, as
+         anyone who sees the message could read it. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="FairShare" />
+    <meta
+      property="og:description"
+      content="Add what you spend together, see who owes whom, and pay each other back with proof."
+    />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- The browser's bar, in the colour of the app's own. -->
+    <meta
+      name="theme-color"
+      data-scheme="light"
+      media="(prefers-color-scheme: light)"
+      content="#ffffff"
+    />
+    <meta
+      name="theme-color"
+      data-scheme="dark"
+      media="(prefers-color-scheme: dark)"
+      content="#101013"
+    />
     <script>
       // Before anything shows, or a dark app would flash white. The app's own
       // part is src/app/appearance.ts.
       try {
         const appearance = localStorage.getItem('appearance')
-        if (appearance === 'light' || appearance === 'dark')
+        if (appearance === 'light' || appearance === 'dark') {
           document.documentElement.style.colorScheme = appearance
+          for (const bar of document.querySelectorAll('meta[name=theme-color]'))
+            bar.content = appearance === 'dark' ? '#101013' : '#ffffff'
+        }
       } catch {
         // Not allowed to look, so it follows the device.
       }
@@ -24,38 +54,46 @@
         const RELOADED = 'reloaded'
         let hasFailed = false
         let isReloading = false
-        addEventListener(
-          'error',
-          ({ target }) => {
-            const address =
-              target.tagName === 'SCRIPT'
-                ? target.src
-                : /^(stylesheet|modulepreload)$/.test(target.rel)
-                  ? target.href
-                  : ''
-            // Only the app's own files, not one an extension adds.
-            if (!address?.startsWith(location.origin + '/')) return
-            hasFailed = true
-            try {
-              // Remembered first, or it could go round in circles.
-              if (sessionStorage.getItem(RELOADED)) return
-              sessionStorage.setItem(RELOADED, 'yes')
-            } catch {
-              return
-            }
-            isReloading = true
-            location.reload()
-          },
-          true,
-        )
+        const onError = ({ target }) => {
+          const address =
+            target.tagName === 'SCRIPT'
+              ? target.src
+              : /^(stylesheet|modulepreload)$/.test(target.rel)
+                ? target.href
+                : ''
+          // Only the app's own files, not one an extension adds.
+          if (!address?.startsWith(location.origin + '/')) return
+          hasFailed = true
+          try {
+            // Remembered first, or it could go round in circles.
+            if (sessionStorage.getItem(RELOADED)) return
+            sessionStorage.setItem(RELOADED, 'yes')
+          } catch {
+            return
+          }
+          isReloading = true
+          location.reload()
+        }
+        addEventListener('error', onError, true)
+        // Forgotten once everything came, and the first page's code with it
+        // (src/app/lazyPages.tsx). Then loading once more may be tried again.
+        let awaited = 2
+        const arrived = () => {
+          if (--awaited || hasFailed) return
+          try {
+            sessionStorage.removeItem(RELOADED)
+          } catch {
+            // Then nothing was remembered either.
+          }
+        }
+        addEventListener('pageready', arrived, { once: true })
         addEventListener('load', () => {
+          // Later files are a page's, which src/app/lazyPages.tsx looks after,
+          // and may only be fetched ahead of anyone asking.
+          removeEventListener('error', onError, true)
           if (isReloading) return
           if (!hasFailed) {
-            try {
-              sessionStorage.removeItem(RELOADED)
-            } catch {
-              // Then nothing was remembered either.
-            }
+            arrived()
             return
           }
           // Gone once the app has drawn a page.

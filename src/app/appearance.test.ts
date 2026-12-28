@@ -57,3 +57,22 @@ it('follows a choice made in another tab', () => {
   window.dispatchEvent(new StorageEvent('storage', { key: 'appearance' }))
   expect(root.style.colorScheme).toBe('dark')
 })
+
+it('colours the browser’s bar by the choice, not only by the device', () => {
+  document.head.innerHTML = /<meta\s+name="theme-color"[\s\S]*\/>/.exec(
+    page,
+  )![0]
+  const colours = () =>
+    Array.from(
+      document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'),
+      (bar) => bar.content,
+    )
+  chooseAppearance('dark')
+  expect(colours()).toEqual(['#101013', '#101013'])
+  chooseAppearance('device')
+  expect(colours()).toEqual(['#ffffff', '#101013'])
+  localStorage.setItem('appearance', 'light')
+  openPage()
+  expect(colours()).toEqual(['#ffffff', '#ffffff'])
+  document.head.innerHTML = ''
+})

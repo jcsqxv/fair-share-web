@@ -11,6 +11,7 @@ import { tabLabel } from '@/groups/tabs'
 import { useGroup } from '@/groups/useGroup'
 import { useUnreadCount } from '@/notifications/useNotifications'
 import { useRecurring } from '@/recurring/useRecurring'
+import { PayTitle } from '@/settlements/PayTitle'
 import { usePaymentName } from '@/settlements/usePayment'
 import { usePlace } from './place'
 import { useHasScrolled } from './useHasScrolled'
@@ -220,7 +221,11 @@ function FormBar({ place, group = '', expense = 'expense' }: FormBarProps) {
   return (
     <header className="sticky top-0 z-10 [view-transition-name:bar] flex h-16 items-center justify-between gap-4 border-b bg-background px-5 text-[1.0625rem] md:px-10">
       <span data-tip-cut className="truncate font-bold">
-        {place.barTitle?.(group, expense) ?? place.title}
+        {place.isPayment ? (
+          <PayTitle />
+        ) : (
+          (place.barTitle?.(group, expense) ?? place.title)
+        )}
       </span>
       <Link
         to={place.up ?? '/'}

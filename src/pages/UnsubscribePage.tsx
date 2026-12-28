@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { api, unwrap } from '@/api/client'
 import { describeFailure } from '@/api/describeFailure'
 import { ApiError } from '@/api/errors'
+import { Queries } from '@/app/Queries'
 import { usePageTitle } from '@/app/usePageTitle'
 import { Loading } from '@/components/Loading'
 import { LogoBar } from '@/components/Logo'
@@ -19,6 +20,14 @@ const messages = {
 
 /** Where every email's unsubscribe link leads. Needs no sign-in. */
 export function UnsubscribePage() {
+  return (
+    <Queries>
+      <Unsubscribing />
+    </Queries>
+  )
+}
+
+function Unsubscribing() {
   const token = useSearchParams()[0].get('token') ?? ''
   usePageTitle('Unsubscribe')
   return (
