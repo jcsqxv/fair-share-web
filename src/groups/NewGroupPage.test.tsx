@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { beforeEach, expect, it } from 'vitest'
 
+import { shapeOf } from '@/account/shapes'
 import { queryClient } from '@/app/queryClient'
 import { account, currencies, group, groups, pageOf } from '@/test/data'
 import { errors } from '@/test/errors'
@@ -57,6 +58,17 @@ it('shows the new group in a list that was already loaded', async () => {
   expect(
     await screen.findByRole('link', { name: /^Flat 4B/ }),
   ).toBeInTheDocument()
+})
+
+it('shows the person’s own shape beside the form', async () => {
+  await openApp('/groups/new')
+  const preview = (await screen.findByText('Your group')).closest('.block-you')
+  await waitFor(() =>
+    expect(preview?.querySelector('path')).toHaveAttribute(
+      'd',
+      shapeOf(account.id).path,
+    ),
+  )
 })
 
 it('keeps a currency chosen before the default arrives', async () => {

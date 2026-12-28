@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router'
 
+import { shapeOf } from '@/account/shapes'
 import { useAccount } from '@/account/useAccount'
 import { api, unwrap } from '@/api/client'
 import { ApiError } from '@/api/errors'
@@ -11,6 +12,7 @@ import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
 import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { PageTitle } from '@/components/PageTitle'
+import { ShapeArt } from '@/components/ShapeArt'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { CurrencySelect } from '@/money/CurrencySelect'
@@ -151,22 +153,34 @@ export function NewGroupPage() {
           </Button>
         </form>
       </div>
-      <Preview name={details.name.trim()} currency={currency} />
+      <Preview
+        name={details.name.trim()}
+        currency={currency}
+        userId={account.data?.id}
+      />
     </div>
   )
 }
 
 /** The group as it will be. */
-function Preview({ name, currency }: { name: string; currency: string }) {
+function Preview({
+  name,
+  currency,
+  userId,
+}: {
+  name: string
+  currency: string
+  /** Missing while the account is loading. */
+  userId: string | undefined
+}) {
   return (
     <div className="relative mx-5 mb-10 min-h-60 overflow-hidden block-you p-6 md:mt-8 md:mr-10 md:mb-0 md:ml-0">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 100 100"
-        className="absolute right-0 bottom-0 h-[72%] fill-you-shape"
-      >
-        <path d="M0 100A100 100 0 0 1 100 0V100Z" />
-      </svg>
+      {userId && (
+        <ShapeArt
+          shape={shapeOf(userId)}
+          className="absolute right-0 bottom-0 h-[72%] fill-you-shape"
+        />
+      )}
       <div className="relative">
         {/* Hidden, as it only repeats what the form says. */}
         <div aria-hidden="true">
