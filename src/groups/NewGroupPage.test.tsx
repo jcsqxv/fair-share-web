@@ -1,13 +1,13 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
-import { beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { shapeOf } from '@/account/shapes'
 import { queryClient } from '@/app/queryClient'
 import { account, currencies, group, groups, pageOf } from '@/test/data'
 import { errors } from '@/test/errors'
-import { mockGet, mockPost } from '@/test/mockApi'
+import { mockGet, mockPatch, mockPost } from '@/test/mockApi'
 import { mockGroup } from '@/test/mockGroup'
 import { openApp } from '@/test/openApp'
 import { server } from '@/test/server'
@@ -166,4 +166,105 @@ it('sends once for a double click', async () => {
   await userEvent.dblClick(screen.getByRole('button', { name: 'Create group' }))
   await screen.findByRole('heading', { name: 'Flat 4B' })
   expect(sent).toBe(1)
+})
+
+describe('the first group of a new account', () => {
+  const fresh = { ...account, defaultCurrency: 'USD' }
+  const help = /This becomes your own currency too/
+
+  beforeEach(() => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-GH'])
+    const options = Intl.DateTimeFormat().resolvedOptions()
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+      ...options,
+      timeZone: 'Africa/Accra',
+    })
+    mockGet('/api/v1/account', fresh)
+    mockGet(url, pageOf([]))
+  })
+  afterEach(() => void vi.restoreAllMocks())
+
+  async function open() {
+    const router = await openApp('/groups/new', () => {
+      mockGet('/api/v1/account', fresh)
+    })
+    await screen.findByRole('option', { name: 'GHS, Ghanaian Cedi' })
+    return router
+  }
+
+  async function createAs(currency: string) {
+    mockPost(url, { ...group, currency })
+    await userEvent.type(await nameField(), 'Flat 4B')
+    await create()
+    await screen.findByRole('heading', { name: 'Flat 4B' })
+  }
+
+  it('starts in the currency of the region, which becomes theirs', async () => {
+    const saved = mockPatch('/api/v1/account', account)
+    await open()
+    await waitFor(() => expect(currencyField()).toHaveValue('GHS'))
+    expect(screen.getByText(help)).toBeInTheDocument()
+    await createAs('GHS')
+    await waitFor(() =>
+      expect(saved.map(({ body }) => body)).toEqual([
+        { defaultCurrency: 'GHS' },
+      ]),
+    )
+  })
+
+  it('lets them leave the untouched form', async () => {
+    const router = await open()
+    await waitFor(() => expect(currencyField()).toHaveValue('GHS'))
+    await router.navigate('/')
+    expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('keeps the account’s currency where the API lacks the region’s', async () => {
+    mockGet('/api/v1/currencies/supported', [
+      { code: 'USD', decimals: 2, name: 'US Dollar', endDate: '2026-12-25' },
+    ])
+    await openApp('/groups/new', () => mockGet('/api/v1/account', fresh))
+    await screen.findByRole('option', { name: 'USD, US Dollar' })
+    await waitFor(() => expect(currencyField()).toHaveValue('USD'))
+  })
+
+  it('is only the first', async () => {
+    mockGet(url, pageOf(groups))
+    await open()
+    await waitFor(() => expect(currencyField()).toHaveValue('USD'))
+    expect(screen.queryByText(help)).not.toBeInTheDocument()
+  })
+
+  it('never changes a currency the person set', async () => {
+    await openApp('/groups/new', () =>
+      mockGet('/api/v1/account', { ...account, defaultCurrency: 'EUR' }),
+    )
+    await screen.findByRole('option', { name: 'EUR, Euro' })
+    await waitFor(() => expect(currencyField()).toHaveValue('EUR'))
+    expect(screen.queryByText(help)).not.toBeInTheDocument()
+  })
+
+  it('leaves a currency that was changed meanwhile', async () => {
+    const saved = mockPatch('/api/v1/account', account)
+    await open()
+    await waitFor(() => expect(currencyField()).toHaveValue('GHS'))
+    mockGet('/api/v1/account', { ...account, defaultCurrency: 'EUR' })
+    await createAs('GHS')
+    await waitFor(() =>
+      expect(queryClient.getQueryData(['account'])).toHaveProperty(
+        'defaultCurrency',
+        'EUR',
+      ),
+    )
+    expect(saved).toEqual([])
+  })
+
+  it('says nothing when their currency cannot be saved', async () => {
+    const saved = mockPatch('/api/v1/account', 'no connection')
+    await open()
+    await waitFor(() => expect(currencyField()).toHaveValue('GHS'))
+    await createAs('GHS')
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
 })
