@@ -270,6 +270,7 @@ export function expenseDetail(
     createdBy: { id: account.id, displayName: account.displayName },
     createdAt: '2026-12-26T09:00:00Z',
     updatedAt: '2026-12-26T09:00:00Z',
+    version: 1,
     ...changes,
   }
 }
@@ -326,6 +327,7 @@ export const recurring: Schemas['RecurringExpenseDTO'] = {
   createdBy: user(ama),
   createdAt: '2026-01-15T09:00:00Z',
   updatedAt: '2026-01-15T09:00:00Z',
+  version: 1,
 }
 
 /** With none, two and three decimals, and two the browser gets wrong. */
