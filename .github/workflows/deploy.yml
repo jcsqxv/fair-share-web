@@ -1,0 +1,112 @@
+# Puts the app online at Cloudflare, only for a push to main and only after CI has passed for that same commit.
+# It is a workflow of its own, so that CI, which also runs for pull requests, has nothing to do with the secrets.
+# A push to main runs main's version of this file.
+name: Deploy
+on:
+  push:
+    branches: [main]
+    # Neither is part of the app
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+
+permissions: {}
+
+jobs:
+  ci:
+    name: Wait for CI
+    # Until the hosting is set up, every job is skipped and the run stays green
+    if: vars.HOSTING_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Wait until CI has passed for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: hosting/wait-for-ci.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+
+  # Apart from the deploy, so that no build tool runs where the secrets are
+  build:
+    name: Build the app
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: |
+          set -a
+          . hosting/production.env
+          COMMIT="$GITHUB_SHA" npm run build
+
+      - name: Keep the built app for the next job
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Holds the secrets below; only main can use it
+    environment: production
+    permissions:
+      contents: read
+    # One at a time, and never stopped halfway
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    steps:
+      # The whole history, to compare with the version that is online
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install Wrangler
+        run: npm ci --ignore-scripts
+
+      - name: Get the built app
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_APP: ${{ secrets.CLOUDFLARE_APP }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: hosting/deploy.sh
