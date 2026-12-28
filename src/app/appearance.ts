@@ -29,7 +29,19 @@ function show(appearance: Appearance) {
   // Without one, the stylesheet's own applies, which follows the device.
   document.documentElement.style.colorScheme =
     appearance === 'device' ? '' : appearance
+  paintBar(appearance)
   listeners.forEach((listener) => listener())
+}
+
+/** The browser's bar takes its colour from index.html, not the styles. */
+function paintBar(appearance: Appearance) {
+  const bars = document.querySelectorAll<HTMLMetaElement>(
+    'meta[name="theme-color"]',
+  )
+  for (const bar of bars) {
+    const scheme = appearance === 'device' ? bar.dataset.scheme : appearance
+    bar.content = scheme === 'dark' ? '#101013' : '#ffffff'
+  }
 }
 
 /** Changes the colours at once, and remembers them on this device. */

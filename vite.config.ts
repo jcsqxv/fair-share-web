@@ -4,13 +4,14 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
 import { preloadSignedIn } from './build/preloadSignedIn.ts'
+import { previewPicture } from './build/previewPicture.ts'
 
 // The API's CORS rule and Keycloak's redirect URIs only allow this port, so
 // fail when it is taken instead of moving to another one.
 const server = { port: 3000, strictPort: true }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), preloadSignedIn()],
+  plugins: [react(), tailwindcss(), preloadSignedIn(), previewPicture()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

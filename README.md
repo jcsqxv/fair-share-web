@@ -44,9 +44,11 @@ committed. The values end up in the browser bundle, so never put a secret in one
 | `VITE_API_URL`        | API address, without `/api/v1`                        | `http://localhost:8186`                      |
 | `VITE_OIDC_AUTHORITY` | Keycloak realm address; must equal the tokens' issuer | `http://localhost:8080/realms/fairshare-dev` |
 | `VITE_OIDC_CLIENT_ID` | Public Keycloak client                                | `fairshare-api`                              |
+| `VITE_PUBLIC_URL`     | The app's own public address, for link previews       | not set                                      |
 
-`npm run build` doesn't read `.env.development`. Set all three when building for production: the
-build passes without them, but the app then fails when it loads.
+`npm run build` doesn't read `.env.development`. Set the first three when building for production: the
+build passes without them, but the app then fails when it loads. Without `VITE_PUBLIC_URL` the app
+works, and a shared link shows its preview without the picture.
 
 The host must answer unknown paths with `index.html`.
 
