@@ -16,6 +16,58 @@
         // Not allowed to look, so it follows the device.
       }
     </script>
+    <script>
+      // A tab that the browser brings back after a release asks for files that
+      // are gone. Load once more then, and say so if that doesn't help. The
+      // app may be what is missing, so this can't be part of it.
+      ;(() => {
+        const RELOADED = 'reloaded'
+        let hasFailed = false
+        let isReloading = false
+        addEventListener(
+          'error',
+          ({ target }) => {
+            const address =
+              target.tagName === 'SCRIPT'
+                ? target.src
+                : /^(stylesheet|modulepreload)$/.test(target.rel)
+                  ? target.href
+                  : ''
+            // Only the app's own files, not one an extension adds.
+            if (!address?.startsWith(location.origin + '/')) return
+            hasFailed = true
+            try {
+              // Remembered first, or it could go round in circles.
+              if (sessionStorage.getItem(RELOADED)) return
+              sessionStorage.setItem(RELOADED, 'yes')
+            } catch {
+              return
+            }
+            isReloading = true
+            location.reload()
+          },
+          true,
+        )
+        addEventListener('load', () => {
+          if (isReloading) return
+          if (!hasFailed) {
+            try {
+              sessionStorage.removeItem(RELOADED)
+            } catch {
+              // Then nothing was remembered either.
+            }
+            return
+          }
+          // Gone once the app has drawn a page.
+          const main = document.querySelector('#opening main')
+          if (!main) return
+          main.innerHTML =
+            '<h1>Something went wrong</h1><p>Try again, or go to Home.</p>' +
+            '<button type="button">Try again</button> <a href="/">Go to Home</a>'
+          main.querySelector('button').onclick = () => location.reload()
+        })
+      })()
+    </script>
     <style>
       /* Only for #opening, which shows until the app has arrived. It looks like
          src/auth/Opening.tsx, whose styles come with the app. */
@@ -61,7 +113,7 @@
         height: 12.5rem;
         margin-bottom: 1.625rem;
       }
-      #opening p {
+      #opening .late {
         margin: 1.625rem 0 0;
         color: light-dark(#5c5c66, #ababb6);
         animation: opening-late 200ms 5s backwards;
@@ -70,6 +122,39 @@
         from {
           opacity: 0;
         }
+      }
+      /* For when a file is missing. */
+      #opening h1 {
+        margin: 0;
+        padding-top: clamp(0.75rem, 6vw, 3.5rem);
+        font-size: clamp(2rem, 5vw, 3rem);
+        line-height: 1.1;
+      }
+      #opening h1 + p {
+        margin: 0.875rem 0 1.625rem;
+        font-size: 1.125rem;
+      }
+      #opening button,
+      #opening a {
+        display: inline-flex;
+        box-sizing: border-box;
+        min-height: 3.5rem;
+        align-items: center;
+        border: 2px solid;
+        padding: 0 1.625rem;
+        margin: 0 0.625rem 0.625rem 0;
+        color: inherit;
+        background: none;
+        font: inherit;
+        font-weight: 500;
+        vertical-align: top;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      #opening button {
+        border-color: light-dark(#17171c, #f4f4f6);
+        color: light-dark(#ffffff, #101013);
+        background: light-dark(#17171c, #f4f4f6);
       }
       @media (min-width: 48rem) {
         #opening header,
@@ -93,7 +178,7 @@
         </header>
         <main>
           <i></i><i></i><i></i><i></i><i></i>
-          <p>Still loading. Your connection may be slow.</p>
+          <p class="late">Still loading. Your connection may be slow.</p>
         </main>
       </div>
     </div>
