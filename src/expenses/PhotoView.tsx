@@ -72,7 +72,7 @@ export function PhotoView({
               if (key === 'ArrowRight') go(index + 1)
             }}
             // Dark in the light theme too, so that the photo stands out.
-            className="fixed inset-0 z-50 flex flex-col bg-background text-foreground scheme-dark outline-none"
+            className="fixed inset-0 z-50 flex flex-col bg-behind-photo text-foreground scheme-dark outline-none"
           >
             <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-10">
               <div className="min-w-0 wrap-anywhere">

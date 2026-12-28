@@ -10,6 +10,7 @@ function openPage() {
   const script = /<script>([\s\S]*?)<\/script>/.exec(page)?.[1]
   if (!script) throw new Error('No script in index.html')
   root.style.colorScheme = ''
+  delete root.dataset.appearance
   // oxlint-disable-next-line no-implied-eval -- It is our own page.
   new Function(script)()
 }
@@ -24,8 +25,19 @@ it('changes at once, and is there before the next first paint', () => {
   expect(root.style.colorScheme).toBe('dark')
   openPage()
   expect(root.style.colorScheme).toBe('dark')
+  expect(root.dataset.appearance).toBe('dark')
   // The script runs before the page's own styles.
   expect(page.indexOf('<script>')).toBeLessThan(page.indexOf('<style>'))
+})
+
+it('keeps Light from being recoloured for a dark device', () => {
+  const set = vi.spyOn(root.style, 'colorScheme', 'set')
+  chooseAppearance('light')
+  // "light" first, for a browser that doesn't know the second value.
+  expect(set.mock.calls).toEqual([['light'], ['only light']])
+  set.mockClear()
+  openPage()
+  expect(set.mock.calls).toEqual([[''], ['light'], ['only light']])
 })
 
 it('leaves it to the device', () => {
@@ -68,9 +80,9 @@ it('colours the browser’s bar by the choice, not only by the device', () => {
       (bar) => bar.content,
     )
   chooseAppearance('dark')
-  expect(colours()).toEqual(['#101013', '#101013'])
+  expect(colours()).toEqual(['#18181c', '#18181c'])
   chooseAppearance('device')
-  expect(colours()).toEqual(['#ffffff', '#101013'])
+  expect(colours()).toEqual(['#ffffff', '#18181c'])
   localStorage.setItem('appearance', 'light')
   openPage()
   expect(colours()).toEqual(['#ffffff', '#ffffff'])
