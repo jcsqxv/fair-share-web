@@ -19,6 +19,8 @@ import { CurrencySelect } from '@/money/CurrencySelect'
 import { currencyInWords } from '@/money/describeCurrency'
 import { checkDetails, type Details } from './details'
 import { DetailsFields } from './DetailsFields'
+import { saveFirstCurrency } from './saveFirstCurrency'
+import { useFirstCurrency } from './useFirstCurrency'
 
 const fields = ['name', 'description', 'currency'] as const
 type Problems = Partial<Record<(typeof fields)[number], string>>
@@ -34,19 +36,26 @@ export function NewGroupPage() {
   const [chosenCurrency, setCurrency] = useState<string>()
   // From the first try on, the messages keep up with what is typed.
   const [tries, setTries] = useState(0)
+  const suggested = useFirstCurrency()
   // The default arrives late, and mustn't replace what the person chose.
-  const currency = chosenCurrency ?? account.data?.defaultCurrency ?? ''
+  const currency = chosenCurrency ?? suggested.currency
 
   const saved = useRef(false)
 
   const create = useMutation({
-    mutationFn: (body: components['schemas']['CreateGroupRequest']) =>
-      unwrap(api.POST('/api/v1/groups', { body })),
+    mutationFn: ({
+      body,
+    }: {
+      body: components['schemas']['CreateGroupRequest']
+      isFirst: boolean
+    }) => unwrap(api.POST('/api/v1/groups', { body })),
     // After a failure too, as the group may exist: see `maybeCreated`.
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ['groups', 'list'] }),
-    onSuccess: (group) => {
+    onSuccess: (group, { isFirst }) => {
       saved.current = true
+      // Not waited for: the group is what was asked for.
+      if (isFirst) void saveFirstCurrency(queryClient, group.currency)
       tell(`${group.name} is ready`)
       return navigate(`/groups/${group.id}`, { replace: true })
     },
@@ -70,7 +79,7 @@ export function NewGroupPage() {
   const isChanged =
     details.name.trim() !== '' ||
     details.description.trim() !== '' ||
-    currency !== (account.data?.defaultCurrency ?? '')
+    currency !== suggested.currency
 
   // A second click can come before the button is drawn as disabled.
   const saving = useRef(false)
@@ -84,12 +93,18 @@ export function NewGroupPage() {
     if (Object.keys(found).length > 0) return
 
     saving.current = true
+    // Kept, as the suggestion changes once there's a group, and after a lost
+    // connection there may be one.
+    setCurrency(currency)
     create.mutate(
       {
-        name: details.name.trim(),
-        description: details.description.trim() || null,
-        currency,
-        endDate: null,
+        body: {
+          name: details.name.trim(),
+          description: details.description.trim() || null,
+          currency,
+          endDate: null,
+        },
+        isFirst: suggested.isFirst,
       },
       {
         onSettled: () => {
@@ -146,6 +161,8 @@ export function NewGroupPage() {
             <p className="mt-2 text-pretty text-muted-foreground">
               You can’t change the currency later. Expenses in other currencies
               are converted into it.
+              {suggested.isFirst &&
+                ' This becomes your own currency too. You can change yours later.'}
             </p>
           </div>
           <Button type="submit" size="lg" disabled={create.isPending}>
