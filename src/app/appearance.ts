@@ -27,8 +27,14 @@ function read(): Appearance {
 function show(appearance: Appearance) {
   chosen = appearance
   // Without one, the stylesheet's own applies, which follows the device.
-  document.documentElement.style.colorScheme =
-    appearance === 'device' ? '' : appearance
+  const { style, dataset } = document.documentElement
+  // For the built stylesheet, which the style doesn't reach.
+  if (appearance === 'device') delete dataset.appearance
+  else dataset.appearance = appearance
+  style.colorScheme = appearance === 'device' ? '' : appearance
+  // Without "only", Safari may recolour a light page for a dark device. A
+  // browser that doesn't know the word keeps the value above.
+  if (appearance === 'light') style.colorScheme = 'only light'
   paintBar(appearance)
   listeners.forEach((listener) => listener())
 }
@@ -40,7 +46,7 @@ function paintBar(appearance: Appearance) {
   )
   for (const bar of bars) {
     const scheme = appearance === 'device' ? bar.dataset.scheme : appearance
-    bar.content = scheme === 'dark' ? '#101013' : '#ffffff'
+    bar.content = scheme === 'dark' ? '#18181c' : '#ffffff'
   }
 }
 

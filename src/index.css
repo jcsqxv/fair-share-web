@@ -1,10 +1,14 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/schibsted-grotesk';
 
-/* light-dark() picks a value from the system's setting. */
+/* light-dark() picks a value by the colour scheme, which is the system's
+   setting unless the person chose one. */
 :root {
   color-scheme: light dark;
-  --background: light-dark(#ffffff, #101013);
+  --background: light-dark(#ffffff, #18181c);
+  /* Behind an opened photo: darker than the page, so that the photo stands
+     out. */
+  --behind-photo: light-dark(#ffffff, #101013);
   /* Text, main buttons, lines under inputs. The same everywhere, while
      --foreground is the text colour of the block it's in. */
   --ink: light-dark(#17171c, #f4f4f6);
@@ -33,7 +37,7 @@
   --problem-text: light-dark(#8e1023, #ffb6be);
   --problem-icon: light-dark(#e5243b, #ff5468);
   /* Square, cancelled, paused, deleted or archived. */
-  --settled: light-dark(#eaeaee, #2a2a31);
+  --settled: light-dark(#eaeaee, #303038);
   --settled-shape: light-dark(rgb(23 23 28 / 7%), rgb(244 244 246 / 7%));
   --settled-text: var(--ink);
   --settled-icon: var(--settled);
@@ -42,11 +46,11 @@
 
   /* Only the outline and text of what deletes or ends something. */
   --destructive: light-dark(#c4183c, #ff8a9b);
-  --muted: light-dark(#f4f4f6, #1c1c21);
+  --muted: light-dark(#f4f4f6, #222228);
   --muted-foreground: light-dark(#5c5c66, #ababb6);
   --disabled: var(--settled);
   --disabled-foreground: var(--muted-foreground);
-  --border: light-dark(#dadae0, #34343c);
+  --border: light-dark(#dadae0, #3b3b44);
   /* The outline of a block that has not arrived. */
   --placeholder: var(--muted-foreground);
   --ring: var(--ink);
@@ -68,6 +72,15 @@
   --input: var(--ink);
 }
 
+/* The choice of appearance. It has to be in the stylesheet too: the build
+   rewrites light-dark() so that only a color-scheme written here reaches it. */
+:root[data-appearance='light'] {
+  color-scheme: only light;
+}
+:root[data-appearance='dark'] {
+  color-scheme: dark;
+}
+
 @theme inline {
   --font-sans: 'Schibsted Grotesk Variable', Arial, sans-serif;
   /* No rounded corners, not even by accident. */
@@ -80,6 +93,7 @@
   --font-weight-bold: 700;
   --font-weight-black: 900;
   --color-background: var(--background);
+  --color-behind-photo: var(--behind-photo);
   --color-foreground: var(--foreground);
   --color-ink: var(--ink);
   --color-you: var(--you);

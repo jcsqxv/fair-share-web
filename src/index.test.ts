@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import page from '../index.html?raw'
 import css from './index.css?raw'
 
 type Theme = 'light' | 'dark'
@@ -123,4 +124,18 @@ it('uses only the weights that have a job', () => {
   const others = /\bfont-(thin|extralight|light|semibold|extrabold)\b/
   const found = Object.entries(sources).filter(([, text]) => others.test(text))
   expect(found.map(([file]) => file)).toEqual([])
+})
+
+it('shows the same colours before the app arrives, so nothing flashes', () => {
+  const pairs = (text: string) =>
+    Array.from(text.match(/light-dark\([^()]+\)/g) ?? [], String)
+  const own = pairs(css)
+  const early = pairs(page)
+  expect(early.length).toBeGreaterThan(5)
+  expect(early.filter((pair) => !own.includes(pair))).toEqual([])
+})
+
+it('keeps the dark behind an opened photo darker than the page', () => {
+  const darkness = (name: string) => luminance(mix([name], 'dark'))
+  expect(darkness('behind-photo')).toBeLessThan(darkness('background'))
 })

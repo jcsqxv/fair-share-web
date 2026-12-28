@@ -30,7 +30,7 @@
       name="theme-color"
       data-scheme="dark"
       media="(prefers-color-scheme: dark)"
-      content="#101013"
+      content="#18181c"
     />
     <script>
       // Before anything shows, or a dark app would flash white. The app's own
@@ -38,9 +38,13 @@
       try {
         const appearance = localStorage.getItem('appearance')
         if (appearance === 'light' || appearance === 'dark') {
-          document.documentElement.style.colorScheme = appearance
+          const { style, dataset } = document.documentElement
+          dataset.appearance = appearance
+          style.colorScheme = appearance
+          // Or Safari may recolour a light page for a dark device.
+          if (appearance === 'light') style.colorScheme = 'only light'
           for (const bar of document.querySelectorAll('meta[name=theme-color]'))
-            bar.content = appearance === 'dark' ? '#101013' : '#ffffff'
+            bar.content = appearance === 'dark' ? '#18181c' : '#ffffff'
         }
       } catch {
         // Not allowed to look, so it follows the device.
@@ -111,7 +115,7 @@
          src/auth/Opening.tsx, whose styles come with the app. */
       :root {
         color-scheme: light dark;
-        background: light-dark(#ffffff, #101013);
+        background: light-dark(#ffffff, #18181c);
       }
       body {
         margin: 0;
@@ -127,7 +131,7 @@
         box-sizing: border-box;
         height: 4rem;
         align-items: center;
-        border-bottom: 1px solid light-dark(#dadae0, #34343c);
+        border-bottom: 1px solid light-dark(#dadae0, #3b3b44);
         padding: 0 1.25rem;
       }
       #opening svg {
@@ -140,7 +144,7 @@
         display: block;
         height: 4rem;
         margin-bottom: 0.25rem;
-        background: light-dark(#eaeaee, #2a2a31);
+        background: light-dark(#eaeaee, #303038);
       }
       #opening i:first-child {
         width: min(18.75rem, 70%);
@@ -191,7 +195,7 @@
       }
       #opening button {
         border-color: light-dark(#17171c, #f4f4f6);
-        color: light-dark(#ffffff, #101013);
+        color: light-dark(#ffffff, #18181c);
         background: light-dark(#17171c, #f4f4f6);
       }
       @media (min-width: 48rem) {
