@@ -253,12 +253,12 @@ it('finds people by name in a large group', async () => {
 it('stops an amount at the largest one, and lets it be lowered', async () => {
   await fill('10000000000')
   await userEvent.type(amount(), '0')
-  expect(amount()).toHaveValue('10000000000')
+  expect(amount()).toHaveValue('10,000,000,000')
   expect(amount()).toHaveAccessibleDescription(
     /You can’t enter more than GHS\s10,000,000,000\.00/,
   )
   await userEvent.type(amount(), '{Backspace}')
-  expect(amount()).toHaveValue('1000000000')
+  expect(amount()).toHaveValue('1,000,000,000')
   expect(amount()).toHaveAccessibleDescription(/^Up to/)
 })
 
@@ -267,7 +267,7 @@ it('keeps an amount that another currency makes too large', async () => {
   await fill('10000000000')
   await screen.findByRole('option', { name: /^KWD/ })
   await userEvent.selectOptions(screen.getByLabelText('Currency'), 'KWD')
-  expect(amount()).toHaveValue('10000000000')
+  expect(amount()).toHaveValue('10,000,000,000')
   expect(amount()).toBeInvalid()
   expect(amount()).toHaveAccessibleDescription(
     /^Enter at most KWD\s1,000,000,000\.000$/,

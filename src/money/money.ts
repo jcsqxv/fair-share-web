@@ -24,12 +24,21 @@ export function toAmountText(minorUnits: number, currency: string): string {
  */
 export function formatAmount(minorUnits: number, currency: string): string {
   if (decimalsOf(currency) === undefined) return UNAVAILABLE
-  const [whole = '', rest] = toAmountText(minorUnits, currency).split('.')
-  const grouped = whole
-    .replace(/\B(?=(\d{3})+$)/g, ',')
-    // A real minus sign, which is as wide as a plus.
-    .replace('-', '−')
-  return rest ? `${grouped}.${rest}` : grouped
+  return (
+    groupDigits(toAmountText(minorUnits, currency))
+      // A real minus sign, which is as wide as a plus.
+      .replace('-', '−')
+  )
+}
+
+/**
+ * Puts a comma after every three digits of a plain number, such as "1234.5",
+ * also while it's being typed. Any other text stays exactly as it is.
+ */
+export function groupDigits(text: string): string {
+  if (!/^\s*-?\d+(\.\d*)?\s*$/.test(text)) return text
+  const [whole = '', ...rest] = text.split('.')
+  return [whole.replace(/\B(?=(\d{3})+(?!\d))/g, ','), ...rest].join('.')
 }
 
 /** Minor units for reading, such as "GHS 1,234.50", kept on one line. */

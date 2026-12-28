@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 import { SearchIcon } from 'lucide-react'
 
 import type { Shape } from '@/account/shapes'
@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { formatAmount } from '@/money/money'
 import { refuseTooLarge } from '@/money/refuseTooLarge'
+import { useAmountField } from '@/money/useAmountField'
 import type { Person, Sums } from './draft'
 
 /** How many people fit on the page without a search. */
@@ -182,23 +183,16 @@ export function ExactRows({
               >
                 <PersonLabel person={person} shapes={shapes} isFull={isMany} />
               </label>
-              <Input
+              <PartInput
                 id={`${id}-${userId}`}
                 value={text}
-                onChange={(event) => {
-                  if (refuseTooLarge(event, text, currency)) return
-                  onChange({ ...texts, [userId]: event.target.value })
-                }}
+                onValueChange={(typed) =>
+                  onChange({ ...texts, [userId]: typed })
+                }
+                currency={currency}
                 aria-invalid={problem?.userId === userId || undefined}
                 aria-describedby={`${id}-check`}
-                inputMode="decimal"
-                autoComplete="off"
                 placeholder={filledIn}
-                // Room for all of a long one, on a line of its own if need be.
-                style={{
-                  width: `max(9.375rem, ${0.66 * (text || filledIn).length + 2.25}rem)`,
-                }}
-                className="max-w-full text-right"
               />
             </div>
           )
@@ -214,6 +208,42 @@ export function ExactRows({
           : undefined}
       </Check>
     </>
+  )
+}
+
+type PartInputProps = Omit<ComponentProps<typeof Input>, 'value'> & {
+  value: string
+  onValueChange: (value: string) => void
+  currency: string
+  placeholder: string
+}
+
+/** What one person paid, or their share. */
+function PartInput({
+  value,
+  onValueChange,
+  currency,
+  placeholder,
+  ...props
+}: PartInputProps) {
+  const field = useAmountField({
+    value,
+    onValueChange,
+    isRefused: (typed) => refuseTooLarge(typed, value, currency),
+  })
+  return (
+    <Input
+      {...props}
+      {...field}
+      inputMode="decimal"
+      autoComplete="off"
+      placeholder={placeholder}
+      // Room for all of a long one, on a line of its own if need be.
+      style={{
+        width: `max(9.375rem, ${0.66 * (field.value || placeholder).length + 2.25}rem)`,
+      }}
+      className="max-w-full text-right"
+    />
   )
 }
 

@@ -1,16 +1,16 @@
-import {
-  useId,
-  type ChangeEvent,
-  type CSSProperties,
-  type ReactNode,
-} from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 
+import { useAmountField } from './useAmountField'
 import { widthOf } from './widthOf'
 
 type AmountBlockProps = {
   label: string
+  /** As it was typed. The field adds commas, and leaves them out again. */
   value: string
-  onValueChange: (value: string, event: ChangeEvent<HTMLInputElement>) => void
+  onValueChange: (value: string) => void
+  /** Whether typing may not lead to this. */
+  isRefused?: (value: string) => boolean
+  onRefused?: () => void
   onBlur?: () => void
   tone: 'you' | 'other'
   /** The currency, or the field to choose it. */
@@ -29,6 +29,8 @@ export function AmountBlock({
   label,
   value,
   onValueChange,
+  isRefused,
+  onRefused,
   onBlur,
   tone,
   currency,
@@ -39,6 +41,7 @@ export function AmountBlock({
   children,
 }: AmountBlockProps) {
   const id = useId()
+  const field = useAmountField({ value, onValueChange, isRefused, onRefused })
   return (
     <div
       className={`px-5 pt-6 pb-6.5 md:px-10 ${error ? 'block-problem' : tone === 'you' ? 'block-you' : 'block-other'}`}
@@ -53,8 +56,7 @@ export function AmountBlock({
           </span>
           <input
             id={id}
-            value={value}
-            onChange={(event) => onValueChange(event.target.value, event)}
+            {...field}
             onBlur={onBlur}
             placeholder={placeholder}
             // Not type="number": it changes on scroll and hides what was typed.
@@ -64,10 +66,13 @@ export function AmountBlock({
             aria-describedby={`${id}-help`}
             style={
               {
-                '--width': Math.max(widthOf(value || (placeholder ?? '')), 2),
+                '--width': Math.max(
+                  widthOf(field.value || (placeholder ?? '')),
+                  2,
+                ),
               } as CSSProperties
             }
-            className={`h-[1.05em] w-full min-w-0 bg-transparent text-[max(min(1.25rem,24px),min(clamp(4.25rem,11vw,7rem),calc((100cqi-var(--spacing)*34)/var(--width))))] leading-none font-black tracking-[-0.03em] outline-none placeholder:text-current ${isFilledIn ? '' : 'placeholder:opacity-45'}`}
+            className={`h-[1.05em] w-full min-w-0 bg-transparent text-[max(min(1.25rem,20px),min(clamp(4.25rem,11vw,7rem),calc((100cqi-var(--spacing)*34)/var(--width))))] leading-none font-black tracking-[-0.03em] outline-none placeholder:text-current ${isFilledIn ? '' : 'placeholder:opacity-45'}`}
           />
         </div>
       </div>
