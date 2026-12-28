@@ -52,6 +52,10 @@ function headersFile(policy: string, hideFromSearch: boolean): string {
     '  Referrer-Policy: no-referrer',
     '  Permissions-Policy: camera=(), display-capture=(), geolocation=(), microphone=(), payment=(), usb=()',
     ...(hideFromSearch ? ['  X-Robots-Tag: noindex'] : []),
+    // Keeps Cloudflare from adding scripts to the page, which the policy would
+    // block. The Worker asks for this address too.
+    '/',
+    '  Cache-Control: public, max-age=0, must-revalidate, no-transform',
     // Their names change with what is in them. Cloudflare has browsers check
     // everything else each time.
     '/assets/*',

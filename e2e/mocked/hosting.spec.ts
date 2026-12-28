@@ -16,14 +16,20 @@ function countLoads(page: Page) {
   return loads
 }
 
-for (const path of ['/', '/join/aB3_x-9', '/auth/callback?code=a', '/nowhere'])
+for (const path of [
+  '/',
+  '/groups/check',
+  '/join/aB3_x-9',
+  '/auth/callback?code=a',
+  '/nowhere',
+])
   test(`answers ${path} with the app and its headers`, async ({ request }) => {
     const answer = await request.get(path, { maxRedirects: 0 })
     expect(answer.status()).toBe(200)
     expect(await answer.text()).toContain('<div id="root">')
     const headers = answer.headers()
     expect(headers).toMatchObject({
-      'cache-control': 'public, max-age=0, must-revalidate',
+      'cache-control': 'public, max-age=0, must-revalidate, no-transform',
       'referrer-policy': 'no-referrer',
       'strict-transport-security': 'max-age=31536000',
       'x-content-type-options': 'nosniff',
