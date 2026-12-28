@@ -7,7 +7,7 @@ import {
 
 import { env } from '@/config/env'
 import { skipSessionCheck } from './sessionCheck'
-import { expireSession } from './signOut'
+import { expireSession, forgetSignedOut } from './signOut'
 
 // Authorization code flow with PKCE, which oidc-client-ts always uses.
 export const userManager = new UserManager({
@@ -20,6 +20,10 @@ export const userManager = new UserManager({
   userStore: new WebStorageStateStore({ store: window.sessionStorage }),
   automaticSilentRenew: true,
 })
+
+// A sign-in or a renewal, not the reading of a stored session, which can come
+// after that session was refused.
+userManager.events.addUserLoaded(() => forgetSignedOut())
 
 let renewal: Promise<User | null> | undefined
 

@@ -41,8 +41,13 @@ export async function expireSession() {
 /** Whether the app itself is ending the session. */
 export const isSigningOut = () => sessionStorage.getItem(KEY) !== null
 
-/** For once someone signs in again. */
-export const forgetSignedOut = () => set(undefined)
+/**
+ * For once someone signs in again. Declared rather than a const, as session.ts
+ * and this file import each other.
+ */
+export function forgetSignedOut() {
+  set(undefined)
+}
 
 function subscribe(listener: () => void) {
   listeners.add(listener)

@@ -10,7 +10,7 @@ import {
   rememberSessionCheck,
 } from './sessionCheck'
 import { SignedOut } from './SignedOut'
-import { forgetSignedOut, useSignedOut } from './signOut'
+import { useSignedOut } from './signOut'
 import { SignIn, type Form } from './SignIn'
 
 export function RequireAuth() {
@@ -39,9 +39,7 @@ export function RequireAuth() {
   }, [isDue, error, returnTo, signinRedirect])
 
   useEffect(() => {
-    if (!isAuthenticated) return
-    forgetFailedCheck()
-    forgetSignedOut()
+    if (isAuthenticated) forgetFailedCheck()
   }, [isAuthenticated])
 
   if (isAuthenticated) return <Outlet />
