@@ -6,6 +6,7 @@ import { shapeOf } from '@/account/shapes'
 import { useAccount } from '@/account/useAccount'
 import { Logo } from '@/components/Logo'
 import { Avatar } from '@/components/ui/avatar'
+import { firstName } from '@/expenses/draft'
 import { useExpense } from '@/expenses/useExpense'
 import { tabLabel } from '@/groups/tabs'
 import { useGroup } from '@/groups/useGroup'
@@ -140,6 +141,8 @@ function BackLink({ back, className, children }: BackLinkProps) {
 function Account() {
   const account = useAccount()
   const unread = useUnreadCount()
+  const name = account.data?.displayName
+  const label = name ? `${name}, your account` : 'Your account'
   return (
     <>
       <Link
@@ -162,13 +165,16 @@ function Account() {
       </Link>
       <Link
         to="/account"
-        data-tip="Your account"
-        className="inline-flex shrink-0"
+        aria-label={label}
+        data-tip={label}
+        className="group inline-flex min-h-11 shrink-0 items-center gap-3 md:ml-2"
       >
+        {/* As wide before the name arrives as after, so nothing moves. */}
+        <span className="w-28 truncate text-right text-[1.0625rem] font-medium group-hover:underline max-md:hidden">
+          {name && firstName(name)}
+        </span>
         {/* Their usual shape, even in a group where it differs. */}
         <Avatar shape={account.data && shapeOf(account.data.id)} tone="you" />
-        <span className="sr-only">{account.data?.displayName ?? ''}</span>
-        <span className="sr-only">Your account</span>
       </Link>
     </>
   )
