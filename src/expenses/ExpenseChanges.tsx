@@ -56,21 +56,21 @@ export function ExpenseChanges({
           return (
             <li
               key={userId}
-              className={`flex min-h-19 items-center gap-x-4 gap-y-1.5 border-t py-2.5 ${isLong ? 'max-md:flex-wrap' : ''}`}
+              className="flex min-h-19 items-center gap-x-4 gap-y-1.5 border-t py-2.5 flex-wrap"
             >
               <Avatar
                 shape={shapes.get(userId)}
                 tone={isYou ? 'you' : 'other'}
                 className="size-11"
               />
-              <span className="min-w-0 flex-1 wrap-anywhere">
+              <span className="min-w-0 flex-1 wrap-anywhere basis-[3.5rem]">
                 <span className="block text-lg leading-[1.3] font-medium">
                   {label}
                 </span>{' '}
                 <span className="block text-muted-foreground">{reason}</span>
               </span>{' '}
               <span
-                className={`shrink-0 text-xl font-medium whitespace-nowrap ${isLong ? 'max-md:basis-full max-md:pl-15' : ''}`}
+                className={`ml-auto max-w-full shrink-0 text-xl font-medium wrap-anywhere ${isLong ? 'max-md:basis-full max-md:pl-15' : ''}`}
               >
                 {amount}
               </span>

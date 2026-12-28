@@ -23,7 +23,7 @@ export function GroupTabs({ id, name }: { id: string; name: string }) {
           replace
           preventScrollReset
           aria-current={here === home + path ? 'page' : undefined}
-          className="relative inline-flex min-h-14 items-center gap-1.25 md:gap-1.75 text-[0.9375rem] max-[22.5rem]:text-sm text-muted-foreground hover:text-foreground aria-[current]:font-bold aria-[current]:text-foreground md:text-[1.0625rem]"
+          className="relative inline-flex min-h-14 items-center gap-1.25 md:gap-1.75 text-[0.9375rem] max-[22.5rem]:text-sm text-muted-foreground hover:text-foreground aria-[current]:font-bold aria-[current]:text-foreground md:text-md"
         >
           {label}
           {here === home + path && (
@@ -72,7 +72,7 @@ function Count({ count, meaning }: { count: number; meaning: string }) {
       <span
         aria-hidden="true"
         data-tip={`${count} ${meaning}`}
-        className="h-5 min-w-5 bg-waiting-icon px-1 text-center text-[0.8125rem] leading-5 font-medium text-on-icon"
+        className="h-[1.25rem] min-w-[1.25rem] bg-waiting-icon px-1 text-center text-[0.8125rem] leading-[1.25rem] font-medium text-on-icon"
       >
         {count}
       </span>{' '}

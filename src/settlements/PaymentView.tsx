@@ -99,7 +99,7 @@ export function PaymentView({
           <Heading
             ref={heading}
             tabIndex={-1}
-            className="relative text-[clamp(1.625rem,3.6vw,2.25rem)] leading-[1.1] wrap-anywhere outline-none"
+            className="relative text-[clamp(min(1.625rem,9vw),3.6vw,2.25rem)] leading-[1.1] wrap-anywhere outline-none"
           >
             {describePayment(status, { ...names, youPaid, youReceive })}
           </Heading>

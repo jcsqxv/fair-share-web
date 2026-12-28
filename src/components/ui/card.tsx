@@ -18,7 +18,7 @@ export function CardTitle({ className, ...props }: ComponentProps<'h2'>) {
   return (
     <h2
       data-slot="card-title"
-      className={cn('text-[1.75rem] leading-tight', className)}
+      className={cn('text-[min(1.75rem,9vw)] leading-tight', className)}
       {...props}
     />
   )

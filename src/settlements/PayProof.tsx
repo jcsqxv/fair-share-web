@@ -33,7 +33,7 @@ export function PayProof({
       aria-labelledby={`${id}-title`}
       className={problem ? 'block-problem p-5' : undefined}
     >
-      <h2 id={`${id}-title`} className="text-[1.625rem] text-ink">
+      <h2 id={`${id}-title`} className="text-[min(1.625rem,9vw)] text-ink">
         Proof
       </h2>
       <p className="mt-2 mb-3 text-ink">
@@ -54,8 +54,8 @@ export function PayProof({
           />
         )}
       </Field>
-      <div className="mt-5 flex min-h-12 items-center justify-between gap-3 text-ink">
-        <h3 className="text-[1.625rem]">Or a photo</h3>
+      <div className="mt-5 flex min-h-12 flex-wrap items-center justify-between gap-3 text-ink">
+        <h3 className="text-[min(1.625rem,9vw)]">Or a photo</h3>
         <PhotoButton
           ref={input}
           label={photo ? 'Replace the photo' : 'Add a photo'}

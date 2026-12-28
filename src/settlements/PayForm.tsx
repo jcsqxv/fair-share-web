@@ -183,7 +183,7 @@ export function PayForm({
         offer={offer || undefined}
         onOffer={(amount) => change({ amount: toAmountText(amount, currency) })}
       />
-      <div className="grid gap-x-14 gap-y-9 px-5 pt-7.5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start md:px-10 md:pb-12">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-9 px-5 pt-7.5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start md:px-10 md:pb-12">
         <div className="flex min-w-0 flex-col gap-6.5">
           {failure.general && (
             <Notice
@@ -224,7 +224,7 @@ export function PayForm({
               )}
             </Notice>
           )}
-          <p className="text-[1.0625rem]">
+          <p className="text-md">
             Pay {name} the way you normally do, then record it here. FairShare
             doesn’t move money.
           </p>
@@ -316,7 +316,7 @@ function NextStep({ name, shape, saveLabel, isSaving }: NextStepProps) {
         )}
         <h2
           id="next-step"
-          className="relative text-[1.1875rem] font-medium tracking-normal"
+          className="relative text-[min(1.1875rem,8.5vw)] font-medium tracking-normal"
         >
           What happens next
         </h2>
@@ -325,8 +325,11 @@ function NextStep({ name, shape, saveLabel, isSaving }: NextStepProps) {
           yes.
         </p>
       </div>
-      <div className="max-md:sticky max-md:bottom-0 max-md:z-5 max-md:-mx-5 max-md:flex max-md:items-center max-md:justify-between max-md:gap-3.5 max-md:border-t-3 max-md:border-ink max-md:bg-background max-md:px-5 max-md:py-3 md:contents">
-        <p aria-hidden="true" className="min-w-0 leading-tight md:hidden">
+      <div className="max-md:sticky max-md:bottom-0 max-md:z-5 max-md:-mx-5 max-md:flex max-md:flex-wrap max-md:items-center max-md:justify-between max-md:gap-3.5 max-md:border-t-3 max-md:border-ink max-md:bg-background max-md:px-5 max-md:py-3 md:contents">
+        <p
+          aria-hidden="true"
+          className="min-w-0 flex-[1_1_7rem] leading-tight md:hidden"
+        >
           {name} checks it before it counts
         </p>
         <Button

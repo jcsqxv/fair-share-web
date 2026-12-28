@@ -19,7 +19,7 @@ export function PlainPage({
   return (
     <div className="max-w-180 px-5 pt-[clamp(2.25rem,7vw,5rem)] pb-12 md:px-10">
       <div role={isAlert ? 'alert' : undefined}>
-        <h1 className="text-[clamp(2rem,5vw,3rem)] leading-[1.1] wrap-anywhere">
+        <h1 className="text-[clamp(min(2rem,12vw),5vw,3rem)] leading-[1.1] wrap-anywhere">
           {title}
         </h1>
         <p className="mt-3.5 mb-6.5 text-lg">{message}</p>

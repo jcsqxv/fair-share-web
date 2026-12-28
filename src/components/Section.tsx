@@ -21,7 +21,7 @@ export function Section({ title, className, children }: SectionProps) {
 
 /** Facts under each other, with the value on the right. */
 export function Facts({ children }: { children: ReactNode }) {
-  return <dl className="text-[1.0625rem]">{children}</dl>
+  return <dl className="text-md">{children}</dl>
 }
 
 export function Fact({
@@ -32,9 +32,9 @@ export function Fact({
   children: ReactNode
 }) {
   return (
-    <div className="flex justify-between gap-5 border-t py-3">
+    <div className="flex justify-between gap-x-5 border-t py-3 max-md:flex-wrap">
       <dt className="min-w-20 wrap-anywhere text-muted-foreground">{term}</dt>
-      <dd className="min-w-0 text-right font-medium wrap-anywhere">
+      <dd className="min-w-0 text-right font-medium wrap-anywhere max-md:flex-[1_1_5rem]">
         {children}
       </dd>
     </div>

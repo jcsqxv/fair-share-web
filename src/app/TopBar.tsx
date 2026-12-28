@@ -93,7 +93,7 @@ function MainBar({ place, group }: BarProps) {
         {back && (
           <BackLink
             back={back}
-            className="-ml-1 mr-auto inline-flex min-h-12 min-w-0 items-center gap-2.5 text-[1.0625rem] hover:underline md:hidden"
+            className="-ml-1 mr-auto inline-flex min-h-12 min-w-0 items-center gap-2.5 text-[min(var(--text-md),6vw)] hover:underline md:hidden"
           >
             <span className="truncate">{back.label}</span>
           </BackLink>
@@ -162,7 +162,7 @@ function Account() {
         {unread > 0 && (
           <span
             aria-hidden="true"
-            className="absolute top-0.5 right-0.5 h-5 min-w-5 bg-waiting-icon px-1 text-center text-[0.8125rem] leading-5 font-medium text-on-icon"
+            className="absolute top-0.5 right-0.5 h-[min(1.25rem,24px)] min-w-[min(1.25rem,24px)] bg-waiting-icon px-1 text-center text-[min(0.8125rem,15px)] leading-[min(1.25rem,24px)] font-medium text-on-icon"
           >
             {unread > 99 ? '99+' : unread}
           </span>
@@ -175,7 +175,7 @@ function Account() {
         className={`group inline-flex min-h-11 shrink-0 items-center gap-3 md:ml-2 ${unseen}`}
       >
         {name && (
-          <span className="max-w-40 truncate text-[1.0625rem] font-medium group-hover:underline max-md:hidden">
+          <span className="max-w-40 truncate text-md font-medium group-hover:underline max-md:hidden">
             {firstName(name)}
           </span>
         )}
@@ -199,7 +199,7 @@ function TourBar({ isLast }: { isLast: boolean }) {
         to="/"
         replace
         onClick={leave}
-        className="inline-flex min-h-12 shrink-0 items-center px-1 text-[1.0625rem] font-medium underline underline-offset-4 hover:no-underline"
+        className="inline-flex min-h-12 shrink-0 items-center px-1 text-[min(var(--text-md),6vw)] font-medium underline underline-offset-4 hover:no-underline"
       >
         {isLast ? 'Close' : 'Skip'}
       </Link>
@@ -215,7 +215,7 @@ function Trail({ above, here, children }: TrailProps) {
   return (
     <nav
       aria-label="You are here"
-      className={`flex h-15 items-center gap-3 border-b px-10 text-[1.0625rem] whitespace-nowrap max-md:hidden ${hasScrolled ? '' : 'border-transparent'}`}
+      className={`flex h-15 items-center gap-3 border-b px-10 text-md whitespace-nowrap max-md:hidden ${hasScrolled ? '' : 'border-transparent'}`}
     >
       {children}
       {above.map(({ label, to }) => (
@@ -252,7 +252,7 @@ type FormBarProps = { place: Place; group?: string; expense?: string }
 function FormBar({ place, group = '', expense = 'expense' }: FormBarProps) {
   const leave = useLeave()
   return (
-    <header className="sticky top-0 z-10 [view-transition-name:bar] flex h-16 items-center justify-between gap-4 border-b bg-background px-5 text-[1.0625rem] md:px-10">
+    <header className="sticky top-0 z-10 [view-transition-name:bar] flex h-16 items-center justify-between gap-4 border-b bg-background px-5 text-[min(var(--text-md),6vw)] md:px-10">
       <span data-tip-cut className="truncate font-bold">
         {place.isPayment ? (
           <PayTitle />

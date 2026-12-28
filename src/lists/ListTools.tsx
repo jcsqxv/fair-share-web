@@ -47,7 +47,7 @@ export function ListTools({
   const on = count > 0 ? `, ${count} on` : ''
   return (
     <div className="mb-3">
-      <div ref={tools} className="flex gap-2">
+      <div ref={tools} className="flex flex-wrap gap-2 md:flex-nowrap">
         <SearchBox label={label} query={query} onQuery={onQuery} />
         {filters.length > 0 && (
           <Button

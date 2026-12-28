@@ -48,7 +48,7 @@ export function AmountBlock({
       </label>
       <div className="@container mt-1.5 border-b-3 border-ink focus-within:shadow-[0_2px_0_var(--ink)]">
         <div className="flex items-end gap-3.5">
-          <span className="shrink-0 pb-3 text-[1.375rem] leading-none font-medium">
+          <span className="shrink-0 pb-3 text-[min(1.375rem,7vw)] leading-none font-medium">
             {currency}
           </span>
           <input
@@ -67,11 +67,14 @@ export function AmountBlock({
                 '--width': Math.max(widthOf(value || (placeholder ?? '')), 2),
               } as CSSProperties
             }
-            className={`h-[1.05em] w-full min-w-0 bg-transparent text-[max(1.25rem,min(clamp(4.25rem,11vw,7rem),calc((100cqi-8.5rem)/var(--width))))] leading-none font-black tracking-[-0.03em] outline-none placeholder:text-current ${isFilledIn ? '' : 'placeholder:opacity-45'}`}
+            className={`h-[1.05em] w-full min-w-0 bg-transparent text-[max(min(1.25rem,24px),min(clamp(4.25rem,11vw,7rem),calc((100cqi-var(--spacing)*34)/var(--width))))] leading-none font-black tracking-[-0.03em] outline-none placeholder:text-current ${isFilledIn ? '' : 'placeholder:opacity-45'}`}
           />
         </div>
       </div>
-      <p id={`${id}-help`} className={`mt-3 ${error ? 'font-medium' : ''}`}>
+      <p
+        id={`${id}-help`}
+        className={`mt-3 text-[min(1rem,7.5vw)] wrap-anywhere ${error ? 'font-medium' : ''}`}
+      >
         {error ?? help}
       </p>
       {children}

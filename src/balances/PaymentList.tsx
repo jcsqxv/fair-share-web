@@ -154,14 +154,14 @@ function PaymentRow({ payment }: { payment: Settlement }) {
     <li className="border-t">
       <Link
         to={`/groups/${payment.groupId}/settlements/${payment.id}`}
-        className="flex min-h-19 pressable items-center gap-4 py-2.5"
+        className="flex min-h-19 pressable items-center gap-x-4 gap-y-1.5 py-2.5 flex-wrap"
       >
         <Avatar
           shape={shapes.get(payer.id)}
           tone={tone ?? (payer.id === you ? 'you' : 'other')}
           className="size-11"
         />
-        <span className="min-w-0 flex-1 wrap-anywhere">
+        <span className="min-w-0 flex-1 wrap-anywhere basis-[3.5rem]">
           <span className="block text-lg leading-[1.3] font-medium">
             {sentence(
               { id: payer.id, name: payer.displayName },
@@ -173,7 +173,7 @@ function PaymentRow({ payment }: { payment: Settlement }) {
             {nameDate(payment.settledAt)}
           </span>
         </span>{' '}
-        <span className="shrink-0 text-right">
+        <span className="ml-auto max-w-full shrink-0 text-right wrap-anywhere">
           <span className="block text-xl leading-[1.3] font-medium">
             {formatAmount(payment.amount, payment.currency)}
           </span>{' '}

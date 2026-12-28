@@ -36,7 +36,7 @@ export function JoinPage() {
         onSubmit={submit}
         className="flex max-w-180 flex-col items-start gap-5.5 px-5 pb-12 md:px-10"
       >
-        <p className="text-[1.0625rem]">
+        <p className="text-md">
           Paste the invite link someone sent you. You’ll see the group before
           you join.
         </p>

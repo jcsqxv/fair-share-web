@@ -37,7 +37,7 @@ export function PeoplePage() {
     <div key={id} className="px-5 pt-7.5 pb-12 md:px-10">
       <h2 className="sr-only">People</h2>
       {isAdmin && <RequestsToJoin groupId={id} />}
-      <div className="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid items-start grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <MemberList group={group.data} />
         {isAdmin ? (
           // Room around it, or scrolling would cut off the focus rings.

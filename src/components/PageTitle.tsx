@@ -16,9 +16,7 @@ export function PageTitle({ children, detail, actions }: PageTitleProps) {
           {children}
         </h1>
         {detail && (
-          <div className="mt-2 text-muted-foreground md:text-[1.0625rem]">
-            {detail}
-          </div>
+          <div className="mt-2 text-muted-foreground md:text-md">{detail}</div>
         )}
       </div>
       {actions && <div className="max-w-full shrink-0 md:pt-1">{actions}</div>}

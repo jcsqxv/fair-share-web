@@ -53,14 +53,14 @@ export function TourPage() {
       <div className="flex max-w-160 flex-col px-5 pt-6.5 pb-7 max-md:order-2 md:px-10 md:pt-14 md:pb-10">
         <p
           aria-hidden="true"
-          className="mb-2.5 text-muted-foreground md:mb-5 md:text-[1.0625rem]"
+          className="mb-2.5 text-muted-foreground md:mb-5 md:text-md"
         >
           {count}
         </p>
         <h1
           tabIndex={-1}
           data-takes-focus
-          className="text-[2.125rem] leading-[1.1] outline-none md:text-[clamp(2.5rem,4.7vw,3.75rem)] md:leading-[1.04]"
+          className="text-[min(2.125rem,11vw)] leading-[1.1] outline-none md:text-[clamp(2.5rem,4.7vw,3.75rem)] md:leading-[1.04]"
         >
           <span className="sr-only">{count}: </span>
           {shown.title}
@@ -81,7 +81,10 @@ export function TourPage() {
           )}
         </div>
       </div>
-      <div aria-hidden="true" className="grid md:pl-1">
+      <div
+        aria-hidden="true"
+        className="grid grid-cols-[minmax(0,1fr)] md:pl-1"
+      >
         <Picture step={at} />
       </div>
     </div>

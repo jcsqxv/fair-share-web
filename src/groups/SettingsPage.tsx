@@ -33,7 +33,7 @@ export function SettingsPage() {
   return (
     <div
       key={id}
-      className="grid items-start gap-x-14 gap-y-10 px-5 pt-7.5 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+      className="grid items-start grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 px-5 pt-7.5 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
     >
       <h2 className="sr-only">Settings</h2>
       <Section title="Details">
@@ -59,7 +59,7 @@ export function SettingsPage() {
           </p>
         </div>
       </Section>
-      <div className="grid gap-8.5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8.5">
         {isAdmin && (
           <Section title="History">
             <Link
