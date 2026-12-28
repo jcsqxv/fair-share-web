@@ -1,9 +1,16 @@
-import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+  type SubmitEvent,
+} from 'react'
 import { Link } from 'react-router'
 
 import type { Shape } from '@/account/shapes'
 import type { components } from '@/api/schema'
 import { nameDate, today } from '@/app/dates'
+import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { FormRow } from '@/components/FormRow'
 import { ShapeArt } from '@/components/ShapeArt'
 import { Button } from '@/components/ui/button'
@@ -31,6 +38,8 @@ type PayFormProps = {
   error: Error | null
   /** Where to look at what was recorded before, when `error` is about that. */
   recorded: string
+  /** Set once it's saved, so that leaving then isn't asked about. */
+  saved: RefObject<boolean>
   onSave: (body: Schemas['SettlementRequest'], photo: File | undefined) => void
 }
 
@@ -42,9 +51,10 @@ export function PayForm({
   isSaving,
   error,
   recorded,
+  saved,
   onSave,
 }: PayFormProps) {
-  const [draft, setDraft] = useState(() => ({
+  const [start] = useState(() => ({
     amount: toAmountText(
       Math.min(again?.amount ?? (planned || most), most),
       currency,
@@ -54,6 +64,13 @@ export function PayForm({
     date: again?.settledAt ?? today(),
     note: again?.note ?? '',
   }))
+  const [draft, setDraft] = useState(start)
+  const isChanged =
+    draft.amount.trim() !== start.amount ||
+    draft.reference.trim() !== '' ||
+    draft.photo !== undefined ||
+    draft.date !== start.date ||
+    draft.note.trim() !== start.note.trim()
   /** Which try the problems belong to. Before the first there are none. */
   const [tries, setTries] = useState(0)
   /** Changing a field takes away what the API said about it. */
@@ -148,6 +165,7 @@ export function PayForm({
       noValidate
       onSubmit={submit}
     >
+      <AskBeforeLeaving isChanged={isChanged} saved={saved} />
       <PayAmount
         label={`You paid ${name}`}
         value={draft.amount}

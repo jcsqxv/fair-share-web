@@ -4,6 +4,7 @@ import { ApiError } from '@/api/errors'
 import { formErrors } from '@/api/formErrors'
 import type { components } from '@/api/schema'
 import { useTell } from '@/app/messages'
+import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { describeAdminError } from './describeAdminError'
@@ -23,7 +24,18 @@ export function EditDetails({ group }: EditDetailsProps) {
   const [tries, setTries] = useState(0)
   const problems = tries > 0 ? checkDetails(details) : {}
   const tell = useTell()
-  const update = useUpdateGroup(group.id, () => tell('Changes saved'))
+  // What the form started with, and then what it last saved. The group itself
+  // takes a moment to show a save, and others can change it meanwhile.
+  const [kept, setKept] = useState(saved)
+  const sent = useRef(saved)
+  const update = useUpdateGroup(group.id, () => {
+    setKept(sent.current)
+    tell('Changes saved')
+  })
+  const isChanged = (['name', 'description'] as const).some((field) => {
+    const typed = details[field].trim()
+    return typed !== kept[field].trim() && typed !== saved[field].trim()
+  })
 
   const isInvalid =
     update.error instanceof ApiError && update.error.code === 'VALIDATION_ERROR'
@@ -56,7 +68,10 @@ export function EditDetails({ group }: EditDetailsProps) {
       ...(description !== saved.description && { description }),
     }
     if (Object.keys(changes).length === 0) tell('Nothing to save')
-    else update.mutate(changes)
+    else {
+      sent.current = { name, description }
+      update.mutate(changes)
+    }
   }
 
   return (
@@ -66,6 +81,7 @@ export function EditDetails({ group }: EditDetailsProps) {
       onSubmit={submit}
       className="flex flex-col gap-5.5"
     >
+      <AskBeforeLeaving isChanged={isChanged} />
       {general && (
         <Notice role="alert" tone="problem" className="md:px-5">
           {general}

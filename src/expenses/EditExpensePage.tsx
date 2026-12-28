@@ -39,15 +39,17 @@ export function EditExpensePage() {
   const tell = useTell()
   const undo = useUndoExpense(id)
   /** What it was, to go back to. */
-  const saved = useRef<ReturnType<typeof toRequest>>(undefined)
+  const previous = useRef<ReturnType<typeof toRequest>>(undefined)
+  const saved = useRef(false)
   const edit = useEditExpense(id, expenseId, () => {
+    saved.current = true
     sendPhotos({
       groupId: id,
       expenseId,
       photos: photos.current,
       withExpense: true,
     })
-    const old = saved.current
+    const old = previous.current
     tell('Changes saved', old && { undo: () => undo.edited(expenseId, old) })
     if (before?.path === page) goBack()
     else void navigate(page, { replace: true })
@@ -108,12 +110,13 @@ export function EditExpensePage() {
         people={people}
         shapes={shapes}
         isNew={false}
+        saved={saved}
         savedPhotos={expense.data.photos.length}
         isSaving={edit.isPending || edit.isSuccess}
         error={edit.error}
         onSave={(body, chosen) => {
           photos.current = chosen
-          saved.current = toRequest(start, people, workOut(start, people))
+          previous.current = toRequest(start, people, workOut(start, people))
           edit.mutate(body)
         }}
       />

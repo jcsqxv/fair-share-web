@@ -3,12 +3,14 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
   type SubmitEvent,
 } from 'react'
 
 import type { Shape } from '@/account/shapes'
 import type { components } from '@/api/schema'
 import { formatDate, nameDate, onDate, today } from '@/app/dates'
+import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { FormRow } from '@/components/FormRow'
 import { PhotosField } from '@/components/PhotosField'
 import { Avatar } from '@/components/ui/avatar'
@@ -29,7 +31,7 @@ import {
   scheduleFrom,
   todayInUtc,
 } from '@/recurring/schedule'
-import { toRequest, workOut, type Draft, type Person } from './draft'
+import { isChanged, toRequest, workOut, type Draft, type Person } from './draft'
 import { EqualRows, ExactRows, PayerRows } from './PeopleRows'
 import { describeSaveError, type FieldErrors } from './saveError'
 import { SavePanel } from './SavePanel'
@@ -51,6 +53,8 @@ type ExpenseFormProps = {
   error: Error | null
   /** Takes the place of the message for `error`. */
   notice?: ReactNode
+  /** Set once it's saved, so that leaving then isn't asked about. */
+  saved: RefObject<boolean>
   onSave: (
     body: components['schemas']['ExpenseRequest'],
     photos: readonly File[],
@@ -84,9 +88,11 @@ export function ExpenseForm({
   isSaving,
   error,
   notice,
+  saved,
   onSave,
 }: ExpenseFormProps) {
-  const [draft, setDraft] = useState(start)
+  const [initial] = useState(start)
+  const [draft, setDraft] = useState(initial)
   const [photos, setPhotos] = useState<readonly File[]>([])
   /** Which try the mistakes belong to. Before the first most aren't shown. */
   const [tries, setTries] = useState(0)
@@ -181,6 +187,10 @@ export function ExpenseForm({
       noValidate
       onSubmit={submit}
     >
+      <AskBeforeLeaving
+        isChanged={photos.length > 0 || isChanged(draft, initial)}
+        saved={saved}
+      />
       <AmountBlock
         label="How much?"
         tone="you"

@@ -37,8 +37,10 @@ export function AddExpensePage() {
   const sendPhotos = useSendPhotos()
   const dropPhotos = useDropPhotos()
   const tell = useTell()
+  const saved = useRef(false)
   const undo = useUndoExpense(id)
   const add = useAddExpense(id, (expense) => {
+    saved.current = true
     sendPhotos({
       groupId: id,
       expenseId: expense.id,
@@ -55,6 +57,7 @@ export function AddExpensePage() {
     void navigate(`/groups/${id}`, { replace: true })
   })
   const addRecurring = useAddRecurring(id, (recurring) => {
+    saved.current = true
     const { title, nextDueDate } = recurring
     // The API can't take this one back.
     tell(
@@ -99,6 +102,7 @@ export function AddExpensePage() {
         people={people}
         shapes={shapes}
         isNew
+        saved={saved}
         isSaving={saving.isPending || saving.isSuccess}
         error={saving.error}
         notice={
