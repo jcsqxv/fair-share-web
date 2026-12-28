@@ -14,6 +14,8 @@ export type Place = {
   task?: boolean
   /** What that bar says, when it's more than the title. */
   barTitle?: (group: string, expense: string) => ReactNode
+  /** Its bar names who is paid, which only the data says. */
+  isPayment?: boolean
   /**
    * The page above, when they share it. Only a phone gives this one a page of
    * its own.

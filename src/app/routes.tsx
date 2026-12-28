@@ -1,71 +1,63 @@
-import type { ReactNode } from 'react'
 import type { RouteObject } from 'react-router'
 
-import { AccountPage } from '@/account/AccountPage'
-import { ActivityPage } from '@/activity/ActivityPage'
 import { sections } from '@/account/sections'
 import { Callback } from '@/auth/Callback'
 import { RequireAuth } from '@/auth/RequireAuth'
-import { BalancesPage } from '@/balances/BalancesPage'
-import { WorkedOutPage } from '@/balances/WorkedOutPage'
-import { AddExpensePage } from '@/expenses/AddExpensePage'
-import { EditExpensePage } from '@/expenses/EditExpensePage'
-import { ExpensePage } from '@/expenses/ExpensePage'
-import { GroupHomePage } from '@/groups/GroupHomePage'
-import { GroupLayout } from '@/groups/GroupLayout'
-import { GroupsPage } from '@/groups/GroupsPage'
-import { NewGroupPage } from '@/groups/NewGroupPage'
-import { PeoplePage } from '@/groups/PeoplePage'
-import { SettingsPage } from '@/groups/SettingsPage'
-import { InvitePage } from '@/invites/InvitePage'
-import { JoinPage } from '@/invites/JoinPage'
-import { RequireCurrencies } from '@/money/RequireCurrencies'
-import { NotificationsPage } from '@/notifications/NotificationsPage'
 import { CrashPage, CrashScreen } from '@/pages/Crash'
 import { NotFound } from '@/pages/NotFound'
-import { UnsubscribePage } from '@/pages/UnsubscribePage'
-import { EditRecurringPage } from '@/recurring/EditRecurringPage'
-import { RecurringPage } from '@/recurring/RecurringPage'
-import { PaymentPage } from '@/settlements/PaymentPage'
-import { PayPage } from '@/settlements/PayPage'
-import { PayTitle } from '@/settlements/PayTitle'
-import { Layout } from './Layout'
+import { lazyOpenPage, lazyPage } from './lazyPages'
 import { Moved } from './Moved'
 import { accountPlace, notificationsPlace, type Place } from './place'
 
 const group = '/groups/:id'
 
-const tab = (path: string, title: string, element: ReactNode): RouteObject => ({
+const tab = (
+  path: string,
+  title: string,
+  page: Pick<RouteObject, 'element' | 'lazy'>,
+): RouteObject => ({
   path,
-  element,
+  ...page,
   handle: { title, up: '/', isTab: true } satisfies Place,
 })
 
 /** An address that messages or bookmarks may still have. */
 const moved = (from: string, title: string, to: string): RouteObject =>
-  tab(from, title, <Moved to={to} />)
+  tab(from, title, { element: <Moved to={to} /> })
 
 // Invite links and emails from the API point at the paths marked "linked", so
 // renaming one breaks messages people already have.
 const inLayout: RouteObject[] = [
   {
-    element: <RequireCurrencies />,
+    lazy: lazyPage(
+      () => import('@/money/RequireCurrencies'),
+      ({ RequireCurrencies }) => <RequireCurrencies />,
+    ),
     children: [
       {
         path: '/',
-        element: <GroupsPage />,
+        lazy: lazyPage(
+          () => import('@/groups/GroupsPage'),
+          ({ GroupsPage }) => <GroupsPage />,
+        ),
         handle: { title: 'Home' } satisfies Place,
       },
     ],
   },
   {
     path: '/notifications',
-    element: <NotificationsPage />,
+    lazy: lazyPage(
+      () => import('@/notifications/NotificationsPage'),
+      ({ NotificationsPage }) => <NotificationsPage />,
+    ),
     handle: notificationsPlace,
   },
   {
     path: '/notifications/:notificationId',
-    element: <NotificationsPage />,
+    lazy: lazyPage(
+      () => import('@/notifications/NotificationsPage'),
+      ({ NotificationsPage }) => <NotificationsPage />,
+    ),
     handle: {
       title: 'Notification',
       up: '/notifications',
@@ -74,12 +66,18 @@ const inLayout: RouteObject[] = [
   },
   {
     path: '/account',
-    element: <AccountPage />,
+    lazy: lazyPage(
+      () => import('@/account/AccountPage'),
+      ({ AccountPage }) => <AccountPage />,
+    ),
     handle: accountPlace,
   },
   ...sections.map(({ id, title }) => ({
     path: `/account/${id}`,
-    element: <AccountPage section={id} />,
+    lazy: lazyPage(
+      () => import('@/account/AccountPage'),
+      ({ AccountPage }) => <AccountPage section={id} />,
+    ),
     handle: {
       title,
       up: '/account',
@@ -88,58 +86,105 @@ const inLayout: RouteObject[] = [
   })),
   {
     path: '/groups/new',
-    element: <NewGroupPage />,
+    lazy: lazyPage(
+      () => import('@/groups/NewGroupPage'),
+      ({ NewGroupPage }) => <NewGroupPage />,
+    ),
     handle: { title: 'New group', up: '/', task: true } satisfies Place,
   },
   {
     path: '/join',
-    element: <JoinPage />,
+    lazy: lazyPage(
+      () => import('@/invites/JoinPage'),
+      ({ JoinPage }) => <JoinPage />,
+    ),
     handle: { title: 'Join a group', up: '/', task: true },
   },
   // Linked.
   {
     path: '/join/:code',
-    element: <InvitePage />,
+    lazy: lazyPage(
+      () => import('@/invites/InvitePage'),
+      ({ InvitePage }) => <InvitePage />,
+    ),
     handle: { title: 'Join a group', up: '/', task: true },
   },
   {
     path: group,
-    element: <GroupLayout />,
+    lazy: lazyPage(
+      () => import('@/groups/GroupLayout'),
+      ({ GroupLayout }) => <GroupLayout />,
+    ),
     children: [
       // Linked.
-      tab(group, 'Expenses', <GroupHomePage />),
-      tab(`${group}/balances`, 'Balances', <BalancesPage />),
+      tab(group, 'Expenses', {
+        lazy: lazyPage(
+          () => import('@/groups/GroupHomePage'),
+          ({ GroupHomePage }) => <GroupHomePage />,
+        ),
+      }),
+      tab(`${group}/balances`, 'Balances', {
+        lazy: lazyPage(
+          () => import('@/balances/BalancesPage'),
+          ({ BalancesPage }) => <BalancesPage />,
+        ),
+      }),
       {
         path: `${group}/expenses/:expenseId`,
-        element: <ExpensePage />,
+        lazy: lazyPage(
+          () => import('@/expenses/ExpensePage'),
+          ({ ExpensePage }) => <ExpensePage />,
+        ),
         handle: { title: 'Expense', up: group },
       },
       {
         path: `${group}/settlements/:settlementId`,
-        element: <PaymentPage />,
+        lazy: lazyPage(
+          () => import('@/settlements/PaymentPage'),
+          ({ PaymentPage }) => <PaymentPage />,
+        ),
         handle: { title: 'Payment', up: `${group}/balances` },
       },
       {
         path: `${group}/recurring-expenses/:recurringId`,
-        element: <RecurringPage />,
+        lazy: lazyPage(
+          () => import('@/recurring/RecurringPage'),
+          ({ RecurringPage }) => <RecurringPage />,
+        ),
         handle: { title: 'Recurring expense', up: group },
       },
       moved(`${group}/join-requests`, 'People', '/people'),
       // Not linked.
       {
         path: `${group}/balances/worked-out`,
-        element: <WorkedOutPage />,
+        lazy: lazyPage(
+          () => import('@/balances/WorkedOutPage'),
+          ({ WorkedOutPage }) => <WorkedOutPage />,
+        ),
         handle: {
           title: 'How it was worked out',
           up: `${group}/balances`,
           isInTab: true,
         } satisfies Place,
       },
-      tab(`${group}/people`, 'People', <PeoplePage />),
-      tab(`${group}/settings`, 'Settings', <SettingsPage />),
+      tab(`${group}/people`, 'People', {
+        lazy: lazyPage(
+          () => import('@/groups/PeoplePage'),
+          ({ PeoplePage }) => <PeoplePage />,
+        ),
+      }),
+      tab(`${group}/settings`, 'Settings', {
+        lazy: lazyPage(
+          () => import('@/groups/SettingsPage'),
+          ({ SettingsPage }) => <SettingsPage />,
+        ),
+      }),
       {
         path: `${group}/activity`,
-        element: <ActivityPage />,
+        lazy: lazyPage(
+          () => import('@/activity/ActivityPage'),
+          ({ ActivityPage }) => <ActivityPage />,
+        ),
         handle: { title: 'Activity', up: `${group}/settings` },
       },
       moved(`${group}/settlements`, 'Balances', '/balances'),
@@ -147,7 +192,10 @@ const inLayout: RouteObject[] = [
       moved(`${group}/members`, 'People', '/people'),
       {
         path: `${group}/expenses/new`,
-        element: <AddExpensePage />,
+        lazy: lazyPage(
+          () => import('@/expenses/AddExpensePage'),
+          ({ AddExpensePage }) => <AddExpensePage />,
+        ),
         handle: {
           title: 'Add an expense',
           up: group,
@@ -157,7 +205,10 @@ const inLayout: RouteObject[] = [
       },
       {
         path: `${group}/expenses/:expenseId/edit`,
-        element: <EditExpensePage />,
+        lazy: lazyPage(
+          () => import('@/expenses/EditExpensePage'),
+          ({ EditExpensePage }) => <EditExpensePage />,
+        ),
         handle: {
           title: 'Edit expense',
           up: `${group}/expenses/:expenseId`,
@@ -167,12 +218,19 @@ const inLayout: RouteObject[] = [
       },
       {
         path: `${group}/settle`,
-        element: <PayPage />,
+        lazy: lazyPage(
+          () => {
+            // Where paying leads, so that it's there once the payment is made.
+            void import('@/settlements/PaymentPage').catch(() => undefined)
+            return import('@/settlements/PayPage')
+          },
+          ({ PayPage }) => <PayPage />,
+        ),
         handle: {
           title: 'Settle up',
           up: `${group}/balances`,
           task: true,
-          barTitle: () => <PayTitle />,
+          isPayment: true,
         } satisfies Place,
       },
       moved(
@@ -182,7 +240,10 @@ const inLayout: RouteObject[] = [
       ),
       {
         path: `${group}/recurring-expenses/:recurringId/edit`,
-        element: <EditRecurringPage />,
+        lazy: lazyPage(
+          () => import('@/recurring/EditRecurringPage'),
+          ({ EditRecurringPage }) => <EditRecurringPage />,
+        ),
         handle: {
           title: 'Edit recurring expense',
           up: `${group}/recurring-expenses/:recurringId`,
@@ -196,13 +257,22 @@ const inLayout: RouteObject[] = [
 
 const pages: RouteObject[] = [
   // Linked, and works without signing in.
-  { path: '/unsubscribe', element: <UnsubscribePage /> },
+  {
+    path: '/unsubscribe',
+    lazy: lazyOpenPage(
+      () => import('@/pages/UnsubscribePage'),
+      ({ UnsubscribePage }) => <UnsubscribePage />,
+    ),
+  },
   {
     element: <RequireAuth />,
     children: [
       { path: '/auth/callback', element: <Callback /> },
       {
-        element: <Layout />,
+        lazy: lazyPage(
+          () => import('./SignedIn'),
+          ({ SignedIn }) => <SignedIn />,
+        ),
         // Inside the layout, so that the top bar stays.
         children: [{ errorElement: <CrashPage />, children: inLayout }],
       },

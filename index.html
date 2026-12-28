@@ -24,38 +24,46 @@
         const RELOADED = 'reloaded'
         let hasFailed = false
         let isReloading = false
-        addEventListener(
-          'error',
-          ({ target }) => {
-            const address =
-              target.tagName === 'SCRIPT'
-                ? target.src
-                : /^(stylesheet|modulepreload)$/.test(target.rel)
-                  ? target.href
-                  : ''
-            // Only the app's own files, not one an extension adds.
-            if (!address?.startsWith(location.origin + '/')) return
-            hasFailed = true
-            try {
-              // Remembered first, or it could go round in circles.
-              if (sessionStorage.getItem(RELOADED)) return
-              sessionStorage.setItem(RELOADED, 'yes')
-            } catch {
-              return
-            }
-            isReloading = true
-            location.reload()
-          },
-          true,
-        )
+        const onError = ({ target }) => {
+          const address =
+            target.tagName === 'SCRIPT'
+              ? target.src
+              : /^(stylesheet|modulepreload)$/.test(target.rel)
+                ? target.href
+                : ''
+          // Only the app's own files, not one an extension adds.
+          if (!address?.startsWith(location.origin + '/')) return
+          hasFailed = true
+          try {
+            // Remembered first, or it could go round in circles.
+            if (sessionStorage.getItem(RELOADED)) return
+            sessionStorage.setItem(RELOADED, 'yes')
+          } catch {
+            return
+          }
+          isReloading = true
+          location.reload()
+        }
+        addEventListener('error', onError, true)
+        // Forgotten once everything came, and the first page's code with it
+        // (src/app/lazyPages.tsx). Then loading once more may be tried again.
+        let awaited = 2
+        const arrived = () => {
+          if (--awaited || hasFailed) return
+          try {
+            sessionStorage.removeItem(RELOADED)
+          } catch {
+            // Then nothing was remembered either.
+          }
+        }
+        addEventListener('pageready', arrived, { once: true })
         addEventListener('load', () => {
+          // Later files are a page's, which src/app/lazyPages.tsx looks after,
+          // and may only be fetched ahead of anyone asking.
+          removeEventListener('error', onError, true)
           if (isReloading) return
           if (!hasFailed) {
-            try {
-              sessionStorage.removeItem(RELOADED)
-            } catch {
-              // Then nothing was remembered either.
-            }
+            arrived()
             return
           }
           // Gone once the app has drawn a page.

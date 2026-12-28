@@ -1,5 +1,6 @@
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate, useRouteError } from 'react-router'
 
+import { MissingPage } from '@/app/lazyPages'
 import { usePageTitle } from '@/app/usePageTitle'
 import { LogoBar } from '@/components/Logo'
 import { PlainPage } from '@/components/PlainPage'
@@ -12,6 +13,7 @@ import { Button } from '@/components/ui/button'
 export function CrashPage() {
   const location = useLocation()
   const navigate = useNavigate()
+  const error = useRouteError()
   usePageTitle('Something went wrong')
 
   return (
@@ -25,8 +27,14 @@ export function CrashPage() {
           size="lg"
           className="max-md:w-full"
           // Opening the same address again draws the page from the start.
+          // Code that didn't arrive needs the app loaded again.
           onClick={() =>
-            void navigate(location, { replace: true, state: location.state })
+            error instanceof MissingPage
+              ? window.location.reload()
+              : void navigate(location, {
+                  replace: true,
+                  state: location.state,
+                })
           }
         >
           Try again
