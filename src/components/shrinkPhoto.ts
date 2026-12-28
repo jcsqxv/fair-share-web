@@ -4,6 +4,10 @@ import { MOST_BYTES, sayTooBig } from './photos'
 const SMALL_BYTES = 1024 * 1024
 /** Enough to read the small print on a receipt. */
 const LONGEST_SIDE = 2000
+/** A very tall or wide one keeps this much across, or its text is lost. */
+const SHORTEST_SIDE = 1000
+/** About what a phone browser can draw. */
+const MOST_PIXELS = 16_000_000
 const QUALITY = 0.85
 
 /** A photo that was never sent. The message says which one and why. */
@@ -47,6 +51,15 @@ async function shrink(photo: File): Promise<File> {
   return new File([smaller], name, { type: smaller.type })
 }
 
+/** How much smaller to draw a photo, 1 being as it is. */
+function scaleFor(width: number, height: number): number {
+  const fitted = Math.max(
+    LONGEST_SIDE / Math.max(width, height),
+    SHORTEST_SIDE / Math.min(width, height),
+  )
+  return Math.min(1, fitted, Math.sqrt(MOST_PIXELS / (width * height)))
+}
+
 /** The photo as a JPEG, or nothing when it `fits` and isn't large either. */
 async function redraw(photo: File, fits: boolean): Promise<Blob | undefined> {
   const url = URL.createObjectURL(photo)
@@ -57,7 +70,7 @@ async function redraw(photo: File, fits: boolean): Promise<Blob | undefined> {
     await image.decode()
     // An image, unlike its file, is already turned the way the camera was held.
     const { naturalWidth: width, naturalHeight: height } = image
-    const scale = Math.min(1, LONGEST_SIDE / Math.max(width, height))
+    const scale = scaleFor(width, height)
     if (scale === 1 && fits) return undefined
     canvas.width = Math.max(1, Math.round(width * scale))
     canvas.height = Math.max(1, Math.round(height * scale))
