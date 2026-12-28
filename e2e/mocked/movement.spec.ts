@@ -22,7 +22,9 @@ const tab = (page: Page, name: string) =>
 const inkIn = (page: Page, picture: Buffer) =>
   page.evaluate(async (data) => {
     const image = new Image()
-    image.src = `data:image/png;base64,${data}`
+    // As the app's own pictures come, which its content policy allows.
+    const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0))
+    image.src = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }))
     await image.decode()
     const { width, height } = image
     const canvas = Object.assign(document.createElement('canvas'), {

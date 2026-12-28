@@ -29,6 +29,8 @@ import { mockEnv } from '../addresses'
 /** What the browser's clock says, a day after the newest of the shared data. */
 export const today = new Date('2026-12-27T12:00:00Z')
 
+const BLOCKED = 'Blocked by the content policy:'
+
 type Request = { url: URL; body: string | null }
 /** A body, or a function that makes one. `undefined` is an answer without one. */
 type Answer = object | undefined | ((request: Request) => object | undefined)
@@ -41,6 +43,8 @@ export class FakeApi {
   readonly sent: string[] = []
   /** Requests nothing was prepared for. A test fails if there are any. */
   readonly unknown: string[] = []
+  /** What the content policy stopped. A test fails if there is anything. */
+  readonly blocked: string[] = []
   private readonly answers = new Map<string, Answer>()
 
   constructor() {
@@ -161,10 +165,25 @@ export const test = base.extend<{ api: FakeApi }>({
       const api = new FakeApi()
       await page.clock.setFixedTime(today)
       await api.listen(page)
+      // The photo storage. No test gets as far as the real one.
+      await page.route('https://*.r2.cloudflarestorage.com/**', (route) =>
+        route.abort(),
+      )
+      await page.addInitScript((blocked) => {
+        document.addEventListener('securitypolicyviolation', (event) => {
+          const { effectiveDirective, blockedURI, sourceFile } = event
+          console.error(blocked, effectiveDirective, blockedURI, sourceFile)
+        })
+      }, BLOCKED)
+      page.on('console', (message) => {
+        if (message.text().startsWith(BLOCKED))
+          api.blocked.push(message.text().slice(BLOCKED.length + 1))
+      })
       const problems: string[] = []
       page.on('pageerror', (error) => problems.push(error.message))
       await use(api)
       expect(api.unknown, 'requests without an answer').toEqual([])
+      expect(api.blocked, 'blocked by the content policy').toEqual([])
       expect(problems, 'errors on the page').toEqual([])
     },
     { auto: true },

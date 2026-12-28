@@ -291,7 +291,7 @@ export function photoBy(
 ): Schemas['ExpensePhotoDTO'] {
   return {
     id,
-    url: `http://files.test/expense-photos/${id}.jpg?signature=${signature}`,
+    url: `https://photos.r2.cloudflarestorage.com/expense-photos/${id}.jpg?signature=${signature}`,
     addedBy: { id: userId, displayName },
     addedAt: '2026-12-26T09:20:00Z',
   }

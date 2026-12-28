@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-import { appUrl, mockEnv } from './e2e/addresses.ts'
+import { appUrl, commit, mockEnv } from './e2e/addresses.ts'
 
 const desktop = { viewport: { width: 1280, height: 800 } }
 
@@ -26,9 +26,13 @@ export default defineConfig({
   webServer: {
     command:
       'npx vite build --outDir node_modules/.e2e/app --logLevel warn && ' +
-      `npx vite preview --outDir node_modules/.e2e/app --port ${new URL(appUrl).port}`,
+      // What Cloudflare runs, on this machine: with the same headers, and the
+      // same answer to a file that is missing. It needs no account.
+      'npx wrangler dev --config hosting/wrangler.jsonc ' +
+      `--assets node_modules/.e2e/app --port ${new URL(appUrl).port} ` +
+      '--show-interactive-dev-session=false',
     url: appUrl,
-    env: mockEnv,
+    env: { ...mockEnv, COMMIT: commit, WRANGLER_HIDE_BANNER: 'true' },
     timeout: 120_000,
   },
 })
