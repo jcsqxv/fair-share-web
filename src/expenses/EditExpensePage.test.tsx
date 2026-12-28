@@ -117,7 +117,8 @@ it('shows what changed on the page it goes back to', async () => {
 it('starts from the latest version, not one seen earlier', async () => {
   await openApp(page)
   await screen.findByRole('heading', { name: 'Groceries' })
-  vi.setSystemTime(new Date('2026-12-26T12:05:00Z'))
+  // Long enough to ask again, and short of when the test's token runs out.
+  vi.setSystemTime(new Date('2026-12-26T12:04:00Z'))
   mockGet(url, { ...groceries, title: 'Changed by Kofi' })
   await userEvent.click(screen.getByRole('link', { name: 'Edit' }))
   expect(await title()).toHaveValue('Changed by Kofi')

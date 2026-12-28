@@ -21,6 +21,7 @@ import { InvitePage } from '@/invites/InvitePage'
 import { JoinPage } from '@/invites/JoinPage'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
 import { NotificationsPage } from '@/notifications/NotificationsPage'
+import { CrashPage, CrashScreen } from '@/pages/Crash'
 import { NotFound } from '@/pages/NotFound'
 import { UnsubscribePage } from '@/pages/UnsubscribePage'
 import { EditRecurringPage } from '@/recurring/EditRecurringPage'
@@ -46,7 +47,154 @@ const moved = (from: string, title: string, to: string): RouteObject =>
 
 // Invite links and emails from the API point at the paths marked "linked", so
 // renaming one breaks messages people already have.
-export const routes: RouteObject[] = [
+const inLayout: RouteObject[] = [
+  {
+    element: <RequireCurrencies />,
+    children: [
+      {
+        path: '/',
+        element: <GroupsPage />,
+        handle: { title: 'Home' } satisfies Place,
+      },
+    ],
+  },
+  {
+    path: '/notifications',
+    element: <NotificationsPage />,
+    handle: notificationsPlace,
+  },
+  {
+    path: '/notifications/:notificationId',
+    element: <NotificationsPage />,
+    handle: {
+      title: 'Notification',
+      up: '/notifications',
+      partOf: notificationsPlace,
+    } satisfies Place,
+  },
+  {
+    path: '/account',
+    element: <AccountPage />,
+    handle: accountPlace,
+  },
+  ...sections.map(({ id, title }) => ({
+    path: `/account/${id}`,
+    element: <AccountPage section={id} />,
+    handle: {
+      title,
+      up: '/account',
+      partOf: accountPlace,
+    } satisfies Place,
+  })),
+  {
+    path: '/groups/new',
+    element: <NewGroupPage />,
+    handle: { title: 'New group', up: '/', task: true } satisfies Place,
+  },
+  {
+    path: '/join',
+    element: <JoinPage />,
+    handle: { title: 'Join a group', up: '/', task: true },
+  },
+  // Linked.
+  {
+    path: '/join/:code',
+    element: <InvitePage />,
+    handle: { title: 'Join a group', up: '/', task: true },
+  },
+  {
+    path: group,
+    element: <GroupLayout />,
+    children: [
+      // Linked.
+      tab(group, 'Expenses', <GroupHomePage />),
+      tab(`${group}/balances`, 'Balances', <BalancesPage />),
+      {
+        path: `${group}/expenses/:expenseId`,
+        element: <ExpensePage />,
+        handle: { title: 'Expense', up: group },
+      },
+      {
+        path: `${group}/settlements/:settlementId`,
+        element: <PaymentPage />,
+        handle: { title: 'Payment', up: `${group}/balances` },
+      },
+      {
+        path: `${group}/recurring-expenses/:recurringId`,
+        element: <RecurringPage />,
+        handle: { title: 'Recurring expense', up: group },
+      },
+      moved(`${group}/join-requests`, 'People', '/people'),
+      // Not linked.
+      {
+        path: `${group}/balances/worked-out`,
+        element: <WorkedOutPage />,
+        handle: {
+          title: 'How it was worked out',
+          up: `${group}/balances`,
+          isInTab: true,
+        } satisfies Place,
+      },
+      tab(`${group}/people`, 'People', <PeoplePage />),
+      tab(`${group}/settings`, 'Settings', <SettingsPage />),
+      {
+        path: `${group}/activity`,
+        element: <ActivityPage />,
+        handle: { title: 'Activity', up: `${group}/settings` },
+      },
+      moved(`${group}/settlements`, 'Balances', '/balances'),
+      moved(`${group}/recurring-expenses`, 'Expenses', ''),
+      moved(`${group}/members`, 'People', '/people'),
+      {
+        path: `${group}/expenses/new`,
+        element: <AddExpensePage />,
+        handle: {
+          title: 'Add an expense',
+          up: group,
+          task: true,
+          barTitle: (name) => `Add to ${name}`,
+        } satisfies Place,
+      },
+      {
+        path: `${group}/expenses/:expenseId/edit`,
+        element: <EditExpensePage />,
+        handle: {
+          title: 'Edit expense',
+          up: `${group}/expenses/:expenseId`,
+          task: true,
+          barTitle: (_, name) => `Edit ${name}`,
+        } satisfies Place,
+      },
+      {
+        path: `${group}/settle`,
+        element: <PayPage />,
+        handle: {
+          title: 'Settle up',
+          up: `${group}/balances`,
+          task: true,
+          barTitle: () => <PayTitle />,
+        } satisfies Place,
+      },
+      moved(
+        `${group}/recurring-expenses/new`,
+        'Add an expense',
+        '/expenses/new',
+      ),
+      {
+        path: `${group}/recurring-expenses/:recurringId/edit`,
+        element: <EditRecurringPage />,
+        handle: {
+          title: 'Edit recurring expense',
+          up: `${group}/recurring-expenses/:recurringId`,
+          task: true,
+          barTitle: (_, name) => `Edit ${name}`,
+        } satisfies Place,
+      },
+    ],
+  },
+]
+
+const pages: RouteObject[] = [
   // Linked, and works without signing in.
   { path: '/unsubscribe', element: <UnsubscribePage /> },
   {
@@ -55,154 +203,14 @@ export const routes: RouteObject[] = [
       { path: '/auth/callback', element: <Callback /> },
       {
         element: <Layout />,
-        children: [
-          {
-            element: <RequireCurrencies />,
-            children: [
-              {
-                path: '/',
-                element: <GroupsPage />,
-                handle: { title: 'Home' } satisfies Place,
-              },
-            ],
-          },
-          {
-            path: '/notifications',
-            element: <NotificationsPage />,
-            handle: notificationsPlace,
-          },
-          {
-            path: '/notifications/:notificationId',
-            element: <NotificationsPage />,
-            handle: {
-              title: 'Notification',
-              up: '/notifications',
-              partOf: notificationsPlace,
-            } satisfies Place,
-          },
-          {
-            path: '/account',
-            element: <AccountPage />,
-            handle: accountPlace,
-          },
-          ...sections.map(({ id, title }) => ({
-            path: `/account/${id}`,
-            element: <AccountPage section={id} />,
-            handle: {
-              title,
-              up: '/account',
-              partOf: accountPlace,
-            } satisfies Place,
-          })),
-          {
-            path: '/groups/new',
-            element: <NewGroupPage />,
-            handle: { title: 'New group', up: '/', task: true } satisfies Place,
-          },
-          {
-            path: '/join',
-            element: <JoinPage />,
-            handle: { title: 'Join a group', up: '/', task: true },
-          },
-          // Linked.
-          {
-            path: '/join/:code',
-            element: <InvitePage />,
-            handle: { title: 'Join a group', up: '/', task: true },
-          },
-          {
-            path: group,
-            element: <GroupLayout />,
-            children: [
-              // Linked.
-              tab(group, 'Expenses', <GroupHomePage />),
-              tab(`${group}/balances`, 'Balances', <BalancesPage />),
-              {
-                path: `${group}/expenses/:expenseId`,
-                element: <ExpensePage />,
-                handle: { title: 'Expense', up: group },
-              },
-              {
-                path: `${group}/settlements/:settlementId`,
-                element: <PaymentPage />,
-                handle: { title: 'Payment', up: `${group}/balances` },
-              },
-              {
-                path: `${group}/recurring-expenses/:recurringId`,
-                element: <RecurringPage />,
-                handle: { title: 'Recurring expense', up: group },
-              },
-              moved(`${group}/join-requests`, 'People', '/people'),
-              // Not linked.
-              {
-                path: `${group}/balances/worked-out`,
-                element: <WorkedOutPage />,
-                handle: {
-                  title: 'How it was worked out',
-                  up: `${group}/balances`,
-                  isInTab: true,
-                } satisfies Place,
-              },
-              tab(`${group}/people`, 'People', <PeoplePage />),
-              tab(`${group}/settings`, 'Settings', <SettingsPage />),
-              {
-                path: `${group}/activity`,
-                element: <ActivityPage />,
-                handle: { title: 'Activity', up: `${group}/settings` },
-              },
-              moved(`${group}/settlements`, 'Balances', '/balances'),
-              moved(`${group}/recurring-expenses`, 'Expenses', ''),
-              moved(`${group}/members`, 'People', '/people'),
-              {
-                path: `${group}/expenses/new`,
-                element: <AddExpensePage />,
-                handle: {
-                  title: 'Add an expense',
-                  up: group,
-                  task: true,
-                  barTitle: (name) => `Add to ${name}`,
-                } satisfies Place,
-              },
-              {
-                path: `${group}/expenses/:expenseId/edit`,
-                element: <EditExpensePage />,
-                handle: {
-                  title: 'Edit expense',
-                  up: `${group}/expenses/:expenseId`,
-                  task: true,
-                  barTitle: (_, name) => `Edit ${name}`,
-                } satisfies Place,
-              },
-              {
-                path: `${group}/settle`,
-                element: <PayPage />,
-                handle: {
-                  title: 'Settle up',
-                  up: `${group}/balances`,
-                  task: true,
-                  barTitle: () => <PayTitle />,
-                } satisfies Place,
-              },
-              moved(
-                `${group}/recurring-expenses/new`,
-                'Add an expense',
-                '/expenses/new',
-              ),
-              {
-                path: `${group}/recurring-expenses/:recurringId/edit`,
-                element: <EditRecurringPage />,
-                handle: {
-                  title: 'Edit recurring expense',
-                  up: `${group}/recurring-expenses/:recurringId`,
-                  task: true,
-                  barTitle: (_, name) => `Edit ${name}`,
-                } satisfies Place,
-              },
-            ],
-          },
-        ],
+        // Inside the layout, so that the top bar stays.
+        children: [{ errorElement: <CrashPage />, children: inLayout }],
       },
     ],
   },
   { path: '*', element: <NotFound /> },
+]
+
+export const routes: RouteObject[] = [
+  { errorElement: <CrashScreen />, children: pages },
 ]

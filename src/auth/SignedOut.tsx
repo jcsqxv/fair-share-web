@@ -10,6 +10,10 @@ const words = {
     message:
       'We couldn’t reach the sign-in page, so this browser may still let you back in without a password. If others use it, sign in and out again.',
   },
+  expired: {
+    title: 'You were signed out',
+    message: 'Sign in again to carry on.',
+  },
   deleted: {
     title: 'Your account is deleted',
     message:
