@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import { queryClient } from '@/app/queryClient'
 import { ama, esi, group, kofi, recurring, yaw } from '@/test/data'
 import { errors } from '@/test/errors'
 import { mockGet, mockGetError, mockPost, mockPut } from '@/test/mockApi'
@@ -199,6 +200,18 @@ it('doesn’t say anyone was taken off when that fails', async () => {
   expect(alert).not.toHaveTextContent('taken off')
 })
 
+it('doesn’t take anyone off one that someone changed meanwhile', async () => {
+  const puts = mockPut(url, errors.editConflict)
+  const resumes = mockPost(`${url}/resume`, recurring)
+  await open({ ...withoutYaw, version: 4 })
+  await userEvent.click(button('Take Yaw Darko off and start again'))
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Someone changed this meanwhile. Check it, then try again.',
+  )
+  expect(puts[0]?.body).toMatchObject({ version: 4 })
+  expect(resumes).toHaveLength(0)
+})
+
 it.each([
   [
     'had an exact share',
@@ -233,7 +246,7 @@ const row = (label: string) =>
 const save = () => userEvent.click(button('Save changes'))
 
 it('edits it for the future, and keeps its schedule', async () => {
-  const sent = mockPut(url, recurring)
+  const sent = mockPut(url, { ...recurring, version: 2 })
   await edit()
   expect(
     screen.getByText(/only apply to the expenses it adds from now on/),
@@ -265,6 +278,7 @@ it('edits it for the future, and keeps its schedule', async () => {
     dayOfMonth: 1,
     startDate: '2026-02-01',
     endDate: null,
+    version: 1,
   })
 
   await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
@@ -272,6 +286,7 @@ it('edits it for the future, and keeps its schedule', async () => {
   expect(sent[1]?.body).toEqual({
     ...(sent[0]?.body as object),
     amount: recurring.amount,
+    version: 2,
   })
 })
 
@@ -306,3 +321,81 @@ it('leaves the money of someone who left to be assigned', async () => {
   await save()
   expect(sent).toHaveLength(0)
 })
+
+const theirs = {
+  ...recurring,
+  title: 'Rent and water',
+  startDate: '2026-03-15',
+  dayOfMonth: 15,
+  nextDueDate: '2027-01-15',
+  version: 2,
+}
+const title = () => screen.getByLabelText('What for?')
+/** Types a title, and has it refused as Kofi saved first. */
+const collide = async () => {
+  const sent = mockPut(url, errors.editConflict)
+  await edit()
+  await userEvent.type(title(), '!')
+  mockGet(url, theirs)
+  await act(() => queryClient.invalidateQueries())
+  await save()
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent(
+    'Someone changed this while you were editing.',
+  )
+  expect(alert).toHaveFocus()
+  expect(title()).toHaveValue('Rent!')
+  expect(sent.map(({ body }) => body)).toEqual([
+    expect.objectContaining({ title: 'Rent!', version: 1 }),
+  ])
+}
+
+it('starts again from what someone else saved first', async () => {
+  await collide()
+  await userEvent.click(button('See their version'))
+  await waitFor(() => expect(title()).toHaveValue('Rent and water'))
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(row('Next one')).toHaveAccessibleName('Next one 15 January 2027')
+  const sent = mockPut(url, { ...theirs, version: 3 })
+  await save()
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]?.body).toMatchObject({
+    title: 'Rent and water',
+    startDate: '2026-03-15',
+    version: 2,
+  })
+})
+
+it('saves over it with a start date the API takes', async () => {
+  await collide()
+  const sent = mockPut(url, { ...recurring, version: 3 })
+  await userEvent.click(button('Save mine anyway'))
+  await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(sent).toHaveLength(2))
+  // Not the past one it had, as that is no longer the one stored.
+  expect(sent[0]?.body).toMatchObject({
+    title: 'Rent!',
+    dayOfMonth: 1,
+    startDate: '2027-01-01',
+    version: 2,
+  })
+  expect(sent[1]?.body).toMatchObject({ title: 'Rent and water', version: 3 })
+})
+
+it.each(['Save mine anyway', 'See their version'])(
+  'offers only the way back when it has stopped, after %s',
+  async (choice) => {
+    await collide()
+    mockGet(url, { ...theirs, status: 'ENDED', nextDueDate: null, version: 3 })
+    mockPut(url, errors.recurringEnded)
+    await userEvent.click(button(choice))
+    expect(
+      await screen.findByText(/^This has been stopped for good/),
+    ).toBeVisible()
+    expect(title()).toHaveValue('Rent!')
+    expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull()
+    await userEvent.click(button('Back to the recurring expense'))
+    expect(await screen.findByText(/^Recurring, stopped/)).toBeVisible()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  },
+)

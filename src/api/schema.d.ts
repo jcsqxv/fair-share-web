@@ -288,6 +288,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getExpense"];
+        /** @description Replaces the whole expense. With the `version` the edit was made on, `409 EDIT_CONFLICT` when it has changed since, unless what is stored is already the same as the request, as after a retry. */
         put: operations["updateExpense"];
         post?: never;
         delete: operations["deleteExpense"];
@@ -305,6 +306,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description Adds one photo: a JPEG, PNG or WebP of up to 5 MB. Only whoever added the expense, anyone who paid it or an admin. `400 PHOTO_LIMIT_REACHED` when the expense has 5 already. `409 PHOTO_ALREADY_ADDED` when the same file is on it already, unless this is a retry with the same `Idempotency-Key`. */
         post: operations["addPhoto"];
         delete?: never;
         options?: never;
@@ -546,6 +548,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get"];
+        /** @description Replaces the whole template. With the `version` the edit was made on, `409 EDIT_CONFLICT` when it has changed since, unless what is stored is already the same as the request, as after a retry. */
         put: operations["update"];
         post?: never;
         delete?: never;
@@ -896,6 +899,11 @@ export interface components {
             title: string;
             /** Format: date-time */
             updatedAt: string;
+            /**
+             * Format: int64
+             * @description Goes up each time the content changes. Send it back when editing.
+             */
+            version: number;
         };
         ExpensePayerDTO: {
             displayName: string;
@@ -946,6 +954,11 @@ export interface components {
             splitType: "EQUAL" | "EXACT";
             splits: components["schemas"]["ExpenseSplitRequestDTO"][];
             title: string;
+            /**
+             * Format: int64
+             * @description Only for editing: the version the edit was made on. When it isn't the current one, the edit is refused with `409 EDIT_CONFLICT`. Without it, the edit is saved whatever the current version is.
+             */
+            version?: number | null;
         };
         ExpenseSplitDTO: {
             displayName: string;
@@ -1269,6 +1282,11 @@ export interface components {
             title: string;
             /** Format: date-time */
             updatedAt: string;
+            /**
+             * Format: int64
+             * @description Goes up each time it is edited, paused, resumed or ended, not when it adds an expense. Send it back when editing.
+             */
+            version: number;
         };
         RecurringExpensePartDTO: {
             /**
@@ -1301,6 +1319,11 @@ export interface components {
             /** Format: date */
             startDate: string;
             title: string;
+            /**
+             * Format: int64
+             * @description Only for editing: the version the edit was made on. When it isn't the current one, the edit is refused with `409 EDIT_CONFLICT`. Without it, the edit is saved whatever the current version is.
+             */
+            version?: number | null;
         };
         SettlementDTO: {
             /**

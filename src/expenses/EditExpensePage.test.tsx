@@ -65,7 +65,7 @@ it('starts from the saved expense, and sends all of it', async () => {
     ],
   })
   mockGet(url, uneven)
-  const sent = mockPut(url, uneven)
+  const sent = mockPut(url, { ...uneven, version: 2 })
   const router = await openApp(page)
   await userEvent.click(await screen.findByRole('link', { name: 'Edit' }))
   expect(await title()).toHaveValue('Groceries')
@@ -89,6 +89,7 @@ it('starts from the saved expense, and sends all of it', async () => {
       splitType: 'EQUAL',
       // Esi first, so that the extra pesewa stays with Esi.
       splits: [esi, ama, kofi].map(({ userId }) => ({ userId })),
+      version: 1,
     },
   ])
 
@@ -98,6 +99,7 @@ it('starts from the saved expense, and sends all of it', async () => {
   expect(sent[1]?.body).toEqual({
     ...(sent[0]?.body as object),
     title: 'Groceries',
+    version: 2,
   })
 })
 

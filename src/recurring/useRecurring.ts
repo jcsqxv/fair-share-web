@@ -52,17 +52,19 @@ export function useRecurringList(groupId: string) {
   })
 }
 
+const load = (groupId: string, id: string) =>
+  unwrap(
+    api.GET('/api/v1/groups/{groupId}/recurring-expenses/{id}', {
+      params: { path: { groupId, id } },
+    }),
+  )
+
 /** Asks for nothing while there is no `id`. */
 export function useRecurring(groupId: string, id = '') {
   return useQuery({
     enabled: Boolean(id),
     queryKey: detailKey(groupId, id),
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/groups/{groupId}/recurring-expenses/{id}', {
-          params: { path: { groupId, id } },
-        }),
-      ),
+    queryFn: () => load(groupId, id),
   })
 }
 
@@ -86,6 +88,23 @@ const keep = (
   groupId: string,
   recurring: Recurring,
 ) => queryClient.setQueryData(detailKey(groupId, recurring.id), recurring)
+
+/** Loads it as it is now, for someone who asked to see that. */
+export function useLoadRecurring(
+  groupId: string,
+  id: string,
+  onLoaded: (recurring: Recurring) => void,
+) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: () => load(groupId, id),
+    onSuccess: (recurring) => {
+      keep(queryClient, groupId, recurring)
+      onLoaded(recurring)
+    },
+  })
+}
 
 type NewRecurring = { body: Request; idempotencyKey: string }
 
@@ -125,20 +144,36 @@ const put = (groupId: string, id: string, body: Request) =>
     }),
   )
 
+type Edit = {
+  /** What to send, given the one it replaces. */
+  toBody: (before: Recurring) => Request
+  /**
+   * What the edit was made on. The API refuses it when that has changed since,
+   * unless it's to replace the newest one, whatever that is.
+   */
+  before: Recurring | 'newest'
+}
+
 export function useEditRecurring(
   groupId: string,
   id: string,
-  onSaved: () => void,
+  /** Also given the one that was replaced. */
+  onSaved: (recurring: Recurring, before: Recurring) => void,
 ) {
   const queryClient = useQueryClient()
   return useMutation({
     networkMode: 'always',
-    mutationFn: (body: Request) => put(groupId, id, body),
+    mutationFn: async ({ toBody, before: on }: Edit) => {
+      const before = on === 'newest' ? await load(groupId, id) : on
+      const { version } = before
+      const body = { ...toBody(before), version }
+      return { recurring: await put(groupId, id, body), before }
+    },
     onSettled: () =>
       void queryClient.invalidateQueries({ queryKey: allKey(groupId) }),
-    onSuccess: (recurring) => {
+    onSuccess: ({ recurring, before }) => {
       keep(queryClient, groupId, recurring)
-      onSaved()
+      onSaved(recurring, before)
     },
   })
 }

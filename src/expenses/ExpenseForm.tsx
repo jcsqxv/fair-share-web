@@ -8,12 +8,15 @@ import {
 } from 'react'
 
 import type { Shape } from '@/account/shapes'
+import { describeFailure } from '@/api/describeFailure'
+import { ApiError } from '@/api/errors'
 import type { components } from '@/api/schema'
 import { formatDate, nameDate, onDate, today } from '@/app/dates'
 import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { FormRow } from '@/components/FormRow'
 import { PhotosField } from '@/components/PhotosField'
 import { Avatar } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
@@ -42,6 +45,8 @@ type ExpenseFormProps = {
   groupCurrency: string
   /** What the form starts with. Later changes to it are ignored. */
   start: Draft
+  /** The photos it starts with, chosen before the form started again. */
+  startPhotos?: readonly File[]
   people: readonly Person[]
   shapes: ReadonlyMap<string, Shape>
   isNew: boolean
@@ -53,15 +58,29 @@ type ExpenseFormProps = {
   error: Error | null
   /** Takes the place of the message for `error`. */
   notice?: ReactNode
+  /** For when someone else changed it first. */
+  theirs?: {
+    isLoading: boolean
+    error: Error | null
+    /** Starts the form again from their version, with the photos chosen here. */
+    onSee: (photos: readonly File[]) => void
+  }
+  /** Given when it can't be saved any more: why, and the way back. */
+  gone?: { reason: string; action: ReactNode }
   /** Set once it's saved, so that leaving then isn't asked about. */
   saved: RefObject<boolean>
   onSave: (
     body: components['schemas']['ExpenseRequest'],
     photos: readonly File[],
     /** Missing for an expense that is added once. */
-    repeat?: Repeat,
+    repeat: Repeat | undefined,
+    /** Whether to replace what someone else saved meanwhile. */
+    anyway: boolean,
   ) => void
 }
+
+/** The value of the button that saves over someone else's change. */
+const ANYWAY = 'anyway'
 
 /** The ones always offered, besides what the group has used. */
 const CATEGORIES = ['Food', 'Home', 'Transport', 'Fun', 'Other']
@@ -80,6 +99,7 @@ export function ExpenseForm({
   groupId,
   groupCurrency,
   start,
+  startPhotos = [],
   people,
   shapes,
   isNew,
@@ -88,12 +108,14 @@ export function ExpenseForm({
   isSaving,
   error,
   notice,
+  theirs,
+  gone,
   saved,
   onSave,
 }: ExpenseFormProps) {
   const [initial] = useState(start)
   const [draft, setDraft] = useState(initial)
-  const [photos, setPhotos] = useState<readonly File[]>([])
+  const [photos, setPhotos] = useState(startPhotos)
   /** Which try the mistakes belong to. Before the first most aren't shown. */
   const [tries, setTries] = useState(0)
   /** Changing a field takes away what the API said about it. */
@@ -139,6 +161,8 @@ export function ExpenseForm({
     ]),
   ]
 
+  const isGone = Boolean(error && gone)
+  const isConflict = error instanceof ApiError && error.code === 'EDIT_CONFLICT'
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => {
     // The message, when no field is to blame.
@@ -147,18 +171,21 @@ export function ExpenseForm({
         '[aria-invalid], [data-problem] input, [role=alert][tabindex]',
       )
       ?.focus()
-  }, [tries, error])
+  }, [tries, error, isGone])
 
   function submit(event: SubmitEvent) {
     event.preventDefault()
-    if (isSaving) return
+    if (isSaving || isGone) return
+    const { submitter } = event.nativeEvent
+    const anyway =
+      submitter instanceof HTMLButtonElement && submitter.value === ANYWAY
     setTries(tries + 1)
     if (Object.keys({ ...problems, ...missing }).length > 0) return
     setChanged(new Set())
     const body = toRequest(draft, people, sums)
     if (repeats)
-      onSave(body, [], { frequency: repeats, endDate: draft.endDate })
-    else onSave(body, photos)
+      onSave(body, [], { frequency: repeats, endDate: draft.endDate }, anyway)
+    else onSave(body, photos, undefined, anyway)
   }
 
   const on = (ids: { has: (userId: string) => boolean }) =>
@@ -237,8 +264,30 @@ export function ExpenseForm({
               tabIndex={-1}
               tone="problem"
               className="outline-none md:px-5"
+              action={
+                gone
+                  ? gone.action
+                  : isConflict &&
+                    theirs && (
+                      <span className="flex flex-wrap gap-2.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => theirs.onSee(photos)}
+                        >
+                          {theirs.isLoading ? 'Loading…' : 'See their version'}
+                        </Button>
+                        <Button type="submit" value={ANYWAY} variant="outline">
+                          Save mine anyway
+                        </Button>
+                      </span>
+                    )
+              }
             >
-              {notice || failure.general}
+              {gone?.reason || notice || failure.general}
+              {!gone && isConflict && theirs?.error && (
+                <span className="block">{describeFailure(theirs.error)}</span>
+              )}
             </Notice>
           )}
           {isRecurring && (
@@ -519,13 +568,15 @@ export function ExpenseForm({
             </FormRow>
           </div>
         </div>
-        <SavePanel
-          draft={draft}
-          people={people}
-          sums={sums}
-          saveLabel={isNew ? 'Save expense' : 'Save changes'}
-          isSaving={isSaving}
-        />
+        {!isGone && (
+          <SavePanel
+            draft={draft}
+            people={people}
+            sums={sums}
+            saveLabel={isNew ? 'Save expense' : 'Save changes'}
+            isSaving={isSaving}
+          />
+        )}
       </div>
     </form>
   )

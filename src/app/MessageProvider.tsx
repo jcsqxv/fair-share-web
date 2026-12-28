@@ -170,6 +170,9 @@ function MessageButton({
 }
 
 function describeUndoError(error: unknown): string {
+  if (error instanceof ApiError && error.code === 'EDIT_CONFLICT') {
+    return 'Someone changed it since, so that can’t be undone.'
+  }
   return error instanceof ApiError && error.status < 500
     ? 'That couldn’t be undone, so it stays as it is.'
     : 'We can’t tell whether that was undone. Check it when you’re back online.'
