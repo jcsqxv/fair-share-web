@@ -46,7 +46,8 @@ function openNewTab(path: string) {
 }
 
 const click = async (name: string) =>
-  userEvent.click(await screen.findByRole('button', { name }))
+  // The landing page has a second one at its end.
+  userEvent.click((await screen.findAllByRole('button', { name }))[0]!)
 
 it('still goes to the invite when the second try follows a failed one', async () => {
   const signIn = vi.spyOn(userManager, 'signinRedirect').mockResolvedValue()
@@ -125,6 +126,30 @@ it('mentions the invite only to someone who opened one', async () => {
       name: 'Share costs. End up square.',
     }),
   ).toBeInTheDocument()
+})
+
+it('shows the landing page to nobody who opened an invite', async () => {
+  open('/join/abc')
+  await screen.findByRole('heading', { name: 'You’ve been invited to a group' })
+  expect(screen.queryByText('How it works')).not.toBeInTheDocument()
+  expect(screen.getAllByRole('button')).toHaveLength(2)
+})
+
+it('goes back up to a problem from the last button', async () => {
+  vi.spyOn(userManager, 'signinRedirect').mockRejectedValue(
+    new TypeError('Failed to fetch'),
+  )
+  const scroll = vi.spyOn(window, 'scrollTo')
+  open('/')
+  const buttons = await screen.findAllByRole('button', {
+    name: 'Create account',
+  })
+  await userEvent.click(buttons.at(-1)!)
+  const alert = await screen.findByRole('alert')
+  expect(scroll).toHaveBeenCalledWith({ top: 0 })
+  expect(
+    alert.compareDocumentPosition(screen.getByRole('heading', { level: 1 })),
+  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 })
 
 it('opens the registration form, and comes back to the invite', async () => {
@@ -215,6 +240,7 @@ it('stays on the screen, busy, until Keycloak’s form opens', async () => {
   await click('Create account')
   expect(screen.getByRole('heading', heading)).toBeInTheDocument()
   const button = screen.getByRole('button', { name: 'Opening…' })
+  for (const one of screen.getAllByRole('button')) expect(one).toBeDisabled()
   await userEvent.click(button)
   await click('Sign in')
   expect(signIn).toHaveBeenCalledTimes(1)

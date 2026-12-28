@@ -9,7 +9,6 @@ import {
 import { usePageTitle } from '@/app/usePageTitle'
 import { useLeave } from '@/app/useLeave'
 import { Button } from '@/components/ui/button'
-import { useGroups } from '@/groups/useGroups'
 import { Picture } from './Picture'
 import { useSeeing } from './useSeen'
 
@@ -111,19 +110,12 @@ function BackButton({ to }: { to: string }) {
 }
 
 function LastButton() {
-  const groups = useGroups()
   const leave = useLeave()
-  // Its place stays empty until it's known which one it is.
-  if (groups.isPending) return null
   return (
     <Button asChild size="lg" className={main}>
-      {groups.data?.length === 0 ? (
-        <Link to="/groups/new">Make your first group</Link>
-      ) : (
-        <Link to="/" replace onClick={leave}>
-          Done
-        </Link>
-      )}
+      <Link to="/" replace onClick={leave}>
+        Done
+      </Link>
     </Button>
   )
 }

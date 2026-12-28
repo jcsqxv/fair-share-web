@@ -129,12 +129,25 @@ for (const [name, path] of [
     expect(over).toBeLessThanOrEqual(0)
   })
 
-test('the sign-in page is accessible', async ({ page }) => {
-  // It asks Keycloak once whether the person is signed in there.
-  await page.addInitScript(() =>
-    sessionStorage.setItem('sessionChecked', 'yes'),
-  )
-  await open(page, '/')
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
-  await expectAccessible(page)
-})
+for (const [name, path] of [
+  ['the landing page', '/'],
+  ['the sign-in page of an invite', '/join/aB3_x-9'],
+] as const)
+  for (const colorScheme of ['light', 'dark'] as const)
+    test(`${name} is accessible and fits, ${colorScheme}`, async ({ page }) => {
+      // It asks Keycloak once whether the person is signed in there.
+      await page.addInitScript(() =>
+        sessionStorage.setItem('sessionChecked', 'yes'),
+      )
+      await page.emulateMedia({ colorScheme })
+      await open(page, path)
+      await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+      for (const width of [1280, 640, 390, 320]) {
+        await page.setViewportSize({ width, height: 800 })
+        await expectAccessible(page)
+        const over = await page.evaluate(
+          () => document.documentElement.scrollWidth - innerWidth,
+        )
+        expect(over, `wider than ${width}`).toBeLessThanOrEqual(0)
+      }
+    })

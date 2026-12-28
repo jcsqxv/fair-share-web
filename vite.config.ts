@@ -28,11 +28,17 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         // Left alone, what pages share comes in dozens of tiny files, which
-        // compress badly and each have to be asked for. This makes it two:
-        // what the first screen needs, and what pages behind sign-in share.
+        // compress badly and each have to be asked for. This makes it three:
+        // what the first screen needs, what pages behind sign-in share, and
+        // the little of that which the landing page draws with.
         codeSplitting: {
           groups: [
             { name: 'first', tags: ['$initial'], priority: 1 },
+            {
+              name: 'blocks',
+              test: /src\/components\/(Block|ui\/avatar)\.tsx$/,
+              priority: 1,
+            },
             { name: 'shared', minShareCount: 2 },
           ],
         },
