@@ -49,7 +49,7 @@ export function ExpensePhotos({
     setRemoved((ids) => ids.filter((one) => one !== id))
   const remove = useRemovePhoto(groupId, expenseId, (id, error) => {
     putBack(id)
-    tell(describeRemoveError(error), { isProblem: true })
+    tell(describeRemoveError(error), { isProblem: true, error })
   })
   const photos = saved.filter(({ id }) => !removed.includes(id))
   if (saved.length === 0 && !canAdd) return null

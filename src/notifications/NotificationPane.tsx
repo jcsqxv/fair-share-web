@@ -6,6 +6,7 @@ import { describeFailure } from '@/api/describeFailure'
 import { ApiError } from '@/api/errors'
 import { momentInText } from '@/app/dates'
 import { usePeople } from '@/balances/usePeople'
+import { ErrorReference } from '@/components/ErrorReference'
 import { Loading } from '@/components/Loading'
 import { Section } from '@/components/Section'
 import { Button } from '@/components/ui/button'
@@ -219,6 +220,7 @@ function Failure({ error, gone, onRetry }: FailureProps) {
       }
     >
       {describeFailure(error)}
+      <ErrorReference error={error} />
     </Notice>
   )
 }

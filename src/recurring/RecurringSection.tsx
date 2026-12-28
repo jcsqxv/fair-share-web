@@ -5,6 +5,7 @@ import { useAccount } from '@/account/useAccount'
 import type { components } from '@/api/schema'
 import { onDate } from '@/app/dates'
 import { useIsNew } from '@/app/messages'
+import { ErrorReference } from '@/components/ErrorReference'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { EntryRow } from '@/components/EntryRow'
@@ -48,6 +49,7 @@ export function RecurringSection({
         }
       >
         Couldn’t load the recurring expenses.
+        <ErrorReference error={list.error} />
       </Notice>
     )
   }

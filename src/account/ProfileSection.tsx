@@ -5,6 +5,7 @@ import { ApiError } from '@/api/errors'
 import { formErrors } from '@/api/formErrors'
 import type { components } from '@/api/schema'
 import { useTell } from '@/app/messages'
+import { ErrorReference } from '@/components/ErrorReference'
 import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
@@ -73,6 +74,7 @@ export function ProfileSection({ account }: ProfileSectionProps) {
       {general && (
         <Notice role="alert" tone="problem" className="md:px-5">
           {general}
+          <ErrorReference error={update.error} />
         </Notice>
       )}
       <Field

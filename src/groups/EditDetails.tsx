@@ -4,6 +4,7 @@ import { ApiError } from '@/api/errors'
 import { formErrors } from '@/api/formErrors'
 import type { components } from '@/api/schema'
 import { useTell } from '@/app/messages'
+import { ErrorReference } from '@/components/ErrorReference'
 import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -85,6 +86,7 @@ export function EditDetails({ group }: EditDetailsProps) {
       {general && (
         <Notice role="alert" tone="problem" className="md:px-5">
           {general}
+          <ErrorReference error={update.error} />
         </Notice>
       )}
       <DetailsFields

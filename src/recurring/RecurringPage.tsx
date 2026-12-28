@@ -8,6 +8,7 @@ import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
 import { useVisited } from '@/app/visited'
 import { usePeople } from '@/balances/usePeople'
+import { ErrorReference } from '@/components/ErrorReference'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
@@ -93,6 +94,7 @@ export function RecurringPage() {
       {step.isError && (
         <Notice role="alert" tone="problem">
           {describeFailure(step.error, step.variables, left.length === 0)}
+          <ErrorReference error={step.error} />
         </Notice>
       )}
       <PageTitle

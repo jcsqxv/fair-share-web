@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useAccount } from '@/account/useAccount'
 import type { components } from '@/api/schema'
 import { nameDate } from '@/app/dates'
+import { ErrorReference } from '@/components/ErrorReference'
 import { ShowMore } from '@/components/ShowMore'
 import { Slides } from '@/components/Slides'
 import { Button } from '@/components/ui/button'
@@ -92,6 +93,7 @@ export function ExpenseList({ groupId }: { groupId: string }) {
           {data
             ? 'That didn’t work, so these are the expenses from before.'
             : 'Couldn’t load the expenses.'}
+          <ErrorReference error={list.error} />
         </Notice>
       )}
       {data && data.total > 0 && (
@@ -107,6 +109,7 @@ export function ExpenseList({ groupId }: { groupId: string }) {
           {list.isFetchNextPageError && (
             <Notice role="alert" tone="problem" className="mt-5">
               Couldn’t load more expenses. Try again.
+              <ErrorReference error={list.error} />
             </Notice>
           )}
           {list.data && !list.isPlaceholderData && (

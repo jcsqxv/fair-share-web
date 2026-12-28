@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useAccount } from '@/account/useAccount'
 import type { components } from '@/api/schema'
 import { nameDate } from '@/app/dates'
+import { ErrorReference } from '@/components/ErrorReference'
 import { Section } from '@/components/Section'
 import { ShowMore } from '@/components/ShowMore'
 import { Avatar } from '@/components/ui/avatar'
@@ -107,6 +108,7 @@ export function PaymentList({ groupId }: { groupId: string }) {
           {data
             ? 'That didn’t work, so these are the payments from before.'
             : 'Couldn’t load the payments.'}
+          <ErrorReference error={list.error} />
         </Notice>
       )}
       {isEmpty && !isOn && (
@@ -127,6 +129,7 @@ export function PaymentList({ groupId }: { groupId: string }) {
       {list.isFetchNextPageError && (
         <Notice role="alert" tone="problem" className="mt-4">
           Couldn’t load more payments. Try again.
+          <ErrorReference error={list.error} />
         </Notice>
       )}
       {list.data && !list.isPlaceholderData && (

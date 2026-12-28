@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import { apiError, errors } from '@/test/errors'
 import { MessageProvider } from './MessageProvider'
 import { useTell, type Telling } from './messages'
 
@@ -82,4 +83,15 @@ it('leaves the focus on the page when it goes', () => {
   expect(screen.getByRole('status')).toHaveFocus()
   pass(6000)
   expect(screen.getByRole('main')).toHaveFocus()
+})
+
+it('gives the reference of what failed, without closing to copy it', async () => {
+  const error = apiError(errors.serverError)
+  render(<App telling={{ isProblem: true, error }} />)
+  tell()
+  await act(async () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Copy the reference' })),
+  )
+  expect(screen.getByRole('alert')).toHaveTextContent('Kofi won’t join')
+  expect(screen.getByRole('alert')).toHaveTextContent('7KQ2-MX9D')
 })

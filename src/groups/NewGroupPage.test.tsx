@@ -268,3 +268,19 @@ describe('the first group of a new account', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
+
+it('shows the reference of the latest failure under the form', async () => {
+  mockPost(url, [
+    errors.serverError,
+    { ...errors.serverError, reference: 'B4TN-6WQE' },
+  ])
+  await openApp('/groups/new')
+  await userEvent.type(await nameField(), 'Flat 4B')
+  await waitFor(() => expect(currencyField()).toHaveValue('GHS'))
+  await create()
+  expect(await screen.findByText('7KQ2-MX9D')).toBeInTheDocument()
+
+  await create()
+  expect(await screen.findByText('B4TN-6WQE')).toBeInTheDocument()
+  expect(screen.queryByText('7KQ2-MX9D')).not.toBeInTheDocument()
+})

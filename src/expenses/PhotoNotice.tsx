@@ -1,3 +1,5 @@
+import { ApiError } from '@/api/errors'
+import { ErrorReference } from '@/components/ErrorReference'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { canRetry, describePhotoError } from './photoError'
@@ -39,6 +41,10 @@ export function PhotoNotice({
     failed.map(({ error, sent }) => describePhotoError(error, sent.photo.name)),
   )
   const isOne = failed.length === 1
+  // One reference is enough to find the others by.
+  const referenced = failed.find(
+    ({ error }) => error instanceof ApiError && error.reference,
+  )
   return (
     <Notice
       role="alert"
@@ -79,6 +85,7 @@ export function PhotoNotice({
         {[...reasons].join(' ')}
         {withExpense && ' The expense already counts.'}
       </span>
+      <ErrorReference error={referenced?.error} />
     </Notice>
   )
 }

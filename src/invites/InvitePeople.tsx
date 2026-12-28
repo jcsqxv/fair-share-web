@@ -3,6 +3,7 @@ import { ClockIcon } from 'lucide-react'
 
 import { momentInText } from '@/app/dates'
 import { useTell } from '@/app/messages'
+import { ErrorReference } from '@/components/ErrorReference'
 import { Section } from '@/components/Section'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -88,6 +89,7 @@ export function InvitePeople({ groupId }: { groupId: string }) {
       {error && (
         <Notice role="alert" tone="problem" className="mt-3.5 md:px-5">
           {describeAdminError(error)}
+          <ErrorReference error={error} />
         </Notice>
       )}
       {links.isLoadingError && (
@@ -102,6 +104,7 @@ export function InvitePeople({ groupId }: { groupId: string }) {
           }
         >
           Couldn’t load the invite links.
+          <ErrorReference error={links.error} />
         </Notice>
       )}
       {canChange && links.data && (
@@ -250,6 +253,7 @@ function ApproveFirst({ groupId }: { groupId: string }) {
       {change.error && (
         <Notice role="alert" tone="problem" className="mt-3 md:px-5">
           {describeAdminError(change.error)}
+          <ErrorReference error={change.error} />
         </Notice>
       )}
     </div>

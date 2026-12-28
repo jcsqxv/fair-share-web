@@ -6,6 +6,7 @@ import { describeFailure } from '@/api/describeFailure'
 import { ApiError } from '@/api/errors'
 import { Queries } from '@/app/Queries'
 import { usePageTitle } from '@/app/usePageTitle'
+import { ErrorReference } from '@/components/ErrorReference'
 import { Loading } from '@/components/Loading'
 import { LogoBar } from '@/components/Logo'
 import { PlainPage } from '@/components/PlainPage'
@@ -70,7 +71,12 @@ function Unsubscribe({ token }: { token: string }) {
       <PlainPage
         isAlert
         title="We couldn’t unsubscribe you"
-        message={describeFailure(error)}
+        message={
+          <>
+            {describeFailure(error)}
+            <ErrorReference error={error} />
+          </>
+        }
       >
         <Button
           size="lg"

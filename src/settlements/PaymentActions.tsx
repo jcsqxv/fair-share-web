@@ -5,6 +5,7 @@ import { ApiError } from '@/api/errors'
 import { formErrors } from '@/api/formErrors'
 import type { components } from '@/api/schema'
 import { useTell } from '@/app/messages'
+import { ErrorReference } from '@/components/ErrorReference'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Field } from '@/components/ui/field'
@@ -63,6 +64,7 @@ export function PaymentActions({
       {general && (
         <Notice role="alert" tone="problem" className="md:px-5">
           {general}
+          <ErrorReference error={answer.error} />
         </Notice>
       )}
       {isWaiting && !canChange && (youPaid || youReceive) && (

@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import type { Shape } from '@/account/shapes'
 import { useAccount } from '@/account/useAccount'
+import { ErrorReference } from '@/components/ErrorReference'
 import { ShapeArt } from '@/components/ShapeArt'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -44,6 +45,7 @@ export function GroupStanding({ groupId }: { groupId: string }) {
         }
       >
         Couldn’t load the balances.
+        <ErrorReference error={balances.error} />
       </Notice>
     )
   }
@@ -168,6 +170,7 @@ export function GroupStanding({ groupId }: { groupId: string }) {
           }
         >
           Couldn’t load the payments.
+          <ErrorReference error={payments.error} />
         </Notice>
       )}
     </section>

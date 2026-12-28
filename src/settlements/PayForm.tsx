@@ -10,6 +10,7 @@ import { Link } from 'react-router'
 import type { Shape } from '@/account/shapes'
 import type { components } from '@/api/schema'
 import { nameDate, today } from '@/app/dates'
+import { ErrorReference } from '@/components/ErrorReference'
 import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { FormRow } from '@/components/FormRow'
 import { ShapeArt } from '@/components/ShapeArt'
@@ -205,6 +206,7 @@ export function PayForm({
               }
             >
               {failure.general}
+              <ErrorReference error={error} />
             </Notice>
           )}
           {again && (

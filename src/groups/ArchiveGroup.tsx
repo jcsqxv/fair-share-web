@@ -2,6 +2,7 @@ import type { components } from '@/api/schema'
 import { netBalances } from '@/balances/standing'
 import { useBalances } from '@/balances/useBalances'
 import { useTell } from '@/app/messages'
+import { ErrorReference } from '@/components/ErrorReference'
 import { Section } from '@/components/Section'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -35,6 +36,7 @@ export function ArchiveGroup({ group }: ArchiveGroupProps) {
       {archive.error && (
         <Notice role="alert" tone="problem" className="mb-3 md:px-5">
           {describeAdminError(archive.error)}
+          <ErrorReference error={archive.error} />
         </Notice>
       )}
       <p className="mb-3">
@@ -62,6 +64,7 @@ export function ArchiveGroup({ group }: ArchiveGroupProps) {
           }
         >
           Couldn’t check whether everyone is square.
+          <ErrorReference error={balances.error} />
         </Notice>
       ) : (
         balances.data &&

@@ -17,6 +17,8 @@ export type Telling = {
   takesFocus?: boolean
   /** Something went wrong. It stays until it's closed. */
   isProblem?: boolean
+  /** What failed, for the reference to it. */
+  error?: unknown
 }
 
 export type Tell = (text: string, telling?: Telling) => void

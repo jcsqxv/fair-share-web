@@ -4,6 +4,7 @@ import { Link, Navigate, useParams } from 'react-router'
 import { describeError } from '@/api/describeError'
 import { ApiError } from '@/api/errors'
 import { usePageTitle } from '@/app/usePageTitle'
+import { ErrorReference } from '@/components/ErrorReference'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { PlainPage } from '@/components/PlainPage'
@@ -49,6 +50,7 @@ export function InvitePage() {
       {join.error && !isBusy && (
         <Notice role="alert" tone="problem" className="mb-6.5 md:px-5">
           {describeJoinError(join.error)}
+          <ErrorReference error={join.error} />
         </Notice>
       )}
       <Actions>

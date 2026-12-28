@@ -7,6 +7,7 @@ import { describeFailure } from '@/api/describeFailure'
 import { ApiError } from '@/api/errors'
 import type { components } from '@/api/schema'
 import { signOut } from '@/auth/signOut'
+import { ErrorReference } from '@/components/ErrorReference'
 import { EntryRow } from '@/components/EntryRow'
 import { Loading } from '@/components/Loading'
 import { Button } from '@/components/ui/button'
@@ -44,6 +45,7 @@ export function DeleteSection({ account }: DeleteSectionProps) {
         }
       >
         Couldn’t check whether you can delete your account.
+        <ErrorReference error={groups.error} />
       </Notice>
     )
   }
@@ -86,6 +88,7 @@ export function DeleteSection({ account }: DeleteSectionProps) {
           {blockers.length === 0 ? (
             <Notice tone="problem" className="md:px-5">
               {describeFailure(error)}
+              <ErrorReference error={error} />
             </Notice>
           ) : (
             <>
