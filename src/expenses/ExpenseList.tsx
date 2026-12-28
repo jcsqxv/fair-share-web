@@ -16,8 +16,14 @@ import { RecurringSection } from '@/recurring/RecurringSection'
 import { useRecurringList } from '@/recurring/useRecurring'
 import { ExpenseFilters } from './ExpenseFilters'
 import { ExpenseRow } from './ExpenseRow'
-import { countFilters, sorts, type Sort } from './filters'
-import { useExpenses } from './useExpenses'
+import {
+  countFilters,
+  sorts,
+  writeFilters,
+  type Filters,
+  type Sort,
+} from './filters'
+import { useExpenses, useHasDeleted } from './useExpenses'
 import { useFilters } from './useFilters'
 
 type Expense = components['schemas']['ExpenseSummaryDTO']
@@ -121,6 +127,8 @@ export function ExpenseList({ groupId }: { groupId: string }) {
 
 function NoExpenses({ groupId }: { groupId: string }) {
   const { canChange, isAdmin } = useGroup(groupId)
+  const hasDeleted = useHasDeleted(groupId).data
+  const deletedOnes: Filters = { deleted: true, sort: 'newest' }
   return (
     <section className="px-5 pt-7.5 pb-12 text-[1.0625rem] md:px-10">
       <h2 className="text-[1.625rem] leading-tight md:text-[1.75rem]">
@@ -128,7 +136,7 @@ function NoExpenses({ groupId }: { groupId: string }) {
       </h2>
       <p className="mt-2.5">
         {!canChange
-          ? 'Nobody added an expense to this group.'
+          ? 'There are no expenses in this group.'
           : isAdmin
             ? 'Add the first expense, or invite the people you share with. They can join at any time.'
             : 'Add the first expense.'}
@@ -144,6 +152,16 @@ function NoExpenses({ groupId }: { groupId: string }) {
             </Button>
           )}
         </div>
+      )}
+      {/* Last, so that nothing moves when the answer arrives. */}
+      {hasDeleted && (
+        <Link
+          to={{ search: `?${writeFilters(deletedOnes)}` }}
+          preventScrollReset
+          className="mt-2.5 inline-flex min-h-11 items-center underline underline-offset-4 hover:decoration-2"
+        >
+          Show deleted expenses
+        </Link>
       )}
     </section>
   )

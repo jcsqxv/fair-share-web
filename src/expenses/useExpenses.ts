@@ -39,6 +39,24 @@ export function useExpenses(groupId: string, filters: Filters) {
   })
 }
 
+/** For a group that lists none: whether there are deleted ones. */
+export function useHasDeleted(groupId: string) {
+  return useQuery({
+    // With the lists, so that deleting and putting back ask again.
+    queryKey: ['groups', groupId, 'expenses', 'any-deleted'],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/groups/{groupId}/expenses', {
+          params: {
+            path: { groupId },
+            query: { includeDeleted: true, size: 1 },
+          },
+        }),
+      ),
+    select: ({ page }) => page.totalElements > 0,
+  })
+}
+
 /** The categories a group's expenses use, each once whatever its case. */
 export function useCategories(groupId: string) {
   return useQuery({
