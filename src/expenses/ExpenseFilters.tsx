@@ -167,7 +167,7 @@ function DateInput({ date = '', onDate, ...props }: DateInputProps) {
       {...props}
       type="date"
       max="9999-12-31"
-      className="h-12 bg-background"
+      className="h-[max(--spacing(12),2.25em)] bg-background"
       value={text}
       onChange={({ target: { value } }) => {
         setText(value)

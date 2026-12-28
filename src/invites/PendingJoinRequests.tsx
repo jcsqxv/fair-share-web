@@ -97,12 +97,12 @@ function RequestRow({
         aria-expanded={isOpen}
         aria-controls={id}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex min-h-19 w-full cursor-pointer items-center gap-4 py-2.5 text-left hover:bg-muted"
+        className="flex min-h-19 w-full cursor-pointer items-center gap-x-4 gap-y-1.5 py-2.5 text-left hover:bg-muted flex-wrap"
       >
         <span className="flex size-11 shrink-0 items-center justify-center bg-settled-icon text-ink">
           <ClockIcon aria-hidden="true" className="size-7" />
         </span>
-        <span className="min-w-0 flex-1 wrap-anywhere">
+        <span className="min-w-0 flex-1 wrap-anywhere basis-[6rem]">
           <span className="block text-lg leading-[1.3] font-medium">
             {groupName}
           </span>{' '}
@@ -110,7 +110,7 @@ function RequestRow({
             Asked to join {dayInText(createdAt)}
           </span>
         </span>{' '}
-        <span className="shrink-0 text-xl font-medium">Waiting</span>
+        <span className="ml-auto shrink-0 text-xl font-medium">Waiting</span>
         <ChevronDownIcon
           aria-hidden="true"
           className={`size-5 shrink-0 ${isOpen ? 'rotate-180' : ''}`}

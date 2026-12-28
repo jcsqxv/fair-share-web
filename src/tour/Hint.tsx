@@ -24,7 +24,7 @@ export function Hint({ name, className }: HintProps) {
   const box = useRef<HTMLDivElement>(null)
   return (
     <div ref={box} className={cn(tip, className)}>
-      <span className="min-w-0 flex-1 text-pretty">{texts[name]}</span>
+      <span className="min-w-0 flex-[1_1_9rem] text-pretty">{texts[name]}</span>
       <TipButton
         onClick={() => {
           box.current?.parentElement
@@ -40,7 +40,7 @@ export function Hint({ name, className }: HintProps) {
 }
 
 export const tip =
-  'flex items-center gap-x-5 gap-y-2 bg-muted px-4.5 py-3.5 text-[1.0625rem] leading-snug text-ink'
+  'flex flex-wrap items-center gap-x-5 gap-y-2 bg-muted px-4.5 py-3.5 text-md leading-snug text-ink'
 
 type TipButtonProps = {
   asChild?: boolean
@@ -52,7 +52,7 @@ export const TipButton = (props: TipButtonProps) => (
   <Button
     type={props.asChild ? undefined : 'button'}
     variant="link"
-    className="min-h-11 px-0 text-[1.0625rem] text-ink"
+    className="min-h-11 px-0 text-md text-ink"
     {...props}
   />
 )

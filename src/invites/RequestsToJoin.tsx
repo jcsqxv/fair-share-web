@@ -163,7 +163,7 @@ function RequestBlock({
     <li className="flex block-waiting flex-wrap items-center gap-x-4 gap-y-3 px-4.5 py-3.5">
       <Avatar shape={shapeOf(user.id)} tone="waiting" className="size-11" />
       <div className="min-w-35 flex-1 wrap-anywhere">
-        <p className="text-[1.1875rem] leading-snug font-medium">
+        <p className="text-[min(1.1875rem,8.5vw)] leading-snug font-medium">
           {user.displayName} wants to join
         </p>
         <p>

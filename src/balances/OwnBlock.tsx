@@ -44,7 +44,7 @@ export function OwnBlock({
           className={`${art} ${total > 0 ? 'fill-you-shape' : total < 0 ? 'fill-other-shape' : 'fill-settled-shape'}`}
         />
       )}
-      <span className="relative text-[1.1875rem] font-medium">
+      <span className="relative text-[min(1.1875rem,8.5vw)] font-medium">
         {total > 0 ? 'You are owed' : total < 0 ? 'You owe' : 'You’re square'}
       </span>{' '}
       <span className="relative">

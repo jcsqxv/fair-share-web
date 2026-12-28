@@ -81,17 +81,19 @@ function ToDoBlock({ item, name }: { item: ToDo; name: string }) {
   return (
     <Link
       to={`/groups/${groupId}/${type === 'JOIN_REQUEST' ? 'people' : `settlements/${resourceId}`}`}
-      className={`relative flex min-h-18 pressable items-center gap-4 px-5 py-3 -outline-offset-6 md:px-10 ${block}`}
+      className={`relative flex min-h-18 pressable items-center gap-x-4 gap-y-1.5 px-5 py-3 -outline-offset-6 flex-wrap md:px-10 ${block}`}
     >
       <Avatar shape={shapeOf(person.id)} tone={tone} className="size-11" />
-      <span className="min-w-0 flex-1 wrap-anywhere">
-        <span className="block text-[1.0625rem] leading-tight font-medium md:text-lg md:leading-tight">
+      <span className="min-w-0 flex-1 wrap-anywhere basis-[5rem]">
+        <span className="block text-md leading-tight font-medium md:text-lg md:leading-tight">
           {name} {says}
         </span>{' '}
         {amount != null && currency && `${formatMoney(amount, currency)}, `}
         {groupName}
       </span>{' '}
-      <ActionWord>{action}</ActionWord>
+      <span className="ml-auto flex shrink-0">
+        <ActionWord>{action}</ActionWord>
+      </span>
     </Link>
   )
 }

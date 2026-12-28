@@ -134,13 +134,13 @@ export function NotificationsPage() {
         <Loading label="Loading your notifications…" />
       ) : all.length === 0 && !isOn && !list.isPlaceholderData ? (
         <Section title="Nothing yet" className="px-5 pb-12 md:px-10 md:pt-3">
-          <p className="text-[1.0625rem]">
+          <p className="text-md">
             When someone adds an expense, pays you or asks to join, it shows up
             here.
           </p>
         </Section>
       ) : (
-        <div className="grid items-start gap-x-[clamp(1.75rem,5vw,4rem)] px-5 pb-12 md:grid-cols-[minmax(17.5rem,5fr)_minmax(0,7fr)] md:px-10 md:pt-3">
+        <div className="grid items-start gap-x-[clamp(1.75rem,5vw,4rem)] px-5 pb-12 md:grid-cols-[minmax(280px,5fr)_minmax(0,7fr)] md:px-10 md:pt-3">
           <nav
             aria-label="Notifications"
             className={`[scrollbar-width:thin] md:sticky md:top-34 md:max-h-[calc(100svh-9.25rem)] md:overflow-y-auto ${id ? 'max-md:hidden' : ''}`}
@@ -234,7 +234,7 @@ export function NotificationsPage() {
 
 function NotFound({ error, onRetry }: { error: Error; onRetry: () => void }) {
   return error instanceof ApiError && error.status === 404 ? (
-    <p className="text-[1.0625rem]">This notification is no longer there.</p>
+    <p className="text-md">This notification is no longer there.</p>
   ) : (
     <Notice
       role="alert"

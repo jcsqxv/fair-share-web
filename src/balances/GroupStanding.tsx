@@ -22,7 +22,7 @@ import { useBalances, useOwnPayments } from './useBalances'
 const MOST_BLOCKS = 3
 
 const personSize =
-  'min-h-32.5 min-w-0 grow basis-[calc(50%-0.25rem)] md:basis-0'
+  'min-h-32.5 min-w-0 grow basis-[max(50%-0.25rem,8.5rem)] md:basis-0'
 
 /** Where the person stands in a group, and with each of the others. */
 export function GroupStanding({ groupId }: { groupId: string }) {
@@ -212,7 +212,7 @@ function PersonBlock({
       )}
       <span className="relative wrap-anywhere">
         <span className="flex items-start justify-between gap-1 md:gap-2.5">
-          <span className="min-w-0 text-[1.1875rem] leading-snug font-medium">
+          <span className="min-w-0 text-[min(1.1875rem,8.5vw)] leading-snug font-medium">
             {name}
           </span>{' '}
           {action && <ActionWord>{action}</ActionWord>}

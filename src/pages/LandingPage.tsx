@@ -36,17 +36,20 @@ export function LandingPage({ opening, onOpen }: SignInProps) {
   return (
     <div className="flex min-h-svh flex-col">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-2.5 border-b bg-background px-5 md:gap-6 md:px-10">
-        <span className="mr-auto inline-flex items-center gap-2.5 text-[1.3125rem] font-black tracking-tight">
+        <span className="mr-auto inline-flex h-[max(--spacing(7),1.5em)] min-w-0 flex-wrap items-center gap-2.5 overflow-hidden text-[min(1.3125rem,6.6vw)] font-black tracking-tight">
           <LogoMark className="size-7" />
-          {/* Narrower than this, both buttons need its place. */}
+          {/* Gone where both buttons need its place. */}
           <span className="max-[24.375rem]:sr-only">FairShare</span>
         </span>
         <OpenButton
           {...button('sign-in')}
           variant="link"
-          className="min-h-11 px-0 no-underline hover:underline disabled:bg-transparent"
+          className="min-h-11 px-0 text-[min(1rem,5.5vw)] no-underline hover:underline disabled:bg-transparent"
         />
-        <OpenButton {...button('create')} className="min-h-11 px-3 md:px-5" />
+        <OpenButton
+          {...button('create')}
+          className="min-h-11 px-3 text-[min(1rem,5.5vw)] md:px-5"
+        />
       </header>
       <main className="flex-1">
         <div className="grid md:min-h-160 md:grid-cols-[minmax(0,6fr)_5fr]">
@@ -56,10 +59,10 @@ export function LandingPage({ opening, onOpen }: SignInProps) {
                 {problem}
               </Notice>
             )}
-            <h1 className="text-[clamp(2.25rem,12.3vw,3rem)] leading-[1.1] md:text-[clamp(2.75rem,6.4vw,5rem)]">
+            <h1 className="text-[clamp(min(2.25rem,12.3vw),12.3vw,3rem)] leading-[1.1] md:text-[clamp(2.75rem,6.4vw,5rem)]">
               Share costs. <span className="block">End up square.</span>
             </h1>
-            <p className="mt-4.5 max-w-[30em] text-[1.1875rem] text-pretty md:mt-6 md:text-[1.3125rem]">
+            <p className="mt-4.5 max-w-[30em] text-[1.0625rem] text-pretty md:mt-6 md:text-[1.3125rem]">
               FairShare keeps track of what a group spends, on a trip, in a
               shared flat or on a night out, and works out who owes whom.
             </p>
@@ -79,7 +82,7 @@ export function LandingPage({ opening, onOpen }: SignInProps) {
           </div>
         </div>
         <section className="px-5 pt-12 pb-13 md:px-10 md:pt-10 md:pb-18">
-          <h2 className="text-[2rem] leading-tight md:text-4xl md:leading-tight">
+          <h2 className="text-[min(2rem,10.5vw)] leading-tight md:text-4xl md:leading-tight">
             How it works
           </h2>
           <div className="mt-5 grid gap-x-8 gap-y-14 md:mt-7 md:grid-cols-3">
@@ -88,12 +91,10 @@ export function LandingPage({ opening, onOpen }: SignInProps) {
                 <div aria-hidden="true" className="grid md:h-63">
                   <Shown />
                 </div>
-                <h3 className="mt-6.5 text-[1.3125rem] leading-tight">
+                <h3 className="mt-6.5 text-[min(1.3125rem,8.5vw)] leading-tight">
                   {index + 1}. {title}
                 </h3>
-                <p className="mt-2 max-w-[24em] text-[1.0625rem] text-pretty">
-                  {text}
-                </p>
+                <p className="mt-2 max-w-[24em] text-md text-pretty">{text}</p>
               </div>
             ))}
           </div>
@@ -101,10 +102,10 @@ export function LandingPage({ opening, onOpen }: SignInProps) {
         <section className="grid gap-x-18 gap-y-10 bg-muted px-5 py-10 md:grid-cols-2 md:px-10 md:py-14">
           {promises.map(({ title, text }) => (
             <div key={title}>
-              <h2 className="text-[1.625rem] leading-[1.15] md:text-[1.75rem]">
+              <h2 className="text-[min(1.625rem,9vw)] leading-[1.15] md:text-[1.75rem]">
                 {title}
               </h2>
-              <p className="mt-2.5 max-w-[32em] text-[1.0625rem] text-pretty md:text-lg">
+              <p className="mt-2.5 max-w-[32em] text-md text-pretty md:text-lg">
                 {text}
               </p>
             </div>
@@ -116,7 +117,7 @@ export function LandingPage({ opening, onOpen }: SignInProps) {
             className="absolute right-0 bottom-0 h-[60%] fill-you-shape md:h-[88%]"
           />
           <div className="relative">
-            <h2 className="mb-6 text-[clamp(1.75rem,9.2vw,2.25rem)] leading-tight md:text-5xl">
+            <h2 className="mb-6 text-[clamp(min(1.75rem,9.2vw),9.2vw,2.25rem)] leading-tight md:text-5xl">
               Start with one group
             </h2>
             <OpenButton
@@ -184,7 +185,7 @@ const Group = () => (
     />
     <div className="flex flex-wrap gap-x-5.5 gap-y-2">
       {people.map(({ name, shape, tone }) => (
-        <span key={name} className="flex items-center gap-2.5 text-[1.0625rem]">
+        <span key={name} className="flex items-center gap-2.5 text-md">
           <Avatar shape={shapeNamed(shape)} tone={tone} className="size-8.5" />
           {name}
         </span>
@@ -202,7 +203,7 @@ const Expenses = () => (
     ].map(([title, paid, amount], index) => (
       <div
         key={title}
-        className="flex min-h-19 items-center gap-3.5 border-t text-[1.0625rem]"
+        className="flex min-h-19 items-center gap-3.5 border-t text-md"
       >
         <Avatar
           shape={shapeNamed(people[index]!.shape)}
@@ -227,7 +228,7 @@ const Payment = () => (
       shapeClassName="h-[72%]"
       title="Kofi says it’s paid"
     >
-      <Amount className="text-[3.5rem] md:text-[3.75rem]">60</Amount>
+      <Amount className="text-[min(3.5rem,90px)] md:text-[3.75rem]">60</Amount>
     </Block>
     <Block tone="settled" title="You and Kofi are square" />
   </div>

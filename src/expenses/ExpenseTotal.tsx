@@ -66,7 +66,7 @@ export function ExpenseTotal({
           className={`absolute right-0 bottom-0 h-[72%] max-w-full ${art}`}
         />
       )}
-      <div className="relative flex flex-wrap items-end justify-between gap-x-10 gap-y-4 text-[1.0625rem]">
+      <div className="relative flex flex-wrap items-end justify-between gap-x-10 gap-y-4 text-md">
         <div className="min-w-0 flex-[1_1_20rem]">
           <BlockAmount
             minorUnits={groupAmount}

@@ -158,7 +158,7 @@ export function ExpensePage() {
         isQuiet={deleted}
         hasShare={!deleted}
       />
-      <div className="grid gap-x-14 gap-y-10 px-5 pt-7.5 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 px-5 pt-7.5 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
         <ExpenseChanges {...all} />
         <div className="flex min-w-0 flex-col gap-10">
           <Conversion expense={expense.data} />

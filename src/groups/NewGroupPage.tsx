@@ -203,7 +203,7 @@ function Preview({
       <div className="relative">
         {/* Hidden, as it only repeats what the form says. */}
         <div aria-hidden="true">
-          <p className="text-[1.625rem] leading-tight font-medium wrap-anywhere">
+          <p className="text-[min(1.625rem,9vw)] leading-tight font-medium wrap-anywhere">
             {name || 'Your group'}
           </p>
           <p className="mt-1">

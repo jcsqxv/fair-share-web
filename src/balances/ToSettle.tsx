@@ -154,7 +154,7 @@ function PlannedBlock({
         className="size-11 max-md:self-start"
       />{' '}
       <span className="min-w-0 wrap-anywhere">
-        <span className="block text-[1.1875rem] leading-snug font-medium">
+        <span className="block text-[min(1.1875rem,8.5vw)] leading-snug font-medium">
           {sentence({ id: payerId, name: payerName }, ['pay', 'pays'], {
             id: recipientId,
             name: recipientName,
@@ -163,7 +163,7 @@ function PlannedBlock({
         {knowsPaid && label}
       </span>{' '}
       <span
-        className={`text-[2rem] leading-none font-black tracking-[-0.03em] whitespace-nowrap md:text-right ${isLong ? 'max-md:col-start-2 max-md:text-2xl' : ''}`}
+        className={`text-[min(2rem,10vw)] leading-none font-black tracking-[-0.03em] wrap-anywhere md:text-right md:whitespace-nowrap ${isLong ? 'max-md:col-start-2 max-md:text-[min(1.5rem,7.5vw)]' : ''}`}
       >
         <span className="sr-only">{currency} </span>
         {text(amount)}
@@ -175,7 +175,7 @@ function PlannedBlock({
       )}
     </>
   )
-  const look = `grid min-h-19 grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1.5 px-4 py-3 md:grid-cols-[2.75rem_minmax(0,1fr)_auto_4.5rem] ${tones[tone]}`
+  const look = `grid min-h-19 grid-cols-[--spacing(11)_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1.5 px-4 py-3 md:grid-cols-[--spacing(11)_minmax(0,1fr)_auto_4.5rem] ${tones[tone]}`
   if (!to) return <div className={look}>{content}</div>
   return (
     <Link to={to} className={`${look} pressable -outline-offset-6`}>

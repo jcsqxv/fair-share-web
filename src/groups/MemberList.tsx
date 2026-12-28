@@ -141,10 +141,7 @@ export function MemberList({ group }: { group: Group }) {
                   onChanged={tell}
                 />
               ) : (
-                <li
-                  className="flex min-h-19 items-center gap-x-4 gap-y-1.5 border-t py-2.5 max-md:data-long:flex-wrap"
-                  data-long={isLong(row) || undefined}
-                >
+                <li className="flex min-h-19 items-center gap-x-4 gap-y-1.5 border-t py-2.5 flex-wrap">
                   <MemberFacts {...row} />
                 </li>
               )}
@@ -179,7 +176,7 @@ function MemberFacts(row: RowProps) {
         tone={isYou ? 'you' : 'other'}
         className="size-11"
       />
-      <span className="min-w-0 flex-1 wrap-anywhere">
+      <span className="min-w-0 flex-1 wrap-anywhere basis-[3.5rem]">
         <span className="block text-lg leading-[1.3] font-medium">
           {isYou ? 'You' : member.displayName}
         </span>{' '}
@@ -189,9 +186,9 @@ function MemberFacts(row: RowProps) {
       </span>{' '}
       {balance !== undefined && (
         <span
-          className={`shrink-0 text-right ${isLong(row) ? 'max-md:order-1 max-md:basis-full max-md:pl-15 max-md:text-left' : ''}`}
+          className={`ml-auto max-w-full shrink-0 text-right wrap-anywhere ${isLong(row) ? 'max-md:order-1 max-md:basis-full max-md:pl-15 max-md:text-left' : ''}`}
         >
-          <span className="block text-xl leading-[1.3] font-medium whitespace-nowrap">
+          <span className="block text-xl leading-[1.3] font-medium wrap-anywhere">
             {balance === 0
               ? 'Square'
               : formatAmount(Math.abs(balance), group.currency)}
@@ -228,8 +225,7 @@ function ManagedRow({ isOpen, onToggle, onChanged, ...row }: ManagedRowProps) {
         aria-expanded={isOpen}
         aria-controls={id}
         onClick={onToggle}
-        data-long={isLong(row) || undefined}
-        className="flex min-h-19 w-full cursor-pointer items-center gap-x-4 gap-y-1.5 py-2.5 text-left hover:bg-muted max-md:data-long:flex-wrap"
+        className="flex min-h-19 w-full cursor-pointer items-center gap-x-4 gap-y-1.5 py-2.5 text-left hover:bg-muted flex-wrap"
       >
         <MemberFacts {...row} />
         <ChevronDownIcon
@@ -361,7 +357,7 @@ function useBlocker(
 
 function Blocker(props: { to: string; link: string; reason: string }) {
   return (
-    <p className="min-w-0 flex-[1_1_14rem] text-muted-foreground">
+    <p className="min-w-0 flex-[1_1_14rem] wrap-anywhere text-muted-foreground">
       Can’t be removed yet: {props.reason}.{' '}
       <Link
         to={props.to}

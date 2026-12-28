@@ -33,19 +33,19 @@ export function EntryRow({
     <li className={`border-t ${isNew ? 'lit-up' : ''}`}>
       <Link
         to={to}
-        className={`flex min-h-19 pressable items-center gap-x-4 gap-y-1.5 py-2.5 ${isLong ? 'max-md:flex-wrap' : ''}`}
+        className="flex min-h-19 pressable items-center gap-x-4 gap-y-1.5 py-2.5 flex-wrap"
       >
         <Avatar {...avatar} className="size-11" />
-        <span className="min-w-0 flex-1 wrap-anywhere">
+        <span className="min-w-0 flex-1 wrap-anywhere basis-[3.5rem]">
           <span className="block text-lg leading-[1.3] font-medium">
             {title}
           </span>{' '}
           <span className="block text-muted-foreground">{detail}</span>
         </span>{' '}
         <span
-          className={`shrink-0 text-right ${isLong ? 'max-md:basis-full max-md:pl-15 max-md:text-left' : ''}`}
+          className={`ml-auto max-w-full shrink-0 text-right wrap-anywhere ${isLong ? 'max-md:basis-full max-md:pl-15 max-md:text-left' : ''}`}
         >
-          <span className="block text-xl leading-[1.3] font-medium whitespace-nowrap">
+          <span className="block text-xl leading-[1.3] font-medium wrap-anywhere">
             {amount}
           </span>{' '}
           {children}

@@ -49,7 +49,7 @@ export function PaymentProof({ payment, name, onReload }: PaymentProofProps) {
         <div className="w-65 max-w-full bg-white p-6 text-[#17171c]">
           <p>Reference</p>
           <p
-            className={`mt-2 leading-tight wrap-anywhere ${(reference?.length ?? 0) > 40 ? 'font-medium' : 'text-[1.625rem] font-black tracking-[-0.03em]'}`}
+            className={`mt-2 leading-tight wrap-anywhere ${(reference?.length ?? 0) > 40 ? 'font-medium' : 'text-[min(1.625rem,9vw)] font-black tracking-[-0.03em]'}`}
           >
             {reference ?? 'None'}
           </p>

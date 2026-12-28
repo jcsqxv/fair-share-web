@@ -96,9 +96,9 @@ export function EqualRows({
           const { userId } = person
           const isOn = included.includes(userId)
           return (
-            <div className="flex min-h-15 items-center justify-between gap-4">
+            <div className="flex min-h-15 items-center justify-between gap-x-4 flex-wrap">
               <Checkbox
-                className="min-w-0 flex-1"
+                className="min-w-0 flex-1 basis-[9.5rem]"
                 label={
                   <PersonLabel
                     person={person}
@@ -115,7 +115,7 @@ export function EqualRows({
                   )
                 }
               />
-              <span className="text-lg">
+              <span className="ml-auto text-lg">
                 {isOn && formatAmount(shares.get(userId) ?? 0, currency)}
               </span>
             </div>
@@ -237,8 +237,8 @@ function Rows({ legend, people, isSearchable, actions, children }: ListProps) {
     <fieldset className="mt-2.5 min-w-0">
       <legend className="sr-only">{legend}</legend>
       {isSearchable && (
-        <div className="mb-2.5 flex gap-2">
-          <div className="relative min-w-0 flex-1">
+        <div className="mb-2.5 flex flex-wrap gap-2 md:flex-nowrap">
+          <div className="relative min-w-0 flex-[1_1_8rem]">
             <SearchIcon
               aria-hidden="true"
               className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
@@ -254,7 +254,7 @@ function Rows({ legend, people, isSearchable, actions, children }: ListProps) {
               onKeyDown={(event) => {
                 if (event.key === 'Enter') event.preventDefault()
               }}
-              className="h-12 pl-12"
+              className="h-[max(--spacing(12),2.25em)] pl-12"
             />
           </div>
           {actions}

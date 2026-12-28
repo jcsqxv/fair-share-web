@@ -39,7 +39,7 @@ export function SearchBox({
   useEffect(() => () => clearTimeout(timer.current), [])
 
   return (
-    <div className="relative min-w-0 flex-1">
+    <div className="relative min-w-0 flex-[1_1_8rem]">
       <SearchIcon
         aria-hidden="true"
         className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
@@ -50,7 +50,7 @@ export function SearchBox({
         placeholder={placeholder}
         autoComplete="off"
         maxLength={LONGEST_QUERY}
-        className="h-12 pr-3.5 pl-11"
+        className="h-[max(--spacing(12),2.25em)] pr-3.5 pl-11"
         value={text}
         onChange={({ target: { value } }) => {
           setText(value)

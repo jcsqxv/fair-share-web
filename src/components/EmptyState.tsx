@@ -32,7 +32,7 @@ export function EmptyState({
       </svg>
       <div className="relative">
         <h2 className="text-2xl leading-tight md:text-[1.75rem]">{title}</h2>
-        <p className="mt-1.5 max-w-[40ch] text-[1.0625rem]">{children}</p>
+        <p className="mt-1.5 max-w-[40ch] text-md">{children}</p>
       </div>
       {action && <div className="relative">{action}</div>}
     </section>

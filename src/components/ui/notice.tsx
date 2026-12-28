@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from 'cn'
 
 const noticeVariants = cva(
-  'flex flex-wrap items-center gap-x-5 gap-y-3 py-3.5 pr-5 pl-5 text-[1.0625rem] leading-snug md:pr-10 md:pl-10',
+  'flex flex-wrap items-center gap-x-5 gap-y-3 py-3.5 pr-5 pl-5 text-md leading-snug md:pr-10 md:pl-10',
   {
     variants: {
       tone: {
