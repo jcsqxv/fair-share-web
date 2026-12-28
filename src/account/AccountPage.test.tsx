@@ -94,6 +94,12 @@ it('leads up to the list on a phone, when a section was opened first', async () 
   expect(back).toHaveAttribute('href', '/account')
 })
 
+it('says which account it is', async () => {
+  await openApp('/account')
+  expect(await screen.findByText(account.email)).toBeInTheDocument()
+  expect(screen.getByText(account.displayName)).toBeInTheDocument()
+})
+
 it('changes the appearance at once', async () => {
   await openApp('/account/appearance')
   await userEvent.click(await screen.findByRole('radio', { name: 'Dark' }))
@@ -122,7 +128,9 @@ it('saves a new name, which shows at once', async () => {
   expect(sent.map(({ body }) => body)).toEqual([{ displayName: 'Ama Mensah' }])
   expect(screen.getByText('Ama Mensah, GHS')).toBeInTheDocument()
   expect(
-    within(screen.getByRole('banner')).getByText('Ama Mensah'),
+    within(screen.getByRole('banner')).getByRole('link', {
+      name: 'Ama Mensah, your account',
+    }),
   ).toBeInTheDocument()
 })
 

@@ -113,3 +113,12 @@ it('shows the person’s usual shape', async () => {
     shapeOf(account.id).path,
   )
 })
+
+it('says whose account it is, by first name where it shows', async () => {
+  await openApp('/')
+  const link = await screen.findByRole('link', {
+    name: 'Ama Owusu, your account',
+  })
+  expect(link).toHaveTextContent(/^Ama$/)
+  expect(link).toHaveAttribute('data-tip', 'Ama Owusu, your account')
+})

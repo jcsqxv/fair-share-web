@@ -10,14 +10,14 @@ import { openApp } from '@/test/openApp'
 
 it.each([
   ['/', /Notifications/, 'Notifications'],
-  ['/', /Your account/, 'Your account'],
+  ['/', /your account/, 'Your account'],
   ['/account', 'FairShare, home', 'Your groups'],
 ])('on %s, leads from the link %s to its page', async (path, link, title) => {
   mockGet('/api/v1/groups', pageOf(groups))
   mockGet('/api/v1/account/join-requests', [])
   mockGet('/api/v1/account/to-do', [])
   await openApp(path)
-  await screen.findByText('Ama Owusu')
+  await screen.findByRole('link', { name: /Ama Owusu, your account/ })
   await userEvent.click(screen.getByRole('link', { name: link }))
   expect(
     await screen.findByRole('heading', { name: title }),

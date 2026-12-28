@@ -13,6 +13,7 @@ import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
 import { Section } from '@/components/Section'
 import { Button } from '@/components/ui/button'
+import { Avatar } from '@/components/ui/avatar'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
 import { AppearanceSection } from './AppearanceSection'
@@ -21,6 +22,7 @@ import { DeleteSection } from './DeleteSection'
 import { EmailsSection } from './EmailsSection'
 import { ProfileSection } from './ProfileSection'
 import { sections, type SectionId } from './sections'
+import { shapeOf } from './shapes'
 import { useAccount } from './useAccount'
 import { useUnsettledGroups } from './useUnsettledGroups'
 
@@ -40,6 +42,7 @@ export function AccountPage({ section }: { section?: SectionId }) {
     <>
       <div className={section && 'max-md:sr-only'}>
         <PageTitle
+          detail={account.data && <WhoAmI account={account.data} />}
           actions={
             <div className={section && 'max-md:hidden'}>
               <SignOut />
@@ -152,6 +155,21 @@ function SectionList({ account, open }: { account: Account; open: SectionId }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+/** Which account this is. */
+function WhoAmI({ account }: { account: Account }) {
+  return (
+    <div className="mt-2.5 flex items-center gap-3.5">
+      <Avatar shape={shapeOf(account.id)} tone="you" className="size-11" />
+      <p className="min-w-0 wrap-anywhere">
+        <span className="block text-lg leading-[1.3] font-medium text-foreground">
+          {account.displayName}
+        </span>
+        <span className="block">{account.email}</span>
+      </p>
+    </div>
   )
 }
 
