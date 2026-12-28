@@ -4,13 +4,13 @@ import type { Notification } from './useNotifications'
 export function toneOf({ type }: Notification) {
   switch (type) {
     case 'SETTLEMENT_DISPUTED':
-      return 'bg-problem-icon'
+      return 'problem'
     case 'SETTLEMENT_INITIATED':
     case 'JOIN_REQUESTED':
     case 'RECURRING_EXPENSE_PAUSED':
-      return 'bg-waiting-icon'
+      return 'waiting'
     default:
-      return 'bg-other-icon'
+      return 'other'
   }
 }
 

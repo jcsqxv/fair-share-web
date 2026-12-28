@@ -4,11 +4,13 @@ import { focusManager } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import { shapeOf } from '@/account/shapes'
 import { endSession } from '@/auth/session'
 import {
   groceries,
   group,
   groups,
+  kofi,
   notification,
   pageOf,
   settlement,
@@ -25,11 +27,15 @@ const countUrl = `${url}/unread-count` as const
 const readUrl = `${url}/{notificationId}/read` as const
 const home = `/groups/${group.id}`
 
-const paid = notification('SETTLEMENT_INITIATED', 'Kofi paid you GHS 50.00', {
-  body: 'Reference: MP261226. Confirm it once you’ve received it.',
-  resourceType: 'SETTLEMENT',
-  resourceId: settlement.id,
-})
+const paid = notification(
+  'SETTLEMENT_INITIATED',
+  'Kofi says GHS 50.00 is paid',
+  {
+    body: 'Reference: MP261226. Confirm it once you’ve received it.',
+    resourceType: 'SETTLEMENT',
+    resourceId: settlement.id,
+  },
+)
 const asked = notification('JOIN_REQUESTED', 'Jude asked to join Flat 4B', {
   resourceType: 'JOIN_REQUEST',
   resourceId: wantsToJoin.id,
@@ -78,7 +84,7 @@ it('lists them, saying which are unread', async () => {
   const nav = await list()
   await waitFor(() =>
     expect(nav.getAllByRole('link').map(text)).toEqual([
-      'Kofi paid you GHS 50.00 Flat 4B, 1 December Unread',
+      'Kofi says GHS 50.00 is paid Flat 4B, 1 December Unread',
       'Jude asked to join Flat 4B Flat 4B, 1 December Unread',
       'Kofi added Groceries Flat 4B, 1 December',
     ]),
@@ -86,11 +92,28 @@ it('lists them, saying which are unread', async () => {
   expect(bell()).toHaveAccessibleName('Notifications, 2 new')
 })
 
+it('shows the shape of whom one is about, or else an icon', async () => {
+  const actor = { id: kofi.userId, displayName: kofi.displayName }
+  mockGet(url, pageOf([{ ...paid, actor }, asked]))
+  await openApp('/notifications')
+  const theirs = await row(/^Kofi says/)
+  expect(theirs.querySelector('[data-slot=avatar] path')).toHaveAttribute(
+    'd',
+    shapeOf(kofi.userId).path,
+  )
+  expect(theirs.querySelector('[data-slot=avatar]')).toHaveClass(
+    'bg-waiting-icon',
+  )
+  const nobody = await row(/^Jude asked/)
+  expect(nobody.querySelector('[data-slot=avatar]')).toBeNull()
+  expect(nobody.querySelector('.lucide-users')).toBeInTheDocument()
+})
+
 it('shows the newest without marking it read, until it is used', async () => {
   const sent = mockPatch(readUrl, { ...paid, read: true })
   await openApp('/notifications')
   const arrived = await screen.findByRole('button', { name: 'It arrived' })
-  expect(await row(/^Kofi paid/)).toHaveAttribute('aria-current', 'true')
+  expect(await row(/^Kofi says/)).toHaveAttribute('aria-current', 'true')
   expect(sent).toEqual([])
   await userEvent.click(arrived)
   await waitFor(() => expect(sent).toHaveLength(1))
@@ -160,11 +183,11 @@ it('shows what an expense changes, and leads to it', async () => {
 })
 
 it('opens one that is too old for the loaded part of the list', async () => {
-  const old = notification('GROUP_REACTIVATED', 'Esi reactivated Flat 4B')
+  const old = notification('GROUP_REACTIVATED', 'Esi reopened Flat 4B')
   mockPatch(readUrl, { ...old, read: true })
   await openApp(`/notifications/${old.id}`)
   expect(
-    await screen.findByRole('heading', { name: 'Esi reactivated Flat 4B' }),
+    await screen.findByRole('heading', { name: 'Esi reopened Flat 4B' }),
   ).toBeInTheDocument()
 })
 
@@ -204,7 +227,7 @@ it('goes straight to what it is about on a phone', async () => {
   onPhone()
   const sent = mockPatch(readUrl, { ...paid, read: true })
   const router = await openApp('/notifications')
-  await userEvent.click(await row(/^Kofi paid/))
+  await userEvent.click(await row(/^Kofi says/))
   await waitFor(() =>
     expect(router.state.location.pathname).toBe(
       `${home}/settlements/${settlement.id}`,
@@ -213,7 +236,7 @@ it('goes straight to what it is about on a phone', async () => {
   await waitFor(() => expect(sent).toHaveLength(1))
   const [back] = screen.getAllByRole('link', { name: 'Back to Notifications' })
   await userEvent.click(back!)
-  expect(await row(/^Kofi paid/)).not.toHaveTextContent('Unread')
+  expect(await row(/^Kofi says/)).not.toHaveTextContent('Unread')
 })
 
 it('marks all as read', async () => {

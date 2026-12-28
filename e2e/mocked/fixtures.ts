@@ -121,7 +121,7 @@ export const expenses = [
 ]
 
 const notifications = [
-  notification('SETTLEMENT_INITIATED', 'Kofi says they paid you', {
+  notification('SETTLEMENT_INITIATED', 'Kofi says GHS 50.00 is paid', {
     resourceType: 'SETTLEMENT',
     resourceId: settlement.id,
   }),

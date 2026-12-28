@@ -1178,7 +1178,14 @@ export interface components {
             /** Format: uuid */
             userId: string;
         };
+        NotificationActorDTO: {
+            displayName: string;
+            /** Format: uuid */
+            id: string;
+        };
         NotificationDTO: {
+            /** @description Who it is about; null when it is about nobody in particular, such as a reminder. */
+            actor?: components["schemas"]["NotificationActorDTO"] | null;
             body?: string | null;
             /** Format: date-time */
             createdAt: string;
