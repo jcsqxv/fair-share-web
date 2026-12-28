@@ -68,6 +68,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/seen/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Marks a tour or hint as seen by the caller, listed in `seen` on their account. The name has 1 to 40 lowercase letters, digits and hyphens (`INVALID_SEEN_NAME`), and an account has at most 50 (`SEEN_LIMIT_REACHED`). Marking one again changes nothing. Nothing marks one as unseen. */
+        put: operations["markSeen"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/to-do": {
         parameters: {
             query?: never;
@@ -850,6 +867,11 @@ export interface components {
             code: string;
             details: components["schemas"]["ErrorDetail"][];
             message: string;
+            /**
+             * @description Only on an unexpected error (500): the request's reference, to pass on when reporting it.
+             * @example 7KQ2-MX9D
+             */
+            reference?: string;
         };
         ErrorDetail: {
             field?: string;
@@ -1451,6 +1473,7 @@ export interface components {
             id: string;
             linkedProviders: string[];
             reminderEmails: boolean;
+            seen: string[];
         };
         UserSummaryDTO: {
             avatarUrl?: string | null;
@@ -1530,6 +1553,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     deleteAccount: {
@@ -1586,6 +1618,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1655,6 +1696,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1734,6 +1784,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     deleteAvatar: {
@@ -1790,6 +1849,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1855,6 +1923,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1929,6 +2006,89 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    markSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getToDo: {
@@ -1987,6 +2147,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2059,6 +2228,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     unsubscribe: {
@@ -2101,6 +2279,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2185,6 +2372,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     createGroup: {
@@ -2247,6 +2443,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2332,6 +2537,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getGroup: {
@@ -2392,6 +2606,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2470,6 +2693,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     archiveGroup: {
@@ -2528,6 +2760,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2614,6 +2855,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getBalances: {
@@ -2674,6 +2924,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2748,6 +3007,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getBalanceWith: {
@@ -2809,6 +3077,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2897,6 +3174,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     createExpense: {
@@ -2963,6 +3249,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3037,6 +3332,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getExpense: {
@@ -3098,6 +3402,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3177,6 +3490,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     deleteExpense: {
@@ -3236,6 +3558,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3320,6 +3651,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     removePhoto: {
@@ -3380,6 +3720,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3455,6 +3804,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getInvites: {
@@ -3515,6 +3873,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3593,6 +3960,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     deactivateInvite: {
@@ -3664,6 +4040,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getPending: {
@@ -3724,6 +4109,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3799,6 +4193,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     reject: {
@@ -3867,6 +4270,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     leaveGroup: {
@@ -3925,6 +4337,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3999,6 +4420,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     removeMember: {
@@ -4058,6 +4488,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4137,6 +4576,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     reactivateGroup: {
@@ -4195,6 +4643,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4276,6 +4733,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     create: {
@@ -4349,6 +4815,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     get: {
@@ -4410,6 +4885,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4489,6 +4973,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     end: {
@@ -4550,6 +5043,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4625,6 +5127,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     resume: {
@@ -4686,6 +5197,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4771,6 +5291,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     initiateWithPhoto: {
@@ -4849,6 +5378,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getSettlement: {
@@ -4910,6 +5448,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4985,6 +5532,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     confirm: {
@@ -5046,6 +5602,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5125,6 +5690,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getInvite: {
@@ -5185,6 +5759,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5268,6 +5851,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     markAllRead: {
@@ -5328,6 +5920,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5400,6 +6001,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     markRead: {
@@ -5460,6 +6070,15 @@ export interface operations {
             };
             /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
