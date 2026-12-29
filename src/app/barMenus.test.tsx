@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 
@@ -22,8 +22,17 @@ beforeEach(() => {
   mockGet(`${url}/unread-count`, { count: 1 })
 })
 
-const bell = () => screen.findByRole('button', { name: /^Notifications/ })
-const account = () => screen.findByRole('button', { name: /your account$/ })
+/**
+ * A button in the bar. The menus' library draws it a second time right after the
+ * first, and a press on the one that goes would be lost.
+ */
+async function inBar(name: RegExp) {
+  await screen.findByRole('button', { name })
+  await act(async () => undefined)
+  return screen.getByRole('button', { name })
+}
+const bell = () => inBar(/^Notifications/)
+const account = () => inBar(/your account$/)
 const panel = (name: string) => screen.queryByRole('dialog', { name })
 
 it('lists the newest five unread, asked for once it opens', async () => {
