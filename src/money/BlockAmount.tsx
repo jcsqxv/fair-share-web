@@ -2,7 +2,9 @@ import type { CSSProperties } from 'react'
 
 import { decimalsOf } from './decimals'
 import { describeCurrency } from './describeCurrency'
-import { formatAmount, formatBalance, formatMoney } from './money'
+import { Stars } from './Stars'
+import { useHidden } from './hidden'
+import { formatMoney, shownAmount, shownBalance } from './money'
 import { widthOf } from './widthOf'
 
 type BlockAmountProps = {
@@ -26,6 +28,8 @@ type BlockAmountProps = {
   hideCurrency?: boolean
   /** For the list of groups, where currencies differ. */
   isCurrencyBold?: boolean
+  /** Shows it also while amounts are hidden, in a form. */
+  isShown?: boolean
 }
 
 const sizes = {
@@ -35,12 +39,15 @@ const sizes = {
   medium:
     'text-[min(4.25rem,calc(100cqi/var(--width)))] md:text-[min(6.5rem,calc(100cqi/var(--width)))]',
   /** The person's own, above or beside those of others. */
-  own: 'text-[min(clamp(4.75rem,10vw,7.75rem),calc(100cqi/var(--width)))]',
-  person: 'text-[min(clamp(2.5rem,5.4vw,4.25rem),calc(100cqi/var(--width)))]',
+  own: 'text-[min(clamp(4.75rem,10*var(--page-part),7.75rem),calc(100cqi/var(--width)))]',
+  person:
+    'text-[min(clamp(2.5rem,5.4*var(--page-part),4.25rem),calc(100cqi/var(--width)))]',
   /** One of a grid of groups. */
-  tile: 'text-[min(2.5rem,calc(100cqi/var(--phone-width)))] md:text-[min(clamp(2.375rem,5vw,3.375rem),calc(100cqi/var(--width)))]',
-  total: 'text-[min(clamp(3.5rem,10vw,6.5rem),calc(100cqi/var(--width)))]',
-  payment: 'text-[min(clamp(4rem,9vw,6.75rem),calc(100cqi/var(--width)))]',
+  tile: 'text-[min(2.5rem,calc(100cqi/var(--phone-width)))] md:text-[min(clamp(2.375rem,5*var(--page-part),3.375rem),calc(100cqi/var(--width)))]',
+  total:
+    'text-[min(clamp(3.5rem,10*var(--page-part),6.5rem),calc(100cqi/var(--width)))]',
+  payment:
+    'text-[min(clamp(4rem,9*var(--page-part),6.75rem),calc(100cqi/var(--width)))]',
 }
 
 /** A balance as large as its block of colour allows, on one line. */
@@ -56,7 +63,9 @@ export function BlockAmount({
   size = 'medium',
   hideCurrency = false,
   isCurrencyBold = false,
+  isShown = false,
 }: BlockAmountProps) {
+  const isHidden = useHidden() && !isShown
   if (decimalsOf(currency) === undefined) {
     return (
       <span className="block text-lg leading-tight font-medium">
@@ -66,7 +75,7 @@ export function BlockAmount({
   }
 
   const format = (one: number) =>
-    isExact ? formatAmount(one, currency) : formatBalance(one, currency, beside)
+    isExact ? shownAmount(one, currency) : shownBalance(one, currency, beside)
   const amount = format(minorUnits)
   // Roughly how wide the text is, in its own font size.
   const widest = (others: readonly string[]) =>
@@ -99,7 +108,8 @@ export function BlockAmount({
             {sign}
           </span>
         )}
-        {format(shown)}
+        {/* As large as the number would be, so that nothing jumps. */}
+        {isHidden ? <Stars /> : format(shown)}
       </span>
     </span>
   )

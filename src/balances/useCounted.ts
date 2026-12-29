@@ -1,6 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useLayoutEffect, useState } from 'react'
 
+import { useHidden } from '@/money/hidden'
+
 const LASTS = 700
 
 /**
@@ -14,6 +16,7 @@ export function useCounted(
 ): number | undefined {
   const queryClient = useQueryClient()
   const [shown, setShown] = useState<number>()
+  const isHidden = useHidden()
 
   useLayoutEffect(() => {
     // Kept with the person's other data, so that it goes when they sign out.
@@ -22,7 +25,7 @@ export function useCounted(
     const isStill = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches
-    if (before === undefined || before === total || isStill) {
+    if (before === undefined || before === total || isStill || isHidden) {
       queryClient.setQueryData(key, total)
       return
     }
@@ -46,7 +49,7 @@ export function useCounted(
       cancelAnimationFrame(frame)
       setShown(undefined)
     }
-  }, [queryClient, groupId, total, step])
+  }, [queryClient, groupId, total, step, isHidden])
 
   return shown
 }

@@ -23,6 +23,7 @@ export const account: Schemas['UserDetailDTO'] = {
     'hint-approve-people',
     'hint-photos',
     'hint-recurring',
+    'hint-sidebar',
     'hint-worked-out',
     'tour',
   ],
@@ -617,6 +618,7 @@ export const invite: Schemas['InvitePreviewDTO'] = {
   groupName: 'Sunday football',
   memberCount: 14,
   approvalRequired: true,
+  groupFull: false,
   groupId: null,
 }
 

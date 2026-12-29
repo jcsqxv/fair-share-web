@@ -1,4 +1,4 @@
-import { formatMoney } from '@/money/money'
+import { shownMoney } from '@/money/money'
 import type { Draft, Person, Sums } from './draft'
 
 export type Outcome = {
@@ -54,7 +54,7 @@ export function describeOutcome(
       : wrong.length > 0
         ? wrong.join(' ')
         : share
-          ? `Your share is ${formatMoney(share, draft.currency)}.`
+          ? `Your share is ${shownMoney(share, draft.currency)}.`
           : 'You have no share in this.',
     tone: net > 0 ? 'you' : net < 0 ? 'other' : 'settled',
   }

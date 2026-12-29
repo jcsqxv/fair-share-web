@@ -9,16 +9,20 @@ import { mockGet, mockGetError } from '@/test/mockApi'
 import { openApp } from '@/test/openApp'
 
 it.each([
-  ['/', /Notifications/, 'Notifications'],
-  ['/', /your account/, 'Your account'],
-  ['/account', 'FairShare, home', 'Your groups'],
-])('on %s, leads from the link %s to its page', async (path, link, title) => {
+  ['/', [/Notifications/, 'Show all notifications'], 'Notifications'],
+  ['/', [/your account/, 'Your account'], 'Your account'],
+  ['/account', ['FairShare, home'], 'Your groups'],
+])('on %s, leads through %s to its page', async (path, steps, title) => {
   mockGet('/api/v1/groups', pageOf(groups))
   mockGet('/api/v1/account/join-requests', [])
   mockGet('/api/v1/account/to-do', [])
   await openApp(path)
-  await screen.findByRole('link', { name: /Ama Owusu, your account/ })
-  await userEvent.click(screen.getByRole('link', { name: link }))
+  await screen.findByRole('button', { name: /Ama Owusu, your account/ })
+  const [first, then] = steps
+  await userEvent.click(
+    screen.getByRole(then ? 'button' : 'link', { name: first! }),
+  )
+  if (then) await userEvent.click(screen.getByRole('link', { name: then }))
   expect(
     await screen.findByRole('heading', { name: title }),
   ).toBeInTheDocument()

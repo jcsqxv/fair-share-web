@@ -4,11 +4,13 @@ import { Link, useParams } from 'react-router'
 import { usePageTitle } from '@/app/usePageTitle'
 import { moves } from '@/app/movement'
 import { usePlace } from '@/app/place'
+import { useIsWide } from '@/app/useIsWide'
 import { ErrorState } from '@/components/ErrorState'
 import { PageTitle } from '@/components/PageTitle'
 import { Button } from '@/components/ui/button'
 import { describeCurrency } from '@/money/describeCurrency'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
+import { GroupSwitcher } from '@/sidebars/GroupSwitcher'
 import { TourLine } from '@/tour/TourLine'
 import { GroupDescription } from './GroupDescription'
 import { GroupTabs } from './GroupTabs'
@@ -53,6 +55,7 @@ function GroupTitle({ id }: { id: string }) {
     canChange,
   } = useGroup(id)
   const { title } = usePlace()
+  const isWide = useIsWide()
   usePageTitle(`${title}, ${group?.name ?? 'Group'}`)
 
   if (!group) {
@@ -99,7 +102,7 @@ function GroupTitle({ id }: { id: string }) {
           </>
         }
       >
-        {group.name}
+        {isWide ? group.name : <GroupSwitcher id={id} name={group.name} />}
       </PageTitle>
       <TourLine key={id} groupId={id} />
     </>

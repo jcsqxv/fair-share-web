@@ -1,4 +1,5 @@
 import { decimalsOf } from './decimals'
+import { areHidden, HIDDEN } from './hidden'
 
 const UNAVAILABLE = 'amount unavailable'
 
@@ -19,10 +20,21 @@ export function toAmountText(minorUnits: number, currency: string): string {
 }
 
 /**
- * Minor units for reading, without the currency, such as "−1,234.50". Says so
- * for a currency the API didn't list.
+ * Minor units for reading, without the currency, such as "−1,234.50", or
+ * asterisks while amounts are hidden. Says so for a currency the API didn't
+ * list.
  */
 export function formatAmount(minorUnits: number, currency: string): string {
+  return areHidden() && decimalsOf(currency) !== undefined
+    ? HIDDEN
+    : shownAmount(minorUnits, currency)
+}
+
+/**
+ * The same, but also while amounts are hidden: for what is typed, checked
+ * before it is sent, or sent.
+ */
+export function shownAmount(minorUnits: number, currency: string): string {
   if (decimalsOf(currency) === undefined) return UNAVAILABLE
   return (
     groupDigits(toAmountText(minorUnits, currency))
@@ -46,6 +58,11 @@ export function formatMoney(minorUnits: number, currency: string): string {
   return `${currency}\u00A0${formatAmount(minorUnits, currency)}`
 }
 
+/** The same, but also while amounts are hidden, as `shownAmount`. */
+export function shownMoney(minorUnits: number, currency: string): string {
+  return `${currency}\u00A0${shownAmount(minorUnits, currency)}`
+}
+
 /**
  * A balance for a block of colour, without the currency. Drops ".00", unless
  * one of the balances `beside` it, in the same currency, needs its decimals.
@@ -55,7 +72,18 @@ export function formatBalance(
   currency: string,
   beside: readonly number[] = [],
 ): string {
-  const text = formatAmount(minorUnits, currency)
+  return areHidden() && decimalsOf(currency) !== undefined
+    ? HIDDEN
+    : shownBalance(minorUnits, currency, beside)
+}
+
+/** The same, but also while amounts are hidden, as to size a block. */
+export function shownBalance(
+  minorUnits: number,
+  currency: string,
+  beside: readonly number[] = [],
+): string {
+  const text = shownAmount(minorUnits, currency)
   const count = decimalsOf(currency)
   if (count === undefined) return text
   const unit = 10 ** count
@@ -109,7 +137,7 @@ export function parseAmount(text: string, currency: string): ParsedAmount {
   const minorUnits = Number(whole.replaceAll(',', '') + rest.padEnd(count, '0'))
   if (minorUnits === 0) return { error: 'Enter an amount above 0' }
   if (minorUnits > MAX_AMOUNT) {
-    return { error: `Enter at most ${formatMoney(MAX_AMOUNT, currency)}` }
+    return { error: `Enter at most ${shownMoney(MAX_AMOUNT, currency)}` }
   }
   return { minorUnits }
 }

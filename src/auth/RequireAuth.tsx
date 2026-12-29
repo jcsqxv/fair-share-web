@@ -1,9 +1,12 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import { useAuth } from 'react-oidc-context'
 import { Outlet, useLocation } from 'react-router'
 
 import { MissingPage } from '@/app/lazyPages'
+import { clearSides } from '@/components/alone'
 import { forgetAccountDeleted } from './accountDeleted'
+import { Deleting } from './Deleting'
+import { useDeletion } from './deletion'
 import { getDestination, rememberDestination } from './destination'
 import { isOpenToAll } from './openToAll'
 import { Opening } from './Opening'
@@ -39,11 +42,13 @@ export function RequireAuth() {
   const returnTo = getDestination(pathname, search + hash)
   const [opening, setOpening] = useState<Form>()
   const ending = useSignedOut()
+  const deletion = useDeletion()
   // Said until the person tries to sign in, or opens another page. Why signing
   // in failed comes first.
   const isExpired = ending === 'expired' && !error?.source.startsWith('signin')
   const isOpen = isOpenToAll(pathname)
   const isDue =
+    !deletion &&
     !isOpen &&
     !isExpired &&
     !isAuthenticated &&
@@ -68,9 +73,18 @@ export function RequireAuth() {
     if (isAuthenticated) forgetFailedCheck()
   }, [isAuthenticated])
 
-  if (isAuthenticated) return <Outlet />
   // Pressing a button there counts as loading too, but must not empty the page.
-  if (isDue || (isLoading && !opening)) return <Opening />
+  const isOpening = isDue || (isLoading && !opening)
+  const isSignedOut = !isAuthenticated && !isOpening
+  // A stored session that turned out to be over still got room for them.
+  useLayoutEffect(() => {
+    if (isSignedOut) clearSides()
+  }, [isSignedOut])
+
+  // Before anything that would ask the API for more with the same sign-in.
+  if (deletion) return <Deleting step={deletion} />
+  if (isAuthenticated) return <Outlet />
+  if (isOpening) return <Opening />
 
   if (isOpen) {
     return (

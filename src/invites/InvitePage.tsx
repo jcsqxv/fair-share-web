@@ -10,7 +10,7 @@ import { Loading } from '@/components/Loading'
 import { PlainPage } from '@/components/PlainPage'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { useInvite, useJoin } from './useInvite'
+import { isLimit, useInvite, useJoin } from './useInvite'
 
 /** What an invite link is for. Joining takes a press, as it uses the link. */
 export function InvitePage() {
@@ -33,8 +33,17 @@ export function InvitePage() {
   }
   if (!invite.data) return <Loading label="Loading the invite…" />
 
-  const { groupId, groupName, memberCount, approvalRequired } = invite.data
+  const { groupId, groupFull, groupName, memberCount, approvalRequired } =
+    invite.data
   if (groupId) return <Navigate to={`/groups/${groupId}`} replace />
+  if (groupFull) {
+    return (
+      <DeadInvite
+        title="This group is full"
+        message="A group can have up to 30 people. Ask an admin to make room."
+      />
+    )
+  }
 
   const action = approvalRequired ? 'Ask to join' : 'Join'
   const isBusy = join.isPending || join.isSuccess
@@ -88,6 +97,7 @@ function describeJoinError(error: Error): string {
   if (!(error instanceof ApiError)) {
     return 'Couldn’t reach FairShare. Check your connection, then try again.'
   }
+  if (isLimit(error)) return error.message
   const { title, message } = describeError(error, 'the group')
   return error.status === 429
     ? `${title}. ${message}`

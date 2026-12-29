@@ -263,6 +263,21 @@ it('reloads when a request was answered meanwhile', async () => {
   )
 })
 
+it.each([errors.approvalGroupFull, errors.memberGroupLimit])(
+  'keeps the request when there is no room: $code',
+  async (error) => {
+    mockGet(`${url}/join-requests`, [wantsToJoin])
+    mockPost(`${requestUrl}/approve`, error)
+    await openApp(people)
+    await press('Let Jude in')
+    expect(await screen.findByRole('alert')).toHaveTextContent(error.message)
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Let Jude in' })).toBeEnabled(),
+    )
+    expect(screen.getByText('Jude Addo wants to join')).toBeInTheDocument()
+  },
+)
+
 it('changes nothing in an archived group, except to decline', async () => {
   mockGet(url, archived)
   mockGet(`${url}/join-requests`, [wantsToJoin])
@@ -285,7 +300,7 @@ const showing = (shown: boolean) => [
 ]
 const openOwn = async () => {
   await openApp(people, () => mockGet('/api/v1/account', withPhone))
-  await press(/^You/)
+  await press(/^You /)
   return screen.findByRole('checkbox', {
     name: 'Show my phone number in this group',
   })
@@ -363,7 +378,7 @@ it('counts who will see it in a larger group', async () => {
 
 it('has a link to the profile in place of the switch without a number', async () => {
   await openApp(people)
-  await press(/^You/)
+  await press(/^You /)
   expect(
     screen.getByRole('link', {
       name: 'Add a phone number to show it in this group',

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { shapeNamed } from '@/account/shapes'
+import { useStandsAlone } from './alone'
 import { ShapeArt } from './ShapeArt'
 
 type PlainPageProps = {
@@ -25,6 +26,7 @@ export function PlainPage({
   shapes = 'colour',
   children,
 }: PlainPageProps) {
+  useStandsAlone(shapes !== 'none')
   const text = (
     <>
       <div role={isAlert ? 'alert' : undefined}>

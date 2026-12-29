@@ -21,6 +21,7 @@ import { peopleFor } from '@/expenses/draft'
 import { ExpenseChanges } from '@/expenses/ExpenseChanges'
 import { ExpenseTotal } from '@/expenses/ExpenseTotal'
 import { useGroup } from '@/groups/useGroup'
+import { useHidden } from '@/money/hidden'
 import { asExpense } from './asExpense'
 import { whoLeft, without } from './requests'
 import { describeRepeats, nextDates } from './schedule'
@@ -38,6 +39,7 @@ const names = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 
 /** What repeats, shown like the expenses it adds. */
 export function RecurringPage() {
+  useHidden()
   const { id = '', recurringId = '' } = useParams()
   const recurring = useRecurring(id, recurringId)
   const group = useGroup(id).group.data
@@ -180,7 +182,7 @@ export function RecurringPage() {
         note={describePaid(expense, people, 'pays')}
         isQuiet={status !== 'ACTIVE'}
       />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 px-5 pt-7.5 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 px-5 pt-7.5 pb-12 md:px-10 @5xl/page:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @5xl/page:items-start">
         <div className="flex min-w-0 flex-col gap-10">
           <ExpenseChanges
             title="What it changes each time"

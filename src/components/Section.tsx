@@ -1,3 +1,4 @@
+import { heard } from '@/money/heard'
 import { useId, type ReactNode, type Ref } from 'react'
 
 type SectionProps = {
@@ -27,7 +28,7 @@ export function Section({
         tabIndex={titleRef ? -1 : undefined}
         className="mb-4 text-2xl leading-tight wrap-anywhere outline-none md:text-[1.75rem]"
       >
-        {title}
+        {heard(title)}
       </h2>
       {children}
     </section>
@@ -48,9 +49,11 @@ export function Fact({
 }) {
   return (
     <div className="flex justify-between gap-x-5 border-t py-3 max-md:flex-wrap">
-      <dt className="min-w-20 wrap-anywhere text-muted-foreground">{term}</dt>
+      <dt className="min-w-20 wrap-anywhere text-muted-foreground">
+        {heard(term)}
+      </dt>
       <dd className="min-w-0 text-right font-medium wrap-anywhere max-md:flex-[1_1_5rem]">
-        {children}
+        {heard(children)}
       </dd>
     </div>
   )

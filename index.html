@@ -54,6 +54,65 @@
       }
     </script>
     <script>
+      // The room of the sidebars, or the page would jump once they are there.
+      // The app works it out in src/sidebars/arrange.ts.
+      try {
+        const matches = (width) => matchMedia(`(min-width: ${width})`).matches
+        const path = location.pathname
+        if (
+          Object.keys(sessionStorage).some((key) =>
+            key.startsWith('oidc.user:'),
+          ) &&
+          matches('48rem') &&
+          !/^\/(tour|join\/.|unsubscribe|auth\/)/.test(path)
+        ) {
+          const { style, dataset } = document.documentElement
+          let chosen = {}
+          try {
+            chosen = JSON.parse(localStorage.getItem('sidebars')) ?? {}
+          } catch {
+            // Broken, so they are as if nothing was chosen.
+          }
+          const widthOf = (name, least, usual, most) =>
+            typeof chosen[name] === 'number' &&
+            chosen[name] >= least &&
+            chosen[name] <= most
+              ? chosen[name]
+              : usual
+          const isBeside = matches('68.8125rem')
+          const isHidden = chosen.isLeftHidden === true
+          let room = innerWidth - 720
+          let right = 0
+          if (
+            isBeside &&
+            chosen.isRightOpen === true &&
+            /^\/groups\/(?!new(\/|$))./.test(path)
+          )
+            right = Math.max(
+              300,
+              Math.min(
+                widthOf('rightWidth', 300, 360, 560),
+                room - (isHidden ? 0 : 72),
+              ),
+            )
+          room -= right
+          const left = widthOf('leftWidth', 220, 270, 400)
+          const isOpen =
+            isBeside &&
+            chosen.isLeftCollapsed !== true &&
+            room >= (right ? left : 220)
+          dataset.sidebars = ''
+          style.setProperty('--right', `${right}px`)
+          style.setProperty(
+            '--left',
+            `${isHidden ? 0 : isOpen ? Math.min(left, room) : 72}px`,
+          )
+        }
+      } catch {
+        // Not allowed to look, so the page starts without.
+      }
+    </script>
+    <script>
       // Text as large as chosen on an iPhone or iPad, where the size of this
       // font tells. Before anything shows, or the text would jump.
       ;(() => {
@@ -165,8 +224,15 @@
       }
       #opening {
         --room: calc(var(--spacing) * 5);
-        --page-side: max(0px, (100vw - 90rem) / 2);
-        --page-rest: max(0px, 100% - var(--page-side) - 90rem);
+        --page-side: max(
+          0px,
+          (100vw - var(--left, 0px) - var(--right, 0px) - 110rem) / 2
+        );
+        --page-rest: max(
+          0px,
+          100% - var(--left, 0px) - var(--right, 0px) - var(--page-side) -
+            110rem
+        );
         /* As in src/index.css. */
         --spacing: clamp(4px, 0.25rem, 5px);
         color: light-dark(#17171c, #f4f4f6);
@@ -189,7 +255,16 @@
       #opening svg {
         width: calc(var(--spacing) * 7);
       }
+      :root[data-sidebars] #opening header {
+        padding-inline: calc(var(--spacing) * 3.5);
+      }
+      /* The button that comes before it. */
+      :root[data-sidebars] #opening svg {
+        margin-left: calc(var(--spacing) * 14);
+      }
       #opening main {
+        margin-right: var(--right);
+        margin-left: var(--left);
         padding-block: calc(var(--spacing) * 6);
       }
       #opening i {

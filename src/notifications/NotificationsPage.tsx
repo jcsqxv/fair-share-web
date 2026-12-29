@@ -23,6 +23,8 @@ import { ListTools } from '@/lists/ListTools'
 import { useChoices } from '@/lists/useChoices'
 import { useKept } from '@/lists/useKept'
 import { describeFound } from '@/lists/words'
+import { heard } from '@/money/heard'
+import { hideIn, useHidden } from '@/money/hidden'
 import { KindIcon } from './KindIcon'
 import { targetOf } from './kinds'
 import { NotificationPane } from './NotificationPane'
@@ -183,7 +185,7 @@ export function NotificationsPage() {
           </p>
         </Section>
       ) : (
-        <div className="grid items-start gap-x-[clamp(1.75rem,5vw,4rem)] px-5 pb-12 md:grid-cols-[minmax(280px,5fr)_minmax(0,7fr)] md:px-10 md:pt-3">
+        <div className="grid items-start gap-x-[clamp(1.75rem,5*var(--page-part),4rem)] px-5 pb-12 md:grid-cols-[minmax(280px,5fr)_minmax(0,7fr)] md:px-10 md:pt-3">
           <nav
             aria-label="Notifications"
             className={`[scrollbar-width:thin] md:sticky md:top-34 md:max-h-[calc(100svh-9.25rem)] md:overflow-y-auto ${id ? 'max-md:hidden' : ''}`}
@@ -350,6 +352,7 @@ function NotificationRow({
 }: NotificationRowProps) {
   const { id, title, groupId, read, createdAt } = notification
   const group = useGroups().data?.find((one) => one.id === groupId)
+  useHidden()
   // The list beside it stays filtered.
   const here = {
     pathname: `/notifications/${id}`,
@@ -371,7 +374,7 @@ function NotificationRow({
           <span
             className={`block text-lg leading-[1.3] ${read ? '' : 'font-bold'}`}
           >
-            {title}
+            {heard(hideIn(title))}
           </span>{' '}
           <span className="block text-muted-foreground">
             {group ? `${group.name}, ` : ''}

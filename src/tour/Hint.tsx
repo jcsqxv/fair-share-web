@@ -4,7 +4,7 @@ import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { useSeen, type SeenName } from './useSeen'
 
-const texts: Record<Exclude<SeenName, 'tour'>, string> = {
+const texts: Record<Exclude<SeenName, 'tour' | 'hint-sidebar'>, string> = {
   'hint-recurring': 'Rent or internet? Choose how often, and it adds itself.',
   'hint-photos': 'Add the receipt, so nobody has to ask what it was.',
   'hint-worked-out':

@@ -151,6 +151,18 @@ it('says why the API refused', async () => {
   )
 })
 
+it('keeps what was typed when someone has too many groups', async () => {
+  mockPost(url, errors.groupLimit)
+  await openApp('/groups/new')
+  await userEvent.type(await nameField(), 'Flat 4B')
+  await waitFor(() => expect(currencyField()).toHaveValue('GHS'))
+  await create()
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    errors.groupLimit.message,
+  )
+  expect(await nameField()).toHaveValue('Flat 4B')
+})
+
 it('sends once for a double click', async () => {
   let sent = 0
   server.use(

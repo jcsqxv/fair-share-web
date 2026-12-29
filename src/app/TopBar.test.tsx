@@ -89,7 +89,7 @@ it.each([
   const router = await openApp(path)
   const bar = await screen.findByRole('banner')
   await waitFor(() => expect(bar).toHaveTextContent(`${text}Cancel`))
-  expect(screen.queryByRole('link', { name: 'Notifications' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Notifications' })).toBeNull()
 
   // Opened directly, so there is nothing to go back to.
   await userEvent.click(screen.getByRole('link', { name: 'Cancel' }))
@@ -109,8 +109,8 @@ it('cancels back to where the person came from', async () => {
 
 it('shows the person’s usual shape', async () => {
   await openApp('/')
-  const link = await screen.findByRole('link', { name: /Ama Owusu/ })
-  expect(link.querySelector('path')).toHaveAttribute(
+  const button = await screen.findByRole('button', { name: /Ama Owusu/ })
+  expect(button.querySelector('path')).toHaveAttribute(
     'd',
     shapeOf(account.id).path,
   )
@@ -118,14 +118,14 @@ it('shows the person’s usual shape', async () => {
 
 it('says whose account it is, by first name where it shows', async () => {
   await openApp('/')
-  const link = await screen.findByRole('link', {
+  const button = await screen.findByRole('button', {
     name: 'Ama Owusu, your account',
   })
-  expect(link).toHaveTextContent(/^Ama$/)
-  expect(link).toHaveAttribute('data-tip', 'Ama Owusu, your account')
+  expect(button).toHaveTextContent(/^Ama$/)
+  expect(button).toHaveAttribute('data-tip', 'Ama Owusu, your account')
 })
 
-const bell = () => screen.findByRole('link', { name: /^Notifications/ })
+const bell = () => screen.findByRole('button', { name: /^Notifications/ })
 
 it.each([
   ['a short name', 'Son', 'Son'],
@@ -138,10 +138,10 @@ it.each([
   await openApp('/', () =>
     mockGet('/api/v1/account', { ...account, displayName: full }),
   )
-  const link = await screen.findByRole('link', {
+  const button = await screen.findByRole('button', {
     name: `${full}, your account`,
   })
-  const name = within(link).getByText(first)
+  const name = within(button).getByText(first)
   expect(name).toHaveClass('max-w-40', 'truncate')
   expect(name.className).not.toMatch(/(^| )w-/)
 })
@@ -158,20 +158,20 @@ it('keeps the bell and the account unseen until the account arrives', async () =
     ),
   )
   // There to be reached all the same.
-  const links = [
+  const buttons = [
     await bell(),
-    screen.getByRole('link', { name: 'Your account' }),
+    screen.getByRole('button', { name: 'Your account' }),
   ]
-  for (const link of links) expect(link).toHaveClass('opacity-0')
+  for (const button of buttons) expect(button).toHaveClass('opacity-0')
   arrive()
-  await screen.findByRole('link', { name: 'Ama Owusu, your account' })
-  for (const link of links) expect(link).not.toHaveClass('opacity-0')
+  await screen.findByRole('button', { name: 'Ama Owusu, your account' })
+  for (const button of buttons) expect(button).not.toHaveClass('opacity-0')
 })
 
 it('shows the bell and the account without a name when it can’t be loaded', async () => {
   await openApp('/', () => mockGetError('/api/v1/account', errors.accessDenied))
-  const link = await screen.findByRole('link', { name: 'Your account' })
-  await waitFor(() => expect(link).not.toHaveClass('opacity-0'))
+  const button = await screen.findByRole('button', { name: 'Your account' })
+  await waitFor(() => expect(button).not.toHaveClass('opacity-0'))
   expect(await bell()).not.toHaveClass('opacity-0')
-  expect(link).toHaveTextContent(/^$/)
+  expect(button).toHaveTextContent(/^$/)
 })

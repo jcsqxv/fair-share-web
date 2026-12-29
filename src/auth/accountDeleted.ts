@@ -2,6 +2,8 @@
 // the person, and signing them in by itself would start a new, empty account.
 const KEY = 'accountDeleted'
 
+const WITH_SIGN_IN = 'with-sign-in'
+
 // For when the browser keeps nothing. Then it holds for this page only.
 let isDeletedHere = false
 
@@ -13,12 +15,21 @@ export function isAccountDeleted(): boolean {
   }
 }
 
+/** Whether Keycloak deleted the email and password along with it. */
+export function isSignInDeleted(): boolean {
+  try {
+    return localStorage.getItem(KEY) === WITH_SIGN_IN
+  } catch {
+    return false
+  }
+}
+
 /** Empties what the browser keeps for every tab, but for this. */
-export function rememberAccountDeleted() {
+export function rememberAccountDeleted(withSignIn = false) {
   isDeletedHere = true
   try {
     localStorage.clear()
-    localStorage.setItem(KEY, 'yes')
+    localStorage.setItem(KEY, withSignIn ? WITH_SIGN_IN : 'yes')
   } catch {
     // Not allowed to, so nothing was kept either.
   }

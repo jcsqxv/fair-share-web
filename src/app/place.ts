@@ -23,6 +23,8 @@ export type Place = {
   partOf?: Place
   /** A step of the tour, which has a bar of its own. */
   isTour?: boolean
+  /** Only says or asks one thing, so nothing shows beside it. */
+  isAlone?: boolean
   /** One of a group's tabs, rather than a page inside. */
   isTab?: boolean
 }

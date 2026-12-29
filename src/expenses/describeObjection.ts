@@ -2,7 +2,7 @@ import { ApiError } from '@/api/errors'
 import { formErrors } from '@/api/formErrors'
 import { describeFailure } from '@/api/describeFailure'
 import type { components } from '@/api/schema'
-import { formatAmount } from '@/money/money'
+import { formatAmount, shownAmount } from '@/money/money'
 import { firstName, type Person } from './draft'
 
 type Schemas = components['schemas']
@@ -142,7 +142,7 @@ export function describeAccepting(
     if (isStuck) {
       return 'Your objection ends. What is on hold for someone who left the group can stay on hold.'
     }
-    const money = (amount: number) => formatAmount(amount, groupCurrency)
+    const money = (amount: number) => shownAmount(amount, groupCurrency)
     const share = splits.find(({ userId }) => userId === you)?.groupAmount ?? 0
     const paid = payers.find(({ userId }) => userId === you)?.groupAmount
     if (paid !== undefined) {
@@ -184,7 +184,7 @@ export function describeObjecting(
     }
   }
   const share = splits.find(({ userId }) => userId === you)?.groupAmount ?? 0
-  const money = formatAmount(share, groupCurrency)
+  const money = shownAmount(share, groupCurrency)
   const action = 'Put my share on hold'
   if (openOnes(expense).some(({ person }) => hasPaid(expense, person.id))) {
     return {
@@ -232,7 +232,7 @@ export function describeEditing(
   const { groupAmountOnHold, groupCurrency } = expense
   if (groupAmountOnHold === 0) return undefined
   const objectors = openOnes(expense).map(({ person }) => find(people, person))
-  const onHold = `${formatAmount(groupAmountOnHold, groupCurrency)} of it is on hold.`
+  const onHold = `${shownAmount(groupAmountOnHold, groupCurrency)} of it is on hold.`
   const [first, ...more] = objectors
   if (!first) return onHold
   const who = whoObjects(

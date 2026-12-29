@@ -10,7 +10,9 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
 import { useMembers } from '@/groups/useMembers'
-import { formatBalance } from '@/money/money'
+import { formatBalance, shownBalance } from '@/money/money'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
 import { askMessage } from '@/sharing/messages'
 import { SendMessage } from '@/sharing/SendMessage'
 import { Hint } from '@/tour/Hint'
@@ -140,6 +142,7 @@ function PlannedBlock({
   const { you, shapes, nameOf, nameForAll, sentence } = usePeople(groupId)
   const { group, canChange } = useGroup(groupId)
   const { members } = useMembers(groupId)
+  useHidden()
   const youReceive = recipientId === you
   // Before it's known what was paid, it could be paid twice.
   const canPay = canChange && knowsPaid
@@ -164,7 +167,10 @@ function PlannedBlock({
       : undefined
   const text = (one: number) => formatBalance(one, currency, amounts)
   // Beside the longest of them, a phone has no room left for the names.
-  const isLong = Math.max(...amounts.map((one) => text(one).length)) > 6
+  const isLong =
+    Math.max(
+      ...amounts.map((one) => shownBalance(one, currency, amounts).length),
+    ) > 6
 
   const content = (
     <>
@@ -180,13 +186,13 @@ function PlannedBlock({
             name: recipientName,
           })}
         </span>{' '}
-        {label}
+        {heard(label)}
       </span>{' '}
       <span
-        className={`text-[min(2rem,10vw)] leading-none font-black tracking-[-0.03em] wrap-anywhere md:text-right md:whitespace-nowrap ${isLong ? 'max-md:col-start-2 max-md:text-[min(1.5rem,7.5vw)]' : ''}`}
+        className={`text-[min(2rem,10vw)] leading-none font-black tracking-[-0.03em] wrap-anywhere md:text-right md:text-[min(2rem,6*var(--page-part))] md:whitespace-nowrap ${isLong ? 'max-md:col-start-2 max-md:text-[min(1.5rem,7.5vw)]' : ''}`}
       >
         <span className="sr-only">{currency} </span>
-        {text(amount)}
+        {heard(text(amount))}
       </span>{' '}
       {(to || asked) && (
         <span className="max-md:col-start-2 md:justify-self-end">

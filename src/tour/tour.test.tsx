@@ -62,7 +62,9 @@ const gotIt = () => screen.queryByRole('button', { name: 'Got it' })
 describe('the tour', () => {
   it('opens on Home for someone new without a group', async () => {
     const router = await openAs([], '/')
-    expect(await step(1)).toHaveFocus()
+    const heading = await step(1)
+    // A moment after it is there.
+    await waitFor(() => expect(heading).toHaveFocus())
     await waitFor(() =>
       expect(document.title).toBe(
         'One group for each thing you share, 1 of 4 - FairShare',
@@ -78,7 +80,8 @@ describe('the tour', () => {
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
     for (const next of [2, 3, 4]) {
       await press('link', 'Next')
-      expect(await step(next)).toHaveFocus()
+      const heading = await step(next)
+      await waitFor(() => expect(heading).toHaveFocus())
     }
     expect(screen.getByRole('link', { name: 'Close' })).toBeInTheDocument()
     await press('link', 'Done')
@@ -220,6 +223,7 @@ describe('in a group that someone else made', () => {
       groupName: group.name,
       memberCount: 3,
       approvalRequired: false,
+      groupFull: false,
       groupId: null,
     })
     mockPost('/api/v1/groups/join', group)

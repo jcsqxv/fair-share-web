@@ -8,7 +8,7 @@ import { LogoBar } from '@/components/Logo'
 export function Opening() {
   return (
     <div className="min-h-svh">
-      <LogoBar />
+      <LogoBar isOpening />
       <div className="page-content">
         <Loading label="Opening FairShare…" />
       </div>

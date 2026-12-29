@@ -1,20 +1,19 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { OidcClient } from 'oidc-client-ts'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { chooseAppearance } from '@/app/appearance'
 import { userManager } from '@/auth/session'
 import { forgetDecimals } from '@/money/decimals'
-import {
-  account,
-  currencies,
-  group,
-  groups,
-  ownDetails,
-  pageOf,
-} from '@/test/data'
+import { account, currencies, groups, ownDetails, pageOf } from '@/test/data'
 import { errors } from '@/test/errors'
-import { mockGet, mockGetError, mockPatch, mockDelete } from '@/test/mockApi'
+import {
+  mockDeleteAccount,
+  mockGet,
+  mockGetError,
+  mockPatch,
+} from '@/test/mockApi'
 import { openApp } from '@/test/openApp'
 
 const url = '/api/v1/account'
@@ -73,7 +72,10 @@ it('lists the sections, with the first one open', async () => {
 
 it('counts as one page to go back from on a computer', async () => {
   const router = await openApp('/')
-  await userEvent.click(await screen.findByRole('link', { name: /Ama Owusu/ }))
+  await userEvent.click(
+    await screen.findByRole('button', { name: /Ama Owusu/ }),
+  )
+  await userEvent.click(screen.getByRole('link', { name: 'Your account' }))
   const nav = await list()
   await userEvent.click(nav.getByRole('link', { name: /^Colours/ }))
   await screen.findByRole('heading', { name: 'Colours' })
@@ -139,7 +141,7 @@ it('saves a new name, which shows at once', async () => {
   expect(sent.map(({ body }) => body)).toEqual([{ displayName: 'Ama Mensah' }])
   expect(screen.getByText('Ama Mensah, GHS')).toBeInTheDocument()
   expect(
-    within(screen.getByRole('banner')).getByRole('link', {
+    within(screen.getByRole('banner')).getByRole('button', {
       name: 'Ama Mensah, your account',
     }),
   ).toBeInTheDocument()
@@ -186,60 +188,48 @@ it('waits for the currencies before it shows amounts', async () => {
   )
 })
 
-it('deletes after asking, then leaves for Keycloak without the tokens', async () => {
+it('sends to Keycloak after asking, and deletes nothing yet', async () => {
   mockGet('/api/v1/groups', pageOf(square))
-  const sent = mockDelete(url, 'deleted')
+  const sent = mockDeleteAccount({ signInDeleted: true })
   // Can't be reached. What happens there is tested in a browser.
-  const leave = vi
-    .spyOn(userManager.metadataService, 'getAuthorizationEndpoint')
-    .mockRejectedValue(new TypeError('Failed to fetch'))
-  chooseAppearance('dark')
+  vi.spyOn(OidcClient.prototype, 'createSigninRequest').mockRejectedValue(
+    new TypeError('Failed to fetch'),
+  )
   await openApp('/account/delete')
   expect(
     await screen.findByText(
-      /at once.*phone number and where you get paid are deleted too.*second step your email and password.*“Deleted user”/,
+      /at once.*Your name, email, password, phone number and where you get paid are deleted.*“Deleted user”/,
     ),
   ).toBeInTheDocument()
-  await press('Delete my account')
+  await press('Delete account')
   expect(screen.getByRole('alertdialog')).toHaveTextContent(
-    /email and password go too, in a second step/,
+    'This can’t be undone. Next, you confirm with your password. Until then, nothing is deleted.',
+  )
+  await confirm('Keep my account')
+  expect(OidcClient.prototype.createSigninRequest).not.toHaveBeenCalled()
+  await press('Delete account')
+  await confirm('Continue')
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Couldn’t reach the sign-in page, so nothing was deleted.',
+  )
+  expect(
+    OidcClient.prototype.createSigninRequest,
+  ).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ prompt: 'login' }),
   )
   expect(sent).toEqual([])
-  await confirm('Delete account')
-  expect(
-    await screen.findByRole('heading', { name: 'Your account is deleted' }),
-  ).toBeInTheDocument()
-  expect(sent).toHaveLength(1)
-  expect(leave).toHaveBeenCalledOnce()
-  expect(localStorage.getItem('appearance')).toBeNull()
-  expect(screen.getByText(/^Your sign-in still exists/)).toBeInTheDocument()
-  expect(await userManager.getUser()).toBeNull()
+  expect(screen.getByRole('button', { name: 'Delete account' })).toBeEnabled()
 })
 
-it('lists what the API says is in the way, and stays signed in', async () => {
+it('names Google to someone who signs in with it', async () => {
   mockGet('/api/v1/groups', pageOf(square))
-  mockDelete(url, {
-    status: 400,
-    code: 'ACCOUNT_DELETION_BLOCKED',
-    message: "Your account can't be deleted until 1 group(s) are sorted out",
-    details: [
-      { field: group.id, message: 'You’re the only admin of Flat 4B.' },
-    ],
-  })
-  const leave = vi.spyOn(
-    userManager.metadataService,
-    'getAuthorizationEndpoint',
+  await openApp('/account/delete', () =>
+    mockGet(url, { ...account, linkedProviders: ['google'] }),
   )
-  await openApp('/account/delete')
-  await press('Delete my account')
-  await confirm('Delete account')
-  const alert = within(await screen.findByRole('alert'))
-  expect(alert.getByText(/^Nothing was deleted/)).toBeInTheDocument()
-  expect(alert.getByRole('link', { name: /only admin/ })).toHaveAttribute(
-    'href',
-    `/groups/${group.id}`,
+  await press('Delete account')
+  expect(screen.getByRole('alertdialog')).toHaveTextContent(
+    'Next, you confirm with Google.',
   )
-  expect(leave).not.toHaveBeenCalled()
 })
 
 it('offers no deletion while it can’t check', async () => {
@@ -255,6 +245,7 @@ it('signs out after asking, and signs in again from there', async () => {
     .mockImplementation(() => userManager.removeUser())
   const enter = vi.spyOn(userManager, 'signinRedirect').mockResolvedValue()
   await openApp('/account/profile')
+  await press('Ama Owusu, your account')
   await press('Sign out')
   expect(leave).not.toHaveBeenCalled()
   await confirm('Sign out')
@@ -270,6 +261,7 @@ it('ends the session here when Keycloak can’t be reached', async () => {
   vi.spyOn(userManager, 'signoutRedirect').mockRejectedValue(new Error('down'))
   chooseAppearance('light')
   await openApp('/account')
+  await press('Ama Owusu, your account')
   await press('Sign out')
   await confirm('Sign out')
   expect(

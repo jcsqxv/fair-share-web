@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { AmountBlock } from '@/money/AmountBlock'
-import { formatAmount } from '@/money/money'
+import { shownAmount } from '@/money/money'
 
 type PayAmountProps = {
   label: string
@@ -30,7 +30,7 @@ export function PayAmount({
           className="mt-3"
           onClick={() => onOffer(offer)}
         >
-          Use {formatAmount(offer, currency)}
+          Use {shownAmount(offer, currency)}
         </Button>
       )}
     </AmountBlock>

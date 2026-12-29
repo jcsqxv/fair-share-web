@@ -24,7 +24,10 @@ import { peopleOptions } from '@/lists/peopleOptions'
 import { useChoices } from '@/lists/useChoices'
 import { useKept } from '@/lists/useKept'
 import { describeFound } from '@/lists/words'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
 import { describeActivity } from './describeActivity'
+import { linkTo } from './linkTo'
 import { useActivity, type Activity } from './useActivity'
 
 const PAGE = 20
@@ -63,6 +66,7 @@ const orderFilter = {
 
 /** Everything that changed in a group, for its members. */
 export function ActivityPage() {
+  useHidden()
   const { id = '' } = useParams()
   const { group, isAdmin } = useGroup(id)
   const account = useAccount()
@@ -201,17 +205,6 @@ function Feed({ groupId, currency, isAdmin }: FeedProps) {
   )
 }
 
-/** The page of what it was about, when that has one. */
-function linkTo({ resourceType, resourceId }: Activity, groupId: string) {
-  const parts: Partial<Record<Activity['resourceType'], string>> = {
-    EXPENSE: 'expenses',
-    SETTLEMENT: 'settlements',
-    RECURRING_EXPENSE: 'recurring-expenses',
-  }
-  const part = parts[resourceType]
-  return part && `/groups/${groupId}/${part}/${resourceId}`
-}
-
 type ActivityRowProps = ReturnType<typeof describeActivity> & {
   entry: Activity
   to: string | undefined
@@ -230,9 +223,11 @@ function ActivityRow({
     <>
       {children}
       <span className="min-w-0 flex-1 wrap-anywhere">
-        <span className="block text-lg leading-[1.3] font-medium">{title}</span>{' '}
+        <span className="block text-lg leading-[1.3] font-medium">
+          {heard(title)}
+        </span>{' '}
         <span className="block text-muted-foreground">
-          {[nameDay(entry.timestamp), ...details].join('. ')}
+          {heard([nameDay(entry.timestamp), ...details].join('. '))}
         </span>
       </span>
     </>

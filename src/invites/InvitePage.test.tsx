@@ -85,6 +85,26 @@ it('does so too when they joined a moment ago', async () => {
   ).toBeInTheDocument()
 })
 
+it('has no button to join a full group', async () => {
+  mockGet(url, { ...invite, groupFull: true })
+  await openApp(`/join/${code}`)
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('This group is full')
+  expect(alert).toHaveTextContent(
+    'A group can have up to 30 people. Ask an admin to make room.',
+  )
+  expect(screen.queryByRole('button', { name: /join/i })).toBeNull()
+})
+
+it('takes a member to a full group all the same', async () => {
+  mockGet(url, { ...invite, groupId: group.id, groupFull: true })
+  mockGroup()
+  await openApp(`/join/${code}`)
+  expect(
+    await screen.findByRole('heading', { name: group.name }),
+  ).toBeInTheDocument()
+})
+
 const dead = 'This invite link doesn’t work any more'
 
 it.each([
@@ -105,6 +125,8 @@ it.each([
 it.each([
   [errors.inviteExpired, dead],
   [errors.archived, 'This group is archived'],
+  [errors.groupFull, errors.groupFull.message],
+  [errors.groupLimit, errors.groupLimit.message],
   [errors.rateLimited, 'Too many requests. You can try again in 12 seconds.'],
   ['no connection' as const, 'Couldn’t reach FairShare.'],
 ])('explains when joining fails', async (error, text) => {

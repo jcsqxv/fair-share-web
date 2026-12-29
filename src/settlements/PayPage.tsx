@@ -13,6 +13,8 @@ import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { useGroup } from '@/groups/useGroup'
 import { formatMoney } from '@/money/money'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
 import { ChoosePayee } from './ChoosePayee'
 import { NothingToPay } from './NothingToPay'
 import { PayForm, type TypedPayment } from './PayForm'
@@ -47,6 +49,7 @@ function Pay({ groupId, recipient }: { groupId: string; recipient: string }) {
   // instead of recording a second one.
   const key = useRef('')
   const tell = useTell()
+  useHidden()
   const saved = useRef(false)
   const pay = usePay(groupId, (payment) => {
     saved.current = true
@@ -104,9 +107,9 @@ function Pay({ groupId, recipient }: { groupId: string; recipient: string }) {
           link={{ to: toOpen, label: 'See the payment' }}
           isAnswer={pay.isError}
         >
-          {to.name} says your payment of {formatMoney(open.amount, currency)}{' '}
-          didn’t arrive. Send new proof of it, or cancel it to record another
-          one.
+          {to.name} says your payment of{' '}
+          {heard(formatMoney(open.amount, currency))} didn’t arrive. Send new
+          proof of it, or cancel it to record another one.
         </NothingToPay>
       )
     }
@@ -117,8 +120,9 @@ function Pay({ groupId, recipient }: { groupId: string; recipient: string }) {
           link={{ to: toOpen, label: 'See the payment' }}
           isAnswer={pay.isError}
         >
-          Your payment of {formatMoney(open.amount, currency)} to {to.name} is
-          waiting for them to confirm it. You can record another one after that.
+          Your payment of {heard(formatMoney(open.amount, currency))} to{' '}
+          {to.name} is waiting for them to confirm it. You can record another
+          one after that.
         </NothingToPay>
       )
     }

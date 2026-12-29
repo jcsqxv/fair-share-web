@@ -9,6 +9,7 @@ import { watchPages } from '@/app/lazyPages'
 import { withMovement } from '@/app/movement'
 import { passPresses } from '@/app/passPresses'
 import { routes } from '@/app/routes'
+import { receiveConfirmation } from '@/auth/confirmDeletion'
 import { finishDeletingSignIn } from '@/auth/deleteSignIn'
 import { keepOutcome } from '@/auth/keycloakPage'
 import { isOpenToAll } from '@/auth/openToAll'
@@ -17,6 +18,10 @@ import './index.css'
 
 // On its way to Keycloak again, so nothing of the app may show.
 if (await finishDeletingSignIn()) await new Promise(() => undefined)
+
+// Someone who has just confirmed that their account is to be deleted. Before the
+// sign-in library sees the address, as this answer isn't one of its own.
+const deleteNow = await receiveConfirmation()
 
 // Renew a token that ran out while the tab was closed or asleep before the
 // first render, so the sign-in screen doesn't show to someone signed in.
@@ -46,4 +51,9 @@ void watchPages(router, routes).then(() => {
       </AuthProvider>
     </StrictMode>,
   )
+  if (!deleteNow || router.state.errors) return
+  // Leaving before every file has arrived would count as one that is missing,
+  // and load the page again.
+  if (document.readyState === 'complete') deleteNow()
+  else window.addEventListener('load', deleteNow, { once: true })
 })

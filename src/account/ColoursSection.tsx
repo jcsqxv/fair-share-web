@@ -58,7 +58,7 @@ export function ColoursSection() {
                 className="size-7 fill-current"
               />
             </span>
-            <span>
+            <span className="min-w-0 wrap-anywhere">
               <span className="block text-lg leading-tight font-medium">
                 {name}
               </span>

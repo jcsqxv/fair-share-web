@@ -35,8 +35,8 @@ export default defineConfig({
           groups: [
             { name: 'first', tags: ['$initial'], priority: 1 },
             {
-              name: 'blocks',
-              test: /src\/components\/(Block|ui\/avatar)\.tsx$/,
+              name: 'avatar',
+              test: /src\/components\/ui\/avatar\.tsx$/,
               priority: 1,
             },
             { name: 'shared', minShareCount: 2 },

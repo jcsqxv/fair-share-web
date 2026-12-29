@@ -178,6 +178,32 @@ export const errors = {
       'Group member with ID 22222222-2222-4222-8222-222222222222 already exists',
     details: [],
   },
+  groupFull: {
+    status: 409,
+    code: 'GROUP_FULL',
+    message: 'This group is full. A group can have up to 30 people.',
+    details: [],
+  },
+  groupLimit: {
+    status: 409,
+    code: 'GROUP_LIMIT_REACHED',
+    message:
+      "You're in 50 groups, which is the most. Leave or archive one first.",
+    details: [],
+  },
+  approvalGroupFull: {
+    status: 409,
+    code: 'APPROVAL_GROUP_FULL',
+    message:
+      'The group is full. Someone has to leave before Jude Addo can join.',
+    details: [],
+  },
+  memberGroupLimit: {
+    status: 409,
+    code: 'MEMBER_GROUP_LIMIT_REACHED',
+    message: "Jude Addo can't join another group right now.",
+    details: [],
+  },
   unsettledBalance: {
     status: 400,
     code: 'UNSETTLED_BALANCE',

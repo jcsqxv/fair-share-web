@@ -40,6 +40,10 @@ export function passPresses() {
     (event) => {
       if (!isLost || !event.isTrusted) return
       isLost = false
+      // The edge of a sidebar did get it, and may have left the pointer since.
+      const { target } = event
+      if (target instanceof Element && target.closest('[role=separator]'))
+        return
       event.preventDefault()
       event.stopPropagation()
       passOn(event)

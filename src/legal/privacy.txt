@@ -59,7 +59,7 @@ You get emails about your groups and reminders of what is open. You can turn bot
 
 ### Deleting your account
 
-You can delete it in the app once everything is settled in your groups. Your name, email address, phone number, payment details, settings, notifications and the text of your comments go straight away. A second step removes your sign-in, with its email address and password. If you skip that step, write to us and we delete it for you.
+You can delete it in the app once everything is settled in your groups. Your name, email address, phone number, payment details, settings, notifications and the text of your comments go straight away. Your sign-in, with its email address and password, goes at the same time. If that part fails, the app tells you; write to us then, and we delete it for you.
 
 Expenses and payments that you were part of stay, without your name, because the others’ balances depend on them. That includes their photos and notes, so remove what you don’t want to stay before you delete your account.
 
@@ -71,4 +71,4 @@ If you aren’t satisfied, you can complain to the Data Protection Commission of
 
 ### Changes
 
-We tell you by email or in the app before something important changes here. This version is from 1 January 2027.
+We tell you by email or in the app before something important changes here. This version is from 2 January 2027.

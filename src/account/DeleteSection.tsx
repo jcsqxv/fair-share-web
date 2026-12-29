@@ -1,36 +1,152 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { ChevronRightIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
-import { api, unwrap } from '@/api/client'
 import { describeFailure } from '@/api/describeFailure'
 import { ApiError } from '@/api/errors'
 import type { components } from '@/api/schema'
-import { deleteSignIn } from '@/auth/deleteSignIn'
+import { askToConfirm } from '@/auth/confirmDeletion'
+import {
+  forgetNotDeleted,
+  getNotDeleted,
+  type NotDeleted,
+} from '@/auth/deletion'
 import { ErrorReference } from '@/components/ErrorReference'
 import { EntryRow } from '@/components/EntryRow'
 import { Loading } from '@/components/Loading'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
+import { useGroupShapes } from '@/groups/groupAvatar'
 import { useGroups } from '@/groups/useGroups'
-import { formatMoney } from '@/money/money'
-import { shapeOf } from './shapes'
+import { formatMoney, shownAmount } from '@/money/money'
+import { heard } from '@/money/heard'
+import { hideIn, useHidden } from '@/money/hidden'
+import { isLongAmount } from '@/money/isLongAmount'
+import { isGoogleOnly } from './isGoogleOnly'
 import { useUnsettledGroups } from './useUnsettledGroups'
 
-type DeleteSectionProps = { account: components['schemas']['UserDetailDTO'] }
+type DeleteSectionProps = {
+  account: components['schemas']['UserDetailDTO']
+}
 
 export function DeleteSection({ account }: DeleteSectionProps) {
-  const queryClient = useQueryClient()
+  useHidden()
+  // Said once: on the way back from confirming, and not on a later visit.
+  const [notDeleted, setNotDeleted] = useState(getNotDeleted)
+  useEffect(forgetNotDeleted, [])
+  const blockers =
+    notDeleted?.why === 'refused' &&
+    notDeleted.error instanceof ApiError &&
+    notDeleted.error.code === 'ACCOUNT_DELETION_BLOCKED'
+      ? notDeleted.error.details
+      : []
+  return (
+    <>
+      {notDeleted &&
+        (blockers.length > 0 ? (
+          <div role="alert" className="mb-6">
+            <p className="mb-3.5 text-md">
+              Nothing was deleted. Sort these out first.
+            </p>
+            <ul className="border-b">
+              {blockers.map(({ field: groupId, message }) => (
+                <li key={groupId} className="border-t">
+                  <Link
+                    to={`/groups/${groupId}`}
+                    className="flex min-h-16 pressable items-center gap-4 py-2.5"
+                  >
+                    <span className="min-w-0 flex-1 wrap-anywhere">
+                      {heard(hideIn(message))}
+                    </span>
+                    <ChevronRightIcon
+                      aria-hidden="true"
+                      className="size-5 shrink-0"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <WhyNot reason={notDeleted} />
+        ))}
+      <Deletion
+        isWithGoogle={isGoogleOnly(account)}
+        hasBlockers={blockers.length > 0}
+        onContinue={() => setNotDeleted(undefined)}
+        onUnreachable={() => setNotDeleted({ why: 'unreachable' })}
+      />
+    </>
+  )
+}
+
+const reasons: Record<Exclude<NotDeleted['why'], 'refused'>, string> = {
+  'not-confirmed': 'You didn’t confirm, so nothing was deleted.',
+  'too-late':
+    'That took too long, so nothing was deleted. You can start again.',
+  'someone-else':
+    'You signed in to another account than the one you wanted to delete. Nothing was deleted.',
+  'not-fresh':
+    'Your new sign-in couldn’t be confirmed, so nothing was deleted. Try again later.',
+  unreachable:
+    'Couldn’t reach the sign-in page, so nothing was deleted. Check your connection, then try again.',
+  'cut-off':
+    'The connection dropped, and your account wasn’t deleted. You can try again.',
+  unknown:
+    'The connection dropped, so your account may or may not have been deleted. If your groups are missing, it was.',
+}
+
+function WhyNot({ reason }: { reason: NotDeleted }) {
+  return (
+    <Notice
+      role="alert"
+      tone={reason.why === 'not-confirmed' ? 'info' : 'problem'}
+      className="mb-6 md:px-5"
+    >
+      {reason.why === 'refused' ? (
+        <>
+          Nothing was deleted. {heard(hideIn(describeFailure(reason.error)))}
+          <ErrorReference error={reason.error} />
+        </>
+      ) : (
+        reasons[reason.why]
+      )}
+    </Notice>
+  )
+}
+
+type DeletionProps = {
+  isWithGoogle: boolean
+  /** The groups in the way are listed already. */
+  hasBlockers: boolean
+  onContinue: () => void
+  onUnreachable: () => void
+}
+
+/** What has to be settled first, or the button. */
+function Deletion({
+  isWithGoogle,
+  hasBlockers,
+  onContinue,
+  onUnreachable,
+}: DeletionProps) {
   const groups = useGroups()
+  const shapes = useGroupShapes()
   const unsettled = useUnsettledGroups()
-  const remove = useMutation({
-    mutationFn: () => unwrap(api.DELETE('/api/v1/account')),
-    onSuccess: () => deleteSignIn(),
-    // A balance may have changed since the page loaded.
-    onError: () =>
-      queryClient.invalidateQueries({ queryKey: ['groups', 'list'] }),
-  })
+  const [isOpening, setIsOpening] = useState(false)
+
+  async function confirm() {
+    setIsOpening(true)
+    onContinue()
+    try {
+      // The browser leaves, so the button stays as it is.
+      await askToConfirm()
+    } catch {
+      setIsOpening(false)
+      onUnreachable()
+    }
+  }
 
   if (groups.isLoadingError) {
     return (
@@ -51,6 +167,7 @@ export function DeleteSection({ account }: DeleteSectionProps) {
   }
   if (!unsettled) return <Loading label="Checking your groups…" />
   if (unsettled.length > 0) {
+    if (hasBlockers) return null
     return (
       <>
         <p className="mb-3.5 text-md">
@@ -62,12 +179,15 @@ export function DeleteSection({ account }: DeleteSectionProps) {
               key={id}
               to={`/groups/${id}/balances`}
               avatar={{
-                shape: shapeOf(account.id),
+                shape: shapes.get(id),
                 tone: yourBalance > 0 ? 'you' : 'other',
               }}
               title={name}
               detail={yourBalance > 0 ? 'You are owed' : 'You owe'}
               amount={formatMoney(Math.abs(yourBalance), currency)}
+              isLong={isLongAmount(
+                shownAmount(Math.abs(yourBalance), currency),
+              )}
             />
           ))}
         </ul>
@@ -75,52 +195,12 @@ export function DeleteSection({ account }: DeleteSectionProps) {
     )
   }
 
-  const { error } = remove
-  const blockers =
-    error instanceof ApiError && error.code === 'ACCOUNT_DELETION_BLOCKED'
-      ? error.details
-      : []
-  const isBusy = remove.isPending || remove.isSuccess
   return (
     <>
-      {error && (
-        <div role="alert" className="mb-6">
-          {blockers.length === 0 ? (
-            <Notice tone="problem" className="md:px-5">
-              {describeFailure(error)}
-              <ErrorReference error={error} />
-            </Notice>
-          ) : (
-            <>
-              <p className="mb-3.5 text-md">
-                Nothing was deleted. Sort these out first.
-              </p>
-              <ul className="border-b">
-                {blockers.map(({ field: groupId, message }) => (
-                  <li key={groupId} className="border-t">
-                    <Link
-                      to={`/groups/${groupId}`}
-                      className="flex min-h-16 pressable items-center gap-4 py-2.5"
-                    >
-                      <span className="min-w-0 flex-1 wrap-anywhere">
-                        {message}
-                      </span>
-                      <ChevronRightIcon
-                        aria-hidden="true"
-                        className="size-5 shrink-0"
-                      />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      )}
       <p className="mb-4 max-w-[60ch] text-pretty">
-        This happens at once and can’t be undone. Your phone number and where
-        you get paid are deleted too, and in a second step your email and
-        password. Past expenses stay, under the name “Deleted user”. The{' '}
+        This happens at once and can’t be undone. Your name, email, password,
+        phone number and where you get paid are deleted. Past expenses stay,
+        under the name “Deleted user”. The{' '}
         <Link
           to="/privacy#deleting-your-account"
           className="underline underline-offset-4 hover:no-underline"
@@ -131,16 +211,15 @@ export function DeleteSection({ account }: DeleteSectionProps) {
       </p>
       <ConfirmDialog
         trigger={
-          <Button size="lg" variant="destructive" disabled={isBusy}>
-            {isBusy ? 'Deleting…' : 'Delete my account'}
+          <Button size="lg" variant="destructive" disabled={isOpening}>
+            {isOpening ? 'Opening…' : 'Delete account'}
           </Button>
         }
         title="Delete your account?"
-        description="This can’t be undone. Your email and password go too, in a second step: you give your password once more, then confirm."
-        confirmLabel="Delete account"
+        description={`This can’t be undone. Next, you confirm with ${isWithGoogle ? 'Google' : 'your password'}. Until then, nothing is deleted.`}
+        confirmLabel="Continue"
         dismissLabel="Keep my account"
-        destructive
-        onConfirm={() => remove.mutate()}
+        onConfirm={() => void confirm()}
       />
     </>
   )

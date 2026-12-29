@@ -6,7 +6,9 @@ import { Section } from '@/components/Section'
 import { ShowMore } from '@/components/ShowMore'
 import { openOnes, whoObjects } from '@/expenses/describeObjection'
 import { useExpense } from '@/expenses/useExpense'
-import { formatAmount } from '@/money/money'
+import { formatAmount, shownAmount } from '@/money/money'
+import { useHidden } from '@/money/hidden'
+import { isLongAmount } from '@/money/isLongAmount'
 import { usePeople } from './usePeople'
 
 const STEP = 6
@@ -59,6 +61,7 @@ type OnHoldRowProps = {
 function OnHoldRow({ groupId, expense, currency }: OnHoldRowProps) {
   const { expenseId, title, amount, objectedBy } = expense
   const { you, shapes, nameOf } = usePeople(groupId)
+  useHidden()
   const [first, ...more] = objectedBy
   // The balances don't come with the reason. It's left out until it's there.
   const details = useExpense(
@@ -85,6 +88,7 @@ function OnHoldRow({ groupId, expense, currency }: OnHoldRowProps) {
       title={title}
       detail={first ? `${who}${reason ? `: “${reason}”` : ''}` : 'On hold'}
       amount={formatAmount(amount, currency)}
+      isLong={isLongAmount(shownAmount(amount, currency))}
     />
   )
 }

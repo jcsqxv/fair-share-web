@@ -18,6 +18,8 @@ import { useChoices } from '@/lists/useChoices'
 import { useMost } from '@/lists/useMost'
 import { describeFound, hasWords, LONG } from '@/lists/words'
 import { formatAmount } from '@/money/money'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
 import { useSeeing } from '@/tour/useSeen'
 import { useBalances, useTotals } from './useBalances'
 import { usePeople } from './usePeople'
@@ -51,7 +53,7 @@ export function WorkedOutPage() {
       <PageTitle>How it was worked out</PageTitle>
       <div
         key={id}
-        className="grid items-start grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 px-5 pt-4 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+        className="grid items-start grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 px-5 pt-4 pb-12 md:px-10 @5xl/page:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
       >
         <Totals groupId={id} />
         <Beside>
@@ -94,7 +96,7 @@ function Beside({ children }: { children: ReactNode }) {
       tabIndex={scrolls ? 0 : undefined}
       role={scrolls ? 'group' : undefined}
       aria-label={scrolls ? 'Fewest payments' : undefined}
-      className="-outline-offset-3 [scrollbar-width:thin] lg:sticky lg:top-31 lg:max-h-[calc(100svh-9.25rem)] lg:overflow-y-auto"
+      className="-outline-offset-3 [scrollbar-width:thin] @5xl/page:sticky @5xl/page:top-31 @5xl/page:max-h-[calc(100svh-9.25rem)] @5xl/page:overflow-y-auto"
     >
       {children}
     </div>
@@ -178,6 +180,7 @@ type MemberRowProps = {
 }
 
 function MemberRow({ member, currency, isYou, children }: MemberRowProps) {
+  useHidden()
   const { balance, paid, share, sent, received, paidOnHold, shareOnHold } =
     member
   const back = sent - received
@@ -200,7 +203,7 @@ function MemberRow({ member, currency, isYou, children }: MemberRowProps) {
   ] as const
   return (
     <li
-      className={`border-t ${isYou ? 'bg-background lg:sticky lg:top-31 lg:z-2 lg:border-b lg:[&+li]:border-t-0' : ''}`}
+      className={`border-t ${isYou ? 'bg-background @5xl/page:sticky @5xl/page:top-31 @5xl/page:z-2 @5xl/page:border-b @5xl/page:[&+li]:border-t-0' : ''}`}
     >
       <div className="flex min-h-15 items-center gap-4 py-2 text-lg leading-tight font-medium">
         {children}
@@ -216,7 +219,7 @@ function MemberRow({ member, currency, isYou, children }: MemberRowProps) {
             <dd
               className={`text-lg wrap-anywhere ${index === 3 ? 'font-bold' : ''}`}
             >
-              {formatAmount(Math.abs(amount), currency)}
+              {heard(formatAmount(Math.abs(amount), currency))}
             </dd>
           </div>
         ))}
@@ -224,13 +227,16 @@ function MemberRow({ member, currency, isYou, children }: MemberRowProps) {
           <div className="col-span-full min-w-0">
             <dt className="text-muted-foreground">On hold, not counted</dt>
             <dd className="text-lg wrap-anywhere">
-              {[
-                paidOnHold > 0 && `${formatAmount(paidOnHold, currency)} paid`,
-                shareOnHold > 0 &&
-                  `${formatAmount(shareOnHold, currency)} of ${isYou ? 'your' : 'their'} part`,
-              ]
-                .filter(Boolean)
-                .join(', ')}
+              {heard(
+                [
+                  paidOnHold > 0 &&
+                    `${formatAmount(paidOnHold, currency)} paid`,
+                  shareOnHold > 0 &&
+                    `${formatAmount(shareOnHold, currency)} of ${isYou ? 'your' : 'their'} part`,
+                ]
+                  .filter(Boolean)
+                  .join(', '),
+              )}
             </dd>
           </div>
         )}
@@ -248,6 +254,7 @@ type FewestPaymentsProps = {
 function FewestPayments({ groupId, plan, currency }: FewestPaymentsProps) {
   const { you, shapes, sentence } = usePeople(groupId)
   const [most, setMost] = useState(STEP)
+  useHidden()
   const shown = plan.slice(0, most)
   return (
     <Section title="Fewest payments">
@@ -278,7 +285,7 @@ function FewestPayments({ groupId, plan, currency }: FewestPaymentsProps) {
                   )}
                 </span>{' '}
                 <span className="ml-auto text-xl font-medium">
-                  {formatAmount(one.amount, currency)}
+                  {heard(formatAmount(one.amount, currency))}
                 </span>
               </li>
             ))}

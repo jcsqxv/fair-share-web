@@ -19,6 +19,8 @@ import { useExpense } from '@/expenses/useExpense'
 import { useGroup } from '@/groups/useGroup'
 import { RequestsToJoin } from '@/invites/RequestsToJoin'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
+import { heard } from '@/money/heard'
+import { hideIn, useHidden } from '@/money/hidden'
 import { PaymentView } from '@/settlements/PaymentView'
 import { usePayment } from '@/settlements/usePayment'
 import { bringsWords, targetOf } from './kinds'
@@ -28,6 +30,7 @@ type PaneProps = { notification: Notification }
 
 /** What a notification is about, with what can be done about it. */
 export function NotificationPane({ notification }: PaneProps) {
+  useHidden()
   const { groupId } = notification
   return groupId ? (
     <InGroup notification={notification} groupId={groupId} />
@@ -114,7 +117,7 @@ function AboutPayment({
       {bringsWords(notification) && (
         <>
           <p className="mb-3.5 wrap-anywhere text-muted-foreground">
-            {notification.title}
+            {heard(hideIn(notification.title))}
             {group && `, in ${group.name}`}
           </p>
           <Words notification={notification} />
@@ -139,6 +142,7 @@ function AboutExpense({
   const you = useAccount().data?.id
   const group = useGroup(groupId).group.data
   const { shapes } = usePeople(groupId)
+  useHidden()
   if (expense.isLoadingError) {
     return (
       <Message notification={notification}>
@@ -159,7 +163,7 @@ function AboutExpense({
   return (
     <Section title={deleted ? <s>{title}</s> : title}>
       <p className="-mt-2 mb-3.5 wrap-anywhere text-muted-foreground">
-        {notification.title}, in {group.name}
+        {heard(hideIn(notification.title))}, in {group.name}
       </p>
       <Words notification={notification} />
       <ExpenseTotal
@@ -195,10 +199,16 @@ type MessageProps = PaneProps & { hasBody?: boolean; children?: ReactNode }
 /** The notification's own words, for one without more to show. */
 function Message({ notification, hasBody = true, children }: MessageProps) {
   const { title, body, createdAt } = notification
+  useHidden()
   return (
-    <Section title={<span className="wrap-anywhere">{title}</span>}>
+    <Section
+      title={<span className="wrap-anywhere">{heard(hideIn(title))}</span>}
+    >
       {hasBody && body && (
-        <p className="mb-2 text-md wrap-anywhere whitespace-pre-line">{body}</p>
+        <p className="mb-2 text-md wrap-anywhere whitespace-pre-line">
+          {/* What people wrote stays as they wrote it. */}
+          {bringsWords(notification) ? body : heard(hideIn(body))}
+        </p>
       )}
       <p className="mb-6 text-muted-foreground">
         Sent {momentInText(createdAt)}
