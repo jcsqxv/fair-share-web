@@ -98,7 +98,7 @@ function YourShare({
   useHidden()
   const currency = useAccount().data?.defaultCurrency
   const share = splits.find(({ userId }) => userId === you)
-  if (!share) return <p>Not split with you</p>
+  if (!share) return <p>You have no share</p>
   const { groupAmount, targetAmount, targetCurrency } = share
   const isOther = targetCurrency !== groupCurrency
   return (

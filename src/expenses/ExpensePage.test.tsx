@@ -199,7 +199,7 @@ it('starts with eight people, the person first', async () => {
   expect(changes()).toHaveLength(16)
 })
 
-it('marks people who left, and says when it isn’t split with the person', async () => {
+it('marks people who left, and says when the person has no share', async () => {
   await open(
     expenseDetail('Taxi', {
       amount: 200,
@@ -208,7 +208,7 @@ it('marks people who left, and says when it isn’t split with the person', asyn
     }),
   )
   expect(total()).toHaveTextContent('Yaw paid, all for Kofi')
-  expect(total()).toHaveTextContent('Not split with you')
+  expect(total()).toHaveTextContent('You have no share')
   expect(changes()[0]).toBe(
     'Yaw (left) gets back Yaw paid 2.00, all for others 2.00',
   )

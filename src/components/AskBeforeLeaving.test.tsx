@@ -89,7 +89,7 @@ it('asks every time Back is pressed', async () => {
 it('doesn’t ask with nothing typed, or only a row opened', async () => {
   const router = await openApp(add)
   await field('What for?')
-  await userEvent.click(screen.getByRole('button', { name: /^Split / }))
+  await userEvent.click(screen.getByRole('button', { name: /^Shared by / }))
   expect(holdsTheTab()).toBe(false)
   await cancel()
   await waitFor(() => expect(router.state.location.pathname).toBe(home))

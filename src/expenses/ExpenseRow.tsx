@@ -94,7 +94,7 @@ function Share({ expense, isLong }: ShareProps) {
   // A share can round to 0, so only this tells whether there is one.
   if (!expense.yourShareCurrency) {
     return (
-      <span className="block text-muted-foreground">Not split with you</span>
+      <span className="block text-muted-foreground">You have no share</span>
     )
   }
   return (

@@ -136,7 +136,7 @@ function RecurringRow({
     >
       <span className="block text-muted-foreground">
         {share === undefined
-          ? 'Not split with you'
+          ? 'You have no share'
           : heard(`Your share ${show(share, currency)}`)}
       </span>
     </EntryRow>

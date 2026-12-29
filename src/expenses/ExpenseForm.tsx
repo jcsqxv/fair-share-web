@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type ReactNode,
@@ -143,6 +144,8 @@ export function ExpenseForm({
     }
 
   const { currency, paidBy, split, repeats } = draft
+  const paidByHelp = useId()
+  const sharedByHelp = useId()
   const sums = workOut(draft, people)
   const { problems } = sums
 
@@ -267,7 +270,7 @@ export function ExpenseForm({
             )}
             <span role="status">
               {sums.addedUpFrom
-                ? `Added up from ${sums.addedUpFrom === 'shares' ? 'the split' : 'what people paid'}`
+                ? `Added up from ${sums.addedUpFrom === 'shares' ? 'the shares' : 'what people paid'}`
                 : wasRefused
                   ? `You can’t enter more than ${most}`
                   : `Up to ${most}`}
@@ -350,6 +353,7 @@ export function ExpenseForm({
               <Segmented
                 legend="Paid by"
                 isLegendHidden
+                aria-describedby={paidByHelp}
                 options={[
                   ...(people.length > MOST_BUTTONS
                     ? [{ value: draft.payer, label: 'One person' }]
@@ -368,9 +372,15 @@ export function ExpenseForm({
                   )
                 }
               />
+              <p id={paidByHelp} className="mt-2.5 text-muted-foreground">
+                {paidBy === 'several'
+                  ? 'Type what each person paid. Their shares don’t change.'
+                  : 'Whose money was used.'}
+              </p>
               {paidBy === 'several' ? (
                 <ExactRows
                   legend="What each person paid"
+                  describedBy={paidByHelp}
                   done="paid"
                   people={people}
                   shapes={shapes}
@@ -385,6 +395,7 @@ export function ExpenseForm({
               ) : (
                 people.length > MOST_BUTTONS && (
                   <PayerRows
+                    describedBy={paidByHelp}
                     people={people}
                     shapes={shapes}
                     payer={draft.payer}
@@ -399,11 +410,11 @@ export function ExpenseForm({
               )}
             </FormRow>
             <FormRow
-              label="Split"
+              label="Shared by"
               value={
                 split === 'exact'
                   ? 'Exact amounts'
-                  : `Equally, ${included.length === people.length ? `all ${people.length}` : `${included.length} of ${people.length}`}`
+                  : `${included.length === people.length ? `All ${people.length}` : `${included.length} of ${people.length}`}, equally`
               }
               art={
                 <Shapes
@@ -414,9 +425,15 @@ export function ExpenseForm({
               hasProblem={Boolean(problems.shares)}
               isRed={Boolean(problems.shares)}
             >
+              <p id={sharedByHelp} className="mb-2.5 text-muted-foreground">
+                {split === 'equal'
+                  ? 'Who it was for. It doesn’t matter who paid.'
+                  : 'Type each person’s share. Together they make the total.'}
+              </p>
               <Segmented
-                legend="Split"
+                legend="Shared by"
                 isLegendHidden
+                aria-describedby={sharedByHelp}
                 options={[
                   { value: 'equal', label: 'Equally' },
                   { value: 'exact', label: 'Exact amounts' },
@@ -439,6 +456,7 @@ export function ExpenseForm({
               />
               {split === 'equal' ? (
                 <EqualRows
+                  describedBy={sharedByHelp}
                   people={people}
                   shapes={shapes}
                   currency={currency}
@@ -450,6 +468,7 @@ export function ExpenseForm({
               ) : (
                 <ExactRows
                   legend="Each person’s share"
+                  describedBy={sharedByHelp}
                   done="shared"
                   people={people}
                   shapes={shapes}

@@ -56,9 +56,9 @@ it('adds an expense the person paid, split between everyone', async () => {
   const sent = mockPost(url, groceries)
   const router = await fill()
   expect(result()).toHaveTextContent(/You’ll be owed\s?GHS\s200/)
-  expect(result()).toHaveTextContent(/Your share is GHS\s100\.00/)
+  expect(result()).toHaveTextContent(/your share is GHS\s100\.00/)
   expect(row('Paid by')).toHaveAccessibleName('Paid by You')
-  expect(row('Split')).toHaveAccessibleName('Split Equally, all 3')
+  expect(row('Shared by')).toHaveAccessibleName('Shared by All 3, equally')
   expect(row('Date')).toHaveAccessibleName('Date Today')
   expect(row('Photos')).toHaveAccessibleName('Photos None')
   await userEvent.click(save())
@@ -83,10 +83,18 @@ it('adds an expense the person paid, split between everyone', async () => {
 it('shares the rest between whoever has nothing typed', async () => {
   const sent = mockPost(url, groceries)
   await fill('100.00')
-  expect(row('Split')).toHaveAttribute('aria-expanded', 'false')
-  await open('Split')
-  expect(row('Split')).toHaveAttribute('aria-expanded', 'true')
+  expect(row('Shared by')).toHaveAttribute('aria-expanded', 'false')
+  await open('Shared by')
+  expect(row('Shared by')).toHaveAttribute('aria-expanded', 'true')
+  expect(
+    screen.getAllByRole('group', { name: 'Shared by' })[0],
+  ).toHaveAccessibleDescription('Who it was for. It doesn’t matter who paid.')
   await choose('Exact amounts')
+  expect(
+    screen.getByRole('group', { name: 'Each person’s share' }),
+  ).toHaveAccessibleDescription(
+    'Type each person’s share. Together they make the total.',
+  )
   const shares = within(
     screen.getByRole('group', { name: 'Each person’s share' }),
   )
@@ -117,13 +125,13 @@ it('shares the rest between whoever has nothing typed', async () => {
 it('adds up an empty amount, until one is typed', async () => {
   await openApp(`${home}/expenses/new`)
   await title()
-  await open('Split')
+  await open('Shared by')
   await choose('Exact amounts')
   await userEvent.type(screen.getByRole('textbox', { name: 'You' }), '20')
   await userEvent.type(screen.getByRole('textbox', { name: 'Kofi' }), '35.50')
   expect(amount()).toHaveValue('')
   expect(amount()).toHaveAttribute('placeholder', '55.50')
-  expect(amount()).toHaveAccessibleDescription('Added up from the split')
+  expect(amount()).toHaveAccessibleDescription('Added up from the shares')
   await userEvent.type(amount(), '60')
   expect(amount()).toHaveAccessibleDescription(
     /^Up to GHS\s10,000,000,000\.00$/,
@@ -169,7 +177,7 @@ it('takes several payments, and says what is left until they add up', async () =
 
 it('opens the split when a new amount no longer fits it', async () => {
   await fill('100')
-  await open('Split')
+  await open('Shared by')
   await choose('Exact amounts')
   for (const [name, text] of [
     ['You', '50'],
@@ -178,10 +186,10 @@ it('opens the split when a new amount no longer fits it', async () => {
   ] as const) {
     await userEvent.type(screen.getByRole('textbox', { name: name }), text)
   }
-  await open('Split')
-  expect(row('Split')).toHaveAttribute('aria-expanded', 'false')
+  await open('Shared by')
+  expect(row('Shared by')).toHaveAttribute('aria-expanded', 'false')
   await userEvent.type(amount(), '0')
-  expect(row('Split')).toHaveAttribute('aria-expanded', 'true')
+  expect(row('Shared by')).toHaveAttribute('aria-expanded', 'true')
   expect(
     screen.getByRole('textbox', { name: 'You' }),
   ).toHaveAccessibleDescription('900.00 left')
@@ -193,9 +201,9 @@ it('leaves out whoever is not ticked, and takes another payer', async () => {
   await fill()
   await open('Paid by')
   await choose('Esi')
-  await open('Split')
+  await open('Shared by')
   await userEvent.click(screen.getByRole('checkbox', { name: 'Kofi' }))
-  expect(row('Split')).toHaveAccessibleName('Split Equally, 2 of 3')
+  expect(row('Shared by')).toHaveAccessibleName('Shared by 2 of 3, equally')
   expect(result()).toHaveTextContent(/You’ll owe Esi\s?GHS\s150/)
   await userEvent.click(save())
   await waitFor(() => expect(sent).toHaveLength(1))
@@ -208,7 +216,7 @@ it('leaves out whoever is not ticked, and takes another payer', async () => {
 
 it('keeps out whoever was not ticked when amounts are typed instead', async () => {
   await fill()
-  await open('Split')
+  await open('Shared by')
   await userEvent.click(screen.getByRole('checkbox', { name: 'Kofi' }))
   await choose('Exact amounts')
   expect(screen.getByRole('textbox', { name: 'Kofi' })).toHaveValue('0')
@@ -236,10 +244,11 @@ it('finds people by name in a large group', async () => {
   expect(row('Paid by')).toHaveAccessibleName('Paid by Kofi')
   await open('Paid by')
 
-  await open('Split')
+  await open('Shared by')
   await userEvent.click(screen.getByRole('button', { name: 'None' }))
   expect(screen.getByText('Choose at least one person')).toBeVisible()
-  const split = within(screen.getByRole('group', { name: 'Split between' }))
+  // The buttons for how, then the people.
+  const split = within(screen.getAllByRole('group', { name: 'Shared by' })[1]!)
   await userEvent.type(split.getByRole('searchbox'), '3')
   await userEvent.click(split.getByRole('checkbox', { name: 'Person 3' }))
   await userEvent.click(save())

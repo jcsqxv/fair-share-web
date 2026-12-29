@@ -9,6 +9,7 @@ type SegmentedProps<T extends string> = {
   value: T
   onValueChange: (value: T) => void
   className?: string
+  'aria-describedby'?: string
 }
 
 /** One choice out of a few, all visible. Radio buttons underneath. */
@@ -19,10 +20,15 @@ export function Segmented<T extends string>({
   value,
   onValueChange,
   className,
+  'aria-describedby': describedBy,
 }: SegmentedProps<T>) {
   const name = useId()
   return (
-    <fieldset data-slot="segmented" className={cn('min-w-0', className)}>
+    <fieldset
+      data-slot="segmented"
+      aria-describedby={describedBy}
+      className={cn('min-w-0', className)}
+    >
       <legend
         className={isLegendHidden ? 'sr-only' : 'mb-1.5 text-[0.9375rem]'}
       >

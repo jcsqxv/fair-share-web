@@ -38,7 +38,7 @@ export function describeOutcome(
   )
   const wrong = [
     problems.payments && `Paid by: ${problems.payments.text}.`,
-    problems.shares && `Split: ${problems.shares.text}.`,
+    problems.shares && `Shared by: ${problems.shares.text}.`,
   ].filter(Boolean)
 
   return {
@@ -53,9 +53,39 @@ export function describeOutcome(
       ? 'Type an amount to see what changes.'
       : wrong.length > 0
         ? wrong.join(' ')
-        : share
-          ? `Your share is ${shownMoney(share, draft.currency)}.`
-          : 'You have no share in this.',
+        : explain(),
     tone: net > 0 ? 'you' : net < 0 ? 'other' : 'settled',
+  }
+
+  /** The person's own case: who paid, their share, and what follows. */
+  function explain(): string {
+    const money = (amount: number) => shownMoney(amount, draft.currency)
+    const own = paid.get(you) ?? 0
+    // What repeats hasn't been paid yet.
+    const repeats = Boolean(draft.repeats)
+
+    if (own) {
+      const youPaid = `You ${repeats ? 'pay' : 'paid'} ${money(own)}`
+      if (!net) return `${youPaid}, which is your share.`
+      if (!share && payers.length === 0) {
+        return `${youPaid} and have no share, so you’re owed all of it.`
+      }
+      const then = `so you${net > 0 ? '’re owed' : ' owe'} ${money(Math.abs(net))}.`
+      return share
+        ? `${youPaid} and your share is ${money(share)}, ${then}`
+        : `${youPaid} and have no share, ${then}`
+    }
+    if (!share) return 'You have no share in this.'
+
+    const [first, second] = payers
+    const only = payers.length === 1 ? first?.short : undefined
+    const who = only
+      ? `${only} ${repeats ? 'pays' : 'paid'} ${money(total)}`
+      : `${
+          payers.length === 2
+            ? `${first?.short} and ${second?.short}`
+            : `${first?.short} and ${payers.length - 1} others`
+        } ${repeats ? 'pay' : 'paid'}`
+    return `${who}. Your share is ${money(share)}, so you owe ${only ? `${only} ` : ''}${money(share)}.`
   }
 }
