@@ -20,29 +20,26 @@ export function useBalances(groupId: string) {
 }
 
 /**
- * The person's own payments in a group, sent and received, the newest first.
- * Cancelled ones are left out, as nothing came of them.
+ * The person's own payments in a group that may still be open, sent and
+ * received, the newest first.
  */
 export function useOwnPayments(groupId: string) {
   const userId = useAccount().data?.id ?? ''
   return useQuery({
     queryKey: ['groups', groupId, 'settlements', 'own', userId],
     enabled: userId !== '',
-    queryFn: () => readPayments(groupId, notCancelled, userId),
+    queryFn: () => readPayments(groupId, unsettled, userId),
   })
 }
 
-const notCancelled: Settlement['status'][] = [
-  'PENDING',
-  'CONFIRMED',
-  'DISPUTED',
-]
+/** Only these can be open. Disputed ones can be closed as well. */
+const unsettled: Settlement['status'][] = ['PENDING', 'DISPUTED']
 
 /** The same for everyone in the group. */
 export function useAllPayments(groupId: string) {
   return useQuery({
     queryKey: ['groups', groupId, 'settlements', 'all'],
-    queryFn: () => readPayments(groupId, notCancelled),
+    queryFn: () => readPayments(groupId, unsettled),
   })
 }
 

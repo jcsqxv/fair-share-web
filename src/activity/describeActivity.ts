@@ -141,9 +141,11 @@ export function describeActivity(
 
     case 'SETTLEMENT_INITIATED':
       return say(
-        `${who} paid ${[personOf(is.text('recipientId')), money(is)].filter(Boolean).join(' ')}`,
+        `${who} ${isYou ? 'paid' : 'said they paid'} ${[personOf(is.text('recipientId')), money(is)].filter(Boolean).join(' ')}`,
       )
     // The API doesn't say how much these were, or between whom.
+    case 'SETTLEMENT_PROOF_SENT':
+      return say(`${who} sent new proof of a payment`)
     case 'SETTLEMENT_CONFIRMED':
       return say(`${who} confirmed a payment`)
     case 'SETTLEMENT_DISPUTED':

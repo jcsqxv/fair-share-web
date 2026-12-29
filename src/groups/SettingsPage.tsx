@@ -60,24 +60,22 @@ export function SettingsPage() {
         </div>
       </Section>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-8.5">
-        {isAdmin && (
-          <Section title="History">
-            <Link
-              to={`/groups/${id}/activity`}
-              className="flex min-h-19 pressable items-center gap-4 border-y py-2.5"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block text-lg leading-[1.3] font-medium">
-                  Activity
-                </span>{' '}
-                <span className="block text-muted-foreground">
-                  Everything that has changed
-                </span>
+        <Section title="History">
+          <Link
+            to={`/groups/${id}/activity`}
+            className="flex min-h-19 pressable items-center gap-4 border-y py-2.5"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg leading-[1.3] font-medium">
+                Activity
+              </span>{' '}
+              <span className="block text-muted-foreground">
+                Everything that has changed
               </span>
-              <ChevronRightIcon aria-hidden="true" className="size-5" />
-            </Link>
-          </Section>
-        )}
+            </span>
+            <ChevronRightIcon aria-hidden="true" className="size-5" />
+          </Link>
+        </Section>
         <LeaveGroup group={group.data} />
         {isAdmin && <ArchiveGroup group={group.data} />}
       </div>

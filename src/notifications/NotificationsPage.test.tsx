@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { shapeOf } from '@/account/shapes'
+import { queryClient } from '@/app/queryClient'
 import { endSession } from '@/auth/session'
 import {
   groceries,
@@ -47,12 +48,27 @@ const added = notification('EXPENSE_ADDED', 'Kofi added Groceries', {
 })
 const three = [paid, asked, added]
 
+/** Answers with those that match, as the API does. */
+const mockList = (all: (typeof paid)[]) =>
+  mockGet(url, ({ searchParams }) =>
+    pageOf(
+      all.filter(
+        (one) =>
+          (searchParams.get('read') !== 'false' || !one.read) &&
+          one.title.includes(searchParams.get('q') ?? ''),
+      ),
+      Number(searchParams.get('page') ?? 0),
+    ),
+  )
+
 beforeEach(() => {
   mockGroup()
   mockGet('/api/v1/groups', pageOf(groups))
   mockGet('/api/v1/account/join-requests', [])
   mockGet('/api/v1/account/to-do', [])
-  mockGet(url, pageOf(three))
+  mockList(three)
+  // For one that was read before, as it's read again when it's opened.
+  mockPatch(readUrl, added)
   mockGet(countUrl, { count: 2 })
 })
 afterEach(() => {
@@ -80,7 +96,7 @@ const text = (element: HTMLElement) =>
   element.textContent.replace(/\s+/g, ' ').trim()
 
 it('lists them, saying which are unread', async () => {
-  await openApp('/notifications')
+  await openApp('/notifications?show=read')
   const nav = await list()
   await waitFor(() =>
     expect(nav.getAllByRole('link').map(text)).toEqual([
@@ -238,7 +254,9 @@ it('goes straight to what it is about on a phone', async () => {
     name: 'Back to Notifications',
   })
   await userEvent.click(back!)
-  expect(await row(/^Kofi says/)).not.toHaveTextContent('Unread')
+  const nav = await list()
+  await nav.findByRole('link', { name: /^Jude asked/ })
+  expect(nav.queryByRole('link', { name: /^Kofi says/ })).toBeNull()
 })
 
 it('marks all as read', async () => {
@@ -246,6 +264,7 @@ it('marks all as read', async () => {
   await openApp('/notifications')
   const button = await screen.findByRole('button', { name: 'Mark all as read' })
   mockGet(countUrl, { count: 0 })
+  mockList(three.map((one) => ({ ...one, read: true })))
   await userEvent.click(button)
   const done = await screen.findByText('All marked as read')
   expect(done.closest('[role=status]')).toHaveFocus()
@@ -262,8 +281,8 @@ it('shows 20 at a time', async () => {
   const many = Array.from({ length: 21 }, (_, i) =>
     notification('MEMBER_JOINED', `Person ${i} joined`, { read: true }),
   )
-  mockGet(url, (from) => pageOf(many, Number(from.searchParams.get('page'))))
-  await openApp('/notifications')
+  mockList(many)
+  await openApp('/notifications?show=read')
   expect(await screen.findByText('20 of 21')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Show more' }))
   expect(await row(/^Person 20/)).toBeInTheDocument()
@@ -373,4 +392,141 @@ it('shows a kind it doesn’t know', async () => {
   await openApp('/notifications')
   expect(await row(/^Something new/)).toBeVisible()
   expect(await screen.findByRole('link', { name: 'Open group' })).toBeVisible()
+})
+
+const names = async () =>
+  (await list())
+    .queryAllByRole('link')
+    .map((one) => text(one).split(' Flat')[0])
+const kofis = 'Kofi says GHS 50.00 is paid'
+const judes = 'Jude asked to join'
+const kofis2 = 'Kofi added Groceries'
+const press = async (name: string) =>
+  userEvent.click(await screen.findByRole('button', { name }))
+
+it('opens with the unread ones, and shows the read ones on request', async () => {
+  const router = await openApp('/notifications')
+  await row(/^Kofi says/)
+  expect(await names()).toEqual([kofis, judes])
+  await press('Show read')
+  await waitFor(async () =>
+    expect(await names()).toEqual([kofis, judes, kofis2]),
+  )
+  expect(router.state.location.search).toBe('?show=read')
+  expect(screen.getByRole('button', { name: 'Hide read' })).toHaveFocus()
+  await press('Hide read')
+  await waitFor(async () => expect(await names()).toEqual([kofis, judes]))
+  expect(router.state.location.search).toBe('')
+})
+
+it('keeps the one being read until another is chosen', async () => {
+  let all = three
+  mockGet('/api/v1/groups/{groupId}/join-requests', [wantsToJoin])
+  mockGet(url, ({ searchParams }) =>
+    pageOf(
+      all.filter((one) => searchParams.get('read') !== 'false' || !one.read),
+    ),
+  )
+  mockPatch(readUrl, { ...paid, read: true })
+  await openApp('/notifications')
+  await userEvent.click(await row(/^Kofi says/))
+  await waitFor(async () =>
+    expect(await row(/^Kofi says/)).not.toHaveTextContent('Unread'),
+  )
+  expect(await names()).toEqual([kofis, judes])
+
+  // Loading the list again doesn't take it away either.
+  const newer = notification('MEMBER_JOINED', 'Yaw joined', {
+    createdAt: '2026-12-02T09:00:00Z',
+  })
+  all = [newer, { ...paid, read: true }, asked, added]
+  await act(() =>
+    queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+  )
+  await row(/^Yaw joined/)
+  expect((await names()).slice(1).toSorted()).toEqual([judes, kofis])
+
+  mockPatch(readUrl, { ...asked, read: true })
+  const next = await row(/^Jude asked/)
+  await userEvent.click(next)
+  await waitFor(async () =>
+    expect(await names()).toEqual(['Yaw joined', judes]),
+  )
+  expect(await row(/^Jude asked/)).toHaveFocus()
+})
+
+it('keeps the first one after it was used without choosing it', async () => {
+  const sent = mockPatch(readUrl, { ...paid, read: true })
+  await openApp('/notifications')
+  await press('It didn’t arrive')
+  await waitFor(() => expect(sent).toHaveLength(1))
+  await waitFor(async () =>
+    expect(await row(/^Kofi says/)).not.toHaveTextContent('Unread'),
+  )
+  expect(await names()).toEqual([kofis, judes])
+  expect(await row(/^Kofi says/)).toHaveAttribute('aria-current', 'true')
+  expect(screen.getByLabelText('Tell Kofi what’s wrong')).toBeVisible()
+})
+
+it('says when everything is read, with one button for the rest', async () => {
+  mockList([added])
+  mockGet(countUrl, { count: 0 })
+  await openApp('/notifications')
+  expect(
+    await screen.findByRole('heading', { name: 'You’ve read everything' }),
+  ).toBeVisible()
+  expect(screen.getAllByRole('button', { name: 'Show read' })).toHaveLength(1)
+  await press('Show read')
+  expect(await row(/^Kofi added/)).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Hide read' })).toHaveFocus()
+  await press('Hide read')
+  await screen.findByRole('heading', { name: 'You’ve read everything' })
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Show read' })).toHaveFocus(),
+  )
+})
+
+it('searches in read ones too, and says so', async () => {
+  await openApp('/notifications')
+  await userEvent.type(
+    await screen.findByRole('searchbox', { name: 'Search notifications' }),
+    'Groceries',
+  )
+  expect(
+    await screen.findByText('1 notification matches. Read ones are included'),
+  ).toHaveRole('status')
+  expect(await names()).toEqual([kofis2])
+  expect(
+    screen.queryByRole('button', { name: /^(Show|Hide) read$/ }),
+  ).toBeNull()
+})
+
+it('skips none when some were read before loading more', async () => {
+  let all = Array.from({ length: 25 }, (_, i) =>
+    notification('MEMBER_JOINED', `Person ${i} joined`, {
+      createdAt: `2026-12-01T09:00:${59 - i}Z`,
+    }),
+  )
+  mockGet(url, ({ searchParams }) =>
+    pageOf(
+      all.filter((one) => !one.read),
+      Number(searchParams.get('page') ?? 0),
+    ),
+  )
+  const read = (index: number) => {
+    all = all.map((one, i) => (i === index ? { ...one, read: true } : one))
+    mockPatch(readUrl, all[index]!)
+  }
+  await openApp('/notifications')
+  for (const index of [0, 1]) {
+    read(index)
+    const name = new RegExp(`^Person ${index} `)
+    await userEvent.click(await row(name))
+    await waitFor(async () =>
+      expect(await row(name)).not.toHaveTextContent('Unread'),
+    )
+  }
+  expect(await screen.findByText('19 of 24')).toBeVisible()
+  await press('Show more')
+  await waitFor(async () => expect(await names()).toHaveLength(24))
 })

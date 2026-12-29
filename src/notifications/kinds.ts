@@ -6,10 +6,12 @@ export function toneOf({ type }: Notification) {
     case 'SETTLEMENT_DISPUTED':
       return 'problem'
     case 'SETTLEMENT_INITIATED':
+    case 'SETTLEMENT_PROOF_SENT':
     case 'JOIN_REQUESTED':
     case 'RECURRING_EXPENSE_PAUSED':
     case 'EXPENSE_OBJECTED':
     case 'EXPENSE_OBJECTION_ANSWERED':
+    case 'EXPENSE_OBJECTION_INSISTED':
       return 'waiting'
     default:
       return 'other'
@@ -20,6 +22,7 @@ export function toneOf({ type }: Notification) {
 export const isAboutObjection = ({ type }: Notification) =>
   type === 'EXPENSE_OBJECTED' ||
   type === 'EXPENSE_OBJECTION_ANSWERED' ||
+  type === 'EXPENSE_OBJECTION_INSISTED' ||
   type === 'EXPENSE_OBJECTION_ENDED'
 
 type Target = { to: string; label: string }

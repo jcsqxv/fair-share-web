@@ -2,8 +2,7 @@ import { useRef } from 'react'
 
 import type { components } from '@/api/schema'
 import { nameDate, nameDay } from '@/app/dates'
-import { needsAnswer } from '@/balances/standing'
-import { useBalances, useOwnPayments } from '@/balances/useBalances'
+import { useBalances } from '@/balances/useBalances'
 import { usePeople } from '@/balances/usePeople'
 import { Fact, Facts } from '@/components/Section'
 import { ShapeArt } from '@/components/ShapeArt'
@@ -12,6 +11,7 @@ import { BlockAmount } from '@/money/BlockAmount'
 import { formatAmount } from '@/money/money'
 import { describePayment } from './describePayment'
 import { PaymentActions } from './PaymentActions'
+import { PaymentHistory } from './PaymentHistory'
 import { PaymentProof } from './PaymentProof'
 
 type Payment = components['schemas']['SettlementDTO']
@@ -48,7 +48,6 @@ export function PaymentView({
   const { canChange } = useGroup(id)
   const { you, shapes, nameOf } = usePeople(id)
   const balances = useBalances(id).data
-  const own = useOwnPayments(id).data
   const heading = useRef<HTMLHeadingElement>(null)
   const Heading = isInPane ? 'h2' : 'h1'
 
@@ -101,7 +100,7 @@ export function PaymentView({
             tabIndex={-1}
             className="relative text-[clamp(min(1.625rem,9vw),3.6vw,2.25rem)] leading-[1.1] wrap-anywhere outline-none"
           >
-            {describePayment(status, { ...names, youPaid, youReceive })}
+            {describePayment(payment, { ...names, youPaid, youReceive })}
           </Heading>
           <p className="relative">
             <BlockAmount
@@ -118,6 +117,12 @@ export function PaymentView({
           {status === 'DISPUTED' && disputeReason && (
             <p className="py-4 text-lg wrap-anywhere whitespace-pre-line">
               “{disputeReason}”
+            </p>
+          )}
+          {status === 'DISPUTED' && !payment.open && (
+            <p className="py-4">
+              This is closed: {youPaid ? 'you have' : `${names.payer} has`}{' '}
+              recorded another payment or settled up since.
             </p>
           )}
           <div className="border-b [&>dl>:first-child]:border-t-0">
@@ -154,18 +159,15 @@ export function PaymentView({
             youPaid={youPaid}
             youReceive={youReceive}
             canChange={canChange}
-            canSendAgain={
-              canChange &&
-              youPaid &&
-              status === 'DISPUTED' &&
-              you !== undefined &&
-              needsAnswer(own ?? [], balances?.raw ?? [], you).some(
-                (one) => one.id === payment.id,
-              )
-            }
             // The button that was pressed is gone. A dialog that just closed
             // still gives it the focus back, so this waits for that.
             onAnswered={() => setTimeout(() => heading.current?.focus())}
+          />
+          <PaymentHistory
+            payment={payment}
+            name={`${youPaid ? 'your payment' : `${names.payer}’s payment`}`}
+            onReload={onReload}
+            level={isInPane ? 3 : 2}
           />
         </div>
       </div>

@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
 
-import { ApiError } from '@/api/errors'
-import { formErrors } from '@/api/formErrors'
 import type { components } from '@/api/schema'
 import { useTell } from '@/app/messages'
 import { ErrorReference } from '@/components/ErrorReference'
@@ -12,7 +10,8 @@ import { Field } from '@/components/ui/field'
 import { Notice } from '@/components/ui/notice'
 import { Textarea } from '@/components/ui/textarea'
 import { formatMoney } from '@/money/money'
-import { useAnswer } from './usePayment'
+import { describeAnswerError } from './describeAnswerError'
+import { useAnswer, type Answer } from './usePayment'
 
 type Payment = components['schemas']['SettlementDTO']
 
@@ -26,8 +25,6 @@ type PaymentActionsProps = {
   youPaid: boolean
   youReceive: boolean
   canChange: boolean
-  /** It didn't arrive, and there's still something to pay. */
-  canSendAgain: boolean
   onAnswered: () => void
 }
 
@@ -39,7 +36,6 @@ export function PaymentActions({
   youPaid,
   youReceive,
   canChange,
-  canSendAgain,
   onAnswered,
 }: PaymentActionsProps) {
   const [isRefusing, setRefusing] = useState(false)
@@ -55,9 +51,18 @@ export function PaymentActions({
     onAnswered()
   })
   const isBusy = answer.isPending
-  const isWaiting = payment.status === 'PENDING'
+  const { open, canConfirm, canDispute, canSendProof, canCancel } = payment
+  const isDisputed = payment.status === 'DISPUTED'
+  const can: Record<Answer['kind'], boolean> = {
+    confirm: canConfirm,
+    dispute: canDispute,
+    cancel: canCancel,
+  }
   const amount = formatMoney(payment.amount, payment.currency)
-  const { general, reason } = describeAnswerError(answer.error, isWaiting)
+  const { general, reason } = describeAnswerError(
+    answer.error,
+    answer.variables !== undefined && can[answer.variables.kind],
+  )
 
   return (
     <div className="mt-6 flex flex-col gap-5">
@@ -67,10 +72,10 @@ export function PaymentActions({
           <ErrorReference error={answer.error} />
         </Notice>
       )}
-      {isWaiting && !canChange && (youPaid || youReceive) && (
+      {open && !canChange && (youPaid || youReceive) && (
         <p>This group is archived, so nothing in it can be changed.</p>
       )}
-      {isWaiting && canChange && youReceive && isRefusing && (
+      {canDispute && isRefusing && (
         <RefuseForm
           name={payer}
           error={reason}
@@ -80,30 +85,43 @@ export function PaymentActions({
         />
       )}
       <div className="flex flex-wrap gap-2.5 empty:hidden max-md:*:flex-auto">
-        {isWaiting && canChange && youReceive && !isRefusing && (
-          <>
-            <ConfirmDialog
-              trigger={
-                <Button size="lg" disabled={isBusy}>
-                  {isBusy ? 'Saving…' : 'It arrived'}
-                </Button>
-              }
-              title={`Did ${amount} arrive from ${payer}?`}
-              description="It then counts in both your balances. This can’t be undone."
-              confirmLabel="Yes, it arrived"
-              onConfirm={() => answer.mutate({ kind: 'confirm' })}
-            />
-            <Button
-              size="lg"
-              variant="outline"
-              disabled={isBusy}
-              onClick={() => setRefusing(true)}
+        {canSendProof && (
+          <Button asChild size="lg">
+            <Link
+              to={`/groups/${payment.groupId}/settlements/${payment.id}/proof`}
             >
-              It didn’t arrive
-            </Button>
-          </>
+              Send new proof
+            </Link>
+          </Button>
         )}
-        {isWaiting && canChange && youPaid && (
+        {canConfirm && !(canDispute && isRefusing) && (
+          <ConfirmDialog
+            trigger={
+              <Button size="lg" disabled={isBusy}>
+                {isBusy
+                  ? 'Saving…'
+                  : isDisputed
+                    ? 'It arrived after all'
+                    : 'It arrived'}
+              </Button>
+            }
+            title={`Did ${amount} arrive from ${payer}?`}
+            description="It then counts in both your balances. This can’t be undone."
+            confirmLabel="Yes, it arrived"
+            onConfirm={() => answer.mutate({ kind: 'confirm' })}
+          />
+        )}
+        {canDispute && !isRefusing && (
+          <Button
+            size="lg"
+            variant="outline"
+            disabled={isBusy}
+            onClick={() => setRefusing(true)}
+          >
+            It didn’t arrive
+          </Button>
+        )}
+        {canCancel && (
           <ConfirmDialog
             trigger={
               <Button size="lg" variant="outline" disabled={isBusy}>
@@ -111,21 +129,12 @@ export function PaymentActions({
               </Button>
             }
             title="Cancel this payment?"
-            description={`${recipient} will be told, and won’t have to check it. This can’t be undone, but you can record it again.`}
+            description={`${recipient} will be told${isDisputed ? '' : ', and won’t have to check it'}. This can’t be undone, but you can record it again.`}
             confirmLabel="Cancel the payment"
             dismissLabel="Keep it"
             destructive
             onConfirm={() => answer.mutate({ kind: 'cancel' })}
           />
-        )}
-        {canSendAgain && (
-          <Button asChild size="lg">
-            <Link
-              to={`/groups/${payment.groupId}/settle?to=${payment.recipient.id}`}
-            >
-              Send new proof
-            </Link>
-          </Button>
         )}
       </div>
     </div>
@@ -204,33 +213,4 @@ function RefuseForm({
       </div>
     </form>
   )
-}
-
-function describeAnswerError(
-  error: Error | null,
-  isWaiting: boolean,
-): { general?: string; reason?: string } {
-  if (!error) return {}
-  if (!(error instanceof ApiError) || error.status >= 500) {
-    // Once it no longer waits, the page shows that it was saved after all.
-    return isWaiting
-      ? { general: 'We can’t tell whether that was saved. Try again.' }
-      : {}
-  }
-  switch (error.code) {
-    case 'INVALID_STATE_TRANSITION':
-      return {
-        general:
-          'This was already answered or cancelled. Here is how it stands now.',
-      }
-    case 'ARCHIVED_GROUP':
-      return {
-        general: 'This group has been archived, so nothing in it can change.',
-      }
-  }
-  const { fields, general } = formErrors(error, ['reason'])
-  return {
-    ...(fields.reason && { reason: fields.reason }),
-    ...(general.length > 0 && { general: general.join(' ') }),
-  }
 }

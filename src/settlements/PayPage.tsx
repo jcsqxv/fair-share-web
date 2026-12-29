@@ -1,23 +1,26 @@
-import { useRef, type ReactNode } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useRef } from 'react'
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router'
 
 import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
 import { usePeople } from '@/balances/usePeople'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
-import { PageTitle } from '@/components/PageTitle'
-import { Button } from '@/components/ui/button'
-import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
 import { formatMoney } from '@/money/money'
 import { ChoosePayee } from './ChoosePayee'
-import { PayForm } from './PayForm'
+import { NothingToPay } from './NothingToPay'
+import { PayForm, type TypedPayment } from './PayForm'
 import { payTitle } from './payTitleText'
 import { usePay } from './usePay'
 import { usePayee } from './usePayee'
 
-/** Records a payment to one member, or sends new proof of one. */
+/** Records a payment to one member. */
 export function PayPage() {
   const { id = '' } = useParams()
   const [search] = useSearchParams()
@@ -34,8 +37,8 @@ function Pay({ groupId, recipient }: { groupId: string; recipient: string }) {
     groupId,
     recipient,
   )
-  const again = open?.status === 'DISPUTED' ? open : undefined
-  const title = payTitle(to?.name, again !== undefined)
+  const { typed } = (useLocation().state ?? {}) as { typed?: TypedPayment }
+  const title = payTitle(to?.name)
   usePageTitle(title)
 
   // One for as long as the form is open, even if it changes between tries. A
@@ -92,7 +95,21 @@ function Pay({ groupId, recipient }: { groupId: string; recipient: string }) {
   }
   // Once it's recorded, that payment is the open one, just before leaving.
   if (!pay.isSuccess) {
-    if (toOpen && open.status === 'PENDING') {
+    // Another one would close it, so that comes first.
+    if (toOpen && open.status === 'DISPUTED') {
+      return (
+        <NothingToPay
+          title={title}
+          link={{ to: toOpen, label: 'See the payment' }}
+          isAnswer={pay.isError}
+        >
+          {to.name} says your payment of {formatMoney(open.amount, currency)}{' '}
+          didn’t arrive. Send new proof of it, or cancel it to record another
+          one.
+        </NothingToPay>
+      )
+    }
+    if (toOpen) {
       return (
         <NothingToPay
           title={title}
@@ -100,7 +117,7 @@ function Pay({ groupId, recipient }: { groupId: string; recipient: string }) {
           isAnswer={pay.isError}
         >
           Your payment of {formatMoney(open.amount, currency)} to {to.name} is
-          waiting for an answer. You can record another one after that.
+          waiting for them to confirm it. You can record another one after that.
         </NothingToPay>
       )
     }
@@ -119,7 +136,7 @@ function Pay({ groupId, recipient }: { groupId: string; recipient: string }) {
         to={to}
         currency={currency}
         shape={shapes.get(to.userId)}
-        again={again}
+        typed={typed}
         isSaving={pay.isPending || pay.isSuccess}
         error={pay.error}
         recorded={toBalances}
@@ -129,39 +146,6 @@ function Pay({ groupId, recipient }: { groupId: string; recipient: string }) {
           pay.mutate({ body, photo, idempotencyKey: key.current })
         }}
       />
-    </>
-  )
-}
-
-type NothingToPayProps = {
-  title: string
-  link: { to: string; label: string }
-  /** Took the form's place after trying to save it. */
-  isAnswer?: boolean
-  children: ReactNode
-}
-
-function NothingToPay({
-  title,
-  link,
-  isAnswer = false,
-  children,
-}: NothingToPayProps) {
-  return (
-    <>
-      <PageTitle>{title}</PageTitle>
-      <Notice
-        role={isAnswer ? 'alert' : undefined}
-        action={
-          <Button asChild variant="outline">
-            <Link to={link.to} replace>
-              {link.label}
-            </Link>
-          </Button>
-        }
-      >
-        {children}
-      </Notice>
     </>
   )
 }

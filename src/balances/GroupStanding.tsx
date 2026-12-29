@@ -101,29 +101,26 @@ export function GroupStanding({ groupId }: { groupId: string }) {
   /** What a block says and leads to, for each way things can stand. */
   const describe = (person: PersonalBalance): Standing => {
     const youPay = person.amount < 0
-    // Until then, the person could be told to pay twice.
-    if (!payments.data) {
-      return {
-        label: youPay ? 'You owe' : 'Owes you',
-        tone: 'other',
-        to: toBalances,
-      }
-    }
+    const name = nameOf(person.userId, person.name)
+    const title = youPay ? `You owe ${name}` : `${name} owes you`
     const payment = paymentWith(person)
     const state = paymentState({
       amount: Math.abs(person.amount),
       currency,
       payment,
+      payer: name,
+      recipient: name,
       youPay,
       youReceive: !youPay,
-      canChange,
+      // Until it's known what was paid, the person could be told to pay twice.
+      canChange: canChange && payments.data !== undefined,
     })
     const to = payment
       ? `/groups/${groupId}/settlements/${payment.id}`
       : state.action === 'Pay'
         ? `/groups/${groupId}/settle?to=${person.userId}`
         : toBalances
-    return { ...state, to }
+    return { ...state, title, to }
   }
 
   return (
@@ -140,7 +137,6 @@ export function GroupStanding({ groupId }: { groupId: string }) {
         {shown.map((person) => (
           <PersonBlock
             key={person.userId}
-            name={nameOf(person.userId, person.name)}
             shape={shapes.get(person.userId)}
             {...describe(person)}
           >
@@ -149,8 +145,11 @@ export function GroupStanding({ groupId }: { groupId: string }) {
         ))}
         {rest.length > 0 && (
           <PersonBlock
-            name={`${rest.length} more`}
-            label={restAmount < 0 ? 'You owe them' : 'Not paid'}
+            title={
+              restAmount < 0
+                ? `You owe ${rest.length} more people`
+                : `${rest.length} more people owe you`
+            }
             tone="other"
             to={toBalances}
           >
@@ -183,10 +182,13 @@ const tones = {
   problem: { block: 'block-problem', art: 'fill-problem-shape' },
 }
 
-type Standing = PaymentState & { to: string }
+type Standing = PaymentState & {
+  /** Who owes whom. */
+  title: string
+  to: string
+}
 
 type PersonBlockProps = Standing & {
-  name: string
   /** Missing for several people. */
   shape?: Shape | undefined
   /** The amount. */
@@ -194,7 +196,7 @@ type PersonBlockProps = Standing & {
 }
 
 function PersonBlock({
-  name,
+  title,
   shape,
   label,
   tone,
@@ -213,7 +215,7 @@ function PersonBlock({
       <span className="relative wrap-anywhere">
         <span className="flex items-start justify-between gap-1 md:gap-2.5">
           <span className="min-w-0 text-[min(1.1875rem,8.5vw)] leading-snug font-medium">
-            {name}
+            {title}
           </span>{' '}
           {action && <ActionWord>{action}</ActionWord>}
         </span>{' '}

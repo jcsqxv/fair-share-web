@@ -1,5 +1,5 @@
-import { useRef, ViewTransition } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { useEffect, useRef, useState, ViewTransition } from 'react'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 
 import { describeFailure } from '@/api/describeFailure'
 import { ApiError } from '@/api/errors'
@@ -8,6 +8,7 @@ import { useTell } from '@/app/messages'
 import { moves } from '@/app/movement'
 import { useIsWide } from '@/app/useIsWide'
 import { usePageTitle } from '@/app/usePageTitle'
+import { EmptyState } from '@/components/EmptyState'
 import { ErrorReference } from '@/components/ErrorReference'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
@@ -34,15 +35,6 @@ import {
   type Notification,
 } from './useNotifications'
 
-const showFilter = {
-  name: 'show',
-  label: 'Show',
-  options: [
-    { value: '', label: 'All' },
-    { value: 'unread', label: 'Unread' },
-  ],
-}
-
 /**
  * The list beside what the chosen one is about. On a phone there is only the
  * list, which leads straight to the page each is about.
@@ -51,8 +43,9 @@ export function NotificationsPage() {
   const { notificationId: id = '' } = useParams()
   const isWide = useIsWide()
   const groups = useGroups()
+  const [address, setAddress] = useSearchParams()
+  const showsRead = address.get('show') === 'read'
   const { query, values, tools } = useChoices([
-    showFilter,
     {
       name: 'group',
       label: 'Group',
@@ -66,33 +59,82 @@ export function NotificationsPage() {
       isLoading: groups.isPending,
     },
   ])
-  const list = useNotifications({
-    query,
-    isUnread: values.show === 'unread',
-    groupId: values.group ?? '',
-  })
+  const groupId = values.group ?? ''
+  // A search looks everywhere.
+  const isUnread = !showsRead && query === ''
+  const list = useNotifications({ query, isUnread, groupId })
   const data = useKept(list.data)
   const isOn = query !== '' || tools.count > 0
-  const all = data?.rows ?? []
-  const listed = all.find((one) => one.id === id)
+  const loaded = data?.rows ?? []
+
+  const listed = loaded.find((one) => one.id === id)
   const opened = useOpened(id, Boolean(id) && !list.isPending && !listed?.read)
+  /** The one that was used without choosing it, which stays as well. */
+  const [used, setUsed] = useState<Notification>()
+  const reading = id
+    ? (listed ?? opened.data)
+    : used && (loaded.find((one) => one.id === used.id) ?? used)
+  const all = isUnread ? withoutRead(loaded, reading, groupId) : loaded
   // Without a choice the newest shows, but it only counts as read once used.
-  const chosen = id ? (listed ?? opened.data) : isWide ? all[0] : undefined
+  const chosen = reading ?? (isWide && !id ? all[0] : undefined)
+  // The API doesn't know that some were read since the list was loaded.
+  const gone = loaded.length - all.length
+  const total = (list.data?.total ?? 0) - gone
+
+  const isEmpty =
+    all.length === 0 && total <= 0 && !!list.data && !list.isPlaceholderData
+  const hasReadAll = isEmpty && isUnread && !isOn
+  const everything = useNotifications(
+    { query: '', isUnread: false, groupId: '' },
+    hasReadAll,
+  )
+  const hasNone =
+    isEmpty && !isOn && (showsRead || everything.data?.total === 0)
 
   const unread = useUnreadCount()
   const tell = useTell()
   const markRead = useMarkRead()
-  const markAll = useMarkAllRead(() =>
+  const markAll = useMarkAllRead(() => {
+    if (!id && chosen) setUsed({ ...chosen, read: true })
     // The button goes away.
-    tell('All marked as read', { takesFocus: true }),
-  )
-  const used = useRef('')
+    tell('All marked as read', { takesFocus: true })
+  })
   const markUsed = () => {
     // One press gives several of these events, also from a dialog.
-    if (id || !chosen || chosen.read || used.current === chosen.id) return
-    used.current = chosen.id
+    if (id || !chosen || chosen.read || used?.id === chosen.id) return
+    setUsed({ ...chosen, read: true })
     markRead.mutate(chosen.id)
   }
+
+  const toggle = useRef<HTMLButtonElement>(null)
+  const wantsToggle = useRef(false)
+  useEffect(() => {
+    // The one that was pressed can give way to the other, with the focus.
+    if (!wantsToggle.current || !toggle.current || list.isPlaceholderData)
+      return
+    wantsToggle.current = false
+    if (document.activeElement === document.body) toggle.current.focus()
+  })
+  const showOrHide = (
+    <Button
+      ref={toggle}
+      variant="outline"
+      onClick={() => {
+        wantsToggle.current = true
+        setAddress(
+          (now) => {
+            const next = new URLSearchParams(now)
+            if (showsRead) next.delete('show')
+            else next.set('show', 'read')
+            return next
+          },
+          { replace: true, preventScrollReset: true },
+        )
+      }}
+    >
+      {showsRead ? 'Hide read' : 'Show read'}
+    </Button>
+  )
   usePageTitle('Notifications')
 
   const hasUnread = unread > 0 || all.some(({ read }) => !read)
@@ -132,7 +174,7 @@ export function NotificationsPage() {
         />
       ) : !data ? (
         <Loading label="Loading your notifications…" />
-      ) : all.length === 0 && !isOn && !list.isPlaceholderData ? (
+      ) : hasNone ? (
         <Section title="Nothing yet" className="px-5 pb-12 md:px-10 md:pt-3">
           <p className="text-md">
             When someone adds an expense, pays you or asks to join, it shows up
@@ -153,12 +195,18 @@ export function NotificationsPage() {
                   ? 'Searching…'
                   : list.data &&
                     describeFound(
-                      list.data.total,
-                      ['notification', 'notifications'],
+                      total,
+                      isUnread
+                        ? ['unread notification', 'unread notifications']
+                        : ['notification', 'notifications'],
                       query,
-                    )
+                    ) + (query && '. Read ones are included')
               }
             />
+            {/* While searching, there is nothing for it to change. */}
+            {query === '' && !hasReadAll && (
+              <div className="mb-3">{showOrHide}</div>
+            )}
             {list.isError && !list.data && (
               <Notice
                 role="alert"
@@ -173,6 +221,14 @@ export function NotificationsPage() {
                 That didn’t work, so these are the ones from before.
               </Notice>
             )}
+            {hasReadAll &&
+              (everything.isPending ? (
+                <Loading label="Loading your notifications…" />
+              ) : (
+                <EmptyState title="You’ve read everything" action={showOrHide}>
+                  Anything new shows up here.
+                </EmptyState>
+              ))}
             <ul
               aria-busy={list.isPlaceholderData}
               className={`border-b empty:hidden ${list.isPlaceholderData ? 'opacity-60' : ''}`}
@@ -184,6 +240,7 @@ export function NotificationsPage() {
                     isWide={isWide}
                     isChosen={isWide && one.id === chosen?.id}
                     onOpen={() => {
+                      setUsed(undefined)
                       if (!isWide && !one.read) markRead.mutate(one.id)
                     }}
                   />
@@ -196,13 +253,17 @@ export function NotificationsPage() {
                 <ErrorReference error={list.error} />
               </Notice>
             )}
-            {list.data && !list.isPlaceholderData && (
+            {list.data && !list.isPlaceholderData && all.length > 0 && (
               <ShowMore
                 shown={all.length}
-                total={list.data.total}
+                total={total}
                 first={20}
                 isLoading={list.isFetchingNextPage}
-                onMore={() => void list.fetchNextPage()}
+                onMore={async () => {
+                  // What was read is gone there, which moves the rest up.
+                  if (gone > 0) await list.refetch()
+                  await list.fetchNextPage()
+                }}
                 onLess={list.showLess}
               />
             )}
@@ -229,6 +290,27 @@ export function NotificationsPage() {
         </div>
       )}
     </>
+  )
+}
+
+/**
+ * The unread ones, and the one that is being read, so that it doesn't go away
+ * under the mouse. It can be missing when the list was loaded again.
+ */
+function withoutRead(
+  loaded: readonly Notification[],
+  reading: Notification | undefined,
+  groupId: string,
+): Notification[] {
+  const rows = loaded.filter((one) => !one.read || one.id === reading?.id)
+  if (
+    !reading ||
+    rows.some((one) => one.id === reading.id) ||
+    (groupId && reading.groupId !== groupId)
+  )
+    return rows
+  return [...rows, reading].toSorted((a, b) =>
+    b.createdAt.localeCompare(a.createdAt),
   )
 }
 

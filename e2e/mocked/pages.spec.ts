@@ -17,7 +17,7 @@ import {
   withObjections,
 } from '../../src/test/data'
 import { expect, signIn, test } from './fixtures'
-import { fillUp } from './longLists'
+import { fillUp, refused, twice } from './longLists'
 
 const g = `/groups/${group.id}`
 
@@ -32,6 +32,7 @@ const pages = {
   'Join a group': '/join',
   'An invite': '/join/aB3_x-9',
   Notifications: '/notifications',
+  'Read notifications': '/notifications?show=read',
   Account: '/account',
   ...Object.fromEntries(
     sections.map(({ id, title }) => [`Account, ${title}`, `/account/${id}`]),
@@ -48,6 +49,8 @@ const pages = {
   'Add an expense': `${g}/expenses/new`,
   'Edit an expense': `${g}/expenses/${groceries.id}/edit`,
   'A payment': `${g}/settlements/${settlement.id}`,
+  'A payment sent twice': `${g}/settlements/${twice.id}`,
+  'New proof': `${g}/settlements/${refused.id}/proof`,
   'Settle up': `${g}/settle`,
   'Paying someone': `${g}/settle?to=${kofi.userId}`,
   'A recurring expense': `${g}/recurring-expenses/${recurring.id}`,
@@ -78,6 +81,8 @@ async function expectAccessible(page: Page) {
 /** Someone to pay, for the pages about paying. */
 test.beforeEach(({ api }) =>
   api.set({
+    [`GET ${g}/settlements/${twice.id}`]: twice,
+    [`GET ${g}/settlements/${refused.id}`]: refused,
     [`GET ${g}/balances`]: balancesOf([debt(ama, kofi, 6240)]),
     [`GET ${g}/expenses/${taxi.id}`]: withObjections(
       taxi,

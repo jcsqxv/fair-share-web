@@ -164,24 +164,64 @@ export const flatTotals: Schemas['BalanceTotalsDTO'] = {
   ],
 }
 
-/** A payment from Kofi to `account`, waiting for an answer. */
-export const settlement: Schemas['SettlementDTO'] = {
-  id: '77777777-7777-4777-8777-777777777777',
-  groupId: group.id,
-  payer: { id: kofi.userId, displayName: kofi.displayName },
-  recipient: { id: account.id, displayName: account.displayName },
-  amount: 5000,
-  currency: 'GHS',
-  settledAt: '2026-12-26',
-  note: null,
-  proofType: 'TRANSACTION_REFERENCE',
-  proofReference: 'MP261226',
-  proofImageUrl: null,
-  disputeReason: null,
-  status: 'PENDING',
-  createdAt: '2026-12-26T09:00:00Z',
-  resolvedAt: null,
+/** A payment as the API sends it to `account`, waiting unless told otherwise. */
+export function payment(
+  from: Person,
+  to: Person,
+  changes: Partial<Schemas['SettlementDTO']> = {},
+): Schemas['SettlementDTO'] {
+  const { status = 'PENDING' } = changes
+  const { open = status === 'PENDING' || status === 'DISPUTED' } = changes
+  const [isPayer, isRecipient] = [from, to].map(
+    ({ userId }) => userId === account.id,
+  ) as [boolean, boolean]
+  return {
+    id: '77777777-7777-4777-8777-777777777777',
+    groupId: group.id,
+    payer: { id: from.userId, displayName: from.displayName },
+    recipient: { id: to.userId, displayName: to.displayName },
+    amount: 5000,
+    currency: 'GHS',
+    settledAt: '2026-12-26',
+    note: null,
+    proofType: 'TRANSACTION_REFERENCE',
+    proofReference: 'MP261226',
+    proofImageUrl: null,
+    disputeReason: null,
+    status,
+    open,
+    canConfirm: open && isRecipient,
+    canDispute: open && isRecipient && status === 'PENDING',
+    canSendProof: open && isPayer && status === 'DISPUTED',
+    canCancel: open && isPayer,
+    history: null,
+    createdAt: '2026-12-26T09:00:00Z',
+    resolvedAt: null,
+    ...changes,
+  }
 }
+
+/** A step of a payment's history: proof from `person`, or their reason. */
+export const step = (
+  person: Person,
+  type: Schemas['SettlementHistoryDTO']['type'],
+  at: string,
+  changes: Partial<Schemas['SettlementHistoryDTO']> = {},
+): Schemas['SettlementHistoryDTO'] => ({
+  type,
+  person: { id: person.userId, displayName: person.displayName },
+  at,
+  proofType: type === 'PROOF' ? 'TRANSACTION_REFERENCE' : null,
+  proofReference: null,
+  proofImageUrl: null,
+  note: null,
+  settledAt: type === 'PROOF' ? at.slice(0, 10) : null,
+  disputeReason: null,
+  ...changes,
+})
+
+/** A payment from Kofi to `account`, waiting for an answer. */
+export const settlement = payment(kofi, ama)
 
 const paid = (person: Person, amount: number): Schemas['ExpensePayerDTO'] => ({
   userId: person.userId,

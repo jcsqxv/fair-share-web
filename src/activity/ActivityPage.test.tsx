@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it } from 'vitest'
 
@@ -101,10 +101,10 @@ it('keeps what is listed when a filter fails', async () => {
   expect(screen.getByRole('link', { name: /Electricity/ })).toBeVisible()
 })
 
-it('asks for nothing for someone who is not an admin', async () => {
-  let count = 0
-  mockGet(url, () => {
-    count++
+it('shows it to every member, without filters for what only admins see', async () => {
+  const asked: URLSearchParams[] = []
+  mockGet(url, ({ searchParams }) => {
+    asked.push(searchParams)
     return pageOf(entries)
   })
   mockGet('/api/v1/groups/{groupId}', {
@@ -115,19 +115,22 @@ it('asks for nothing for someone who is not an admin', async () => {
         one.userId === ama.userId ? ('MEMBER' as const) : ('ADMIN' as const),
     })),
   })
-  await openApp(`${home}/activity`)
+  // An address from an admin does no harm.
+  await openApp(`${home}/activity?show=INVITE`)
   expect(
-    await screen.findByRole('heading', { name: 'Only admins can see this' }),
+    await screen.findByRole('link', { name: /^Kofi added Electricity/ }),
   ).toBeVisible()
-  expect(count).toBe(0)
+  expect(asked.at(-1)?.has('resourceType')).toBe(false)
+  await userEvent.click(screen.getByRole('button', { name: 'Filter and sort' }))
+  expect(screen.getByRole('button', { name: 'Payments' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Invite links' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Requests to join' })).toBeNull()
 })
 
-it('says so when the person stopped being an admin meanwhile', async () => {
+it('says so when the person left the group meanwhile', async () => {
   mockGetError(url, errors.accessDenied)
   await openApp(`${home}/activity`)
-  await waitFor(() =>
-    expect(
-      screen.getByRole('heading', { name: 'Only admins can see this' }),
-    ).toBeVisible(),
-  )
+  expect(
+    await screen.findByRole('heading', { name: 'Only members can see this' }),
+  ).toBeVisible()
 })

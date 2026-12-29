@@ -9,8 +9,9 @@ import {
   esi,
   group,
   kofi,
-  pageOf,
+  payment as paymentOf,
   settlement,
+  step,
 } from '@/test/data'
 import { errors } from '@/test/errors'
 import { mockGet, mockGetError, mockPost } from '@/test/mockApi'
@@ -20,22 +21,18 @@ import { openApp } from '@/test/openApp'
 const url = '/api/v1/groups/{groupId}/settlements/{settlementId}'
 const home = `/groups/${group.id}`
 
-const answered = {
-  ...settlement,
-  status: 'CONFIRMED' as const,
+const answered = paymentOf(kofi, ama, {
+  status: 'CONFIRMED',
   resolvedAt: '2026-12-26T12:00:00Z',
-}
-const mine = {
-  ...settlement,
-  payer: settlement.recipient,
-  recipient: settlement.payer,
-}
-const refused = {
-  ...mine,
+})
+const mine = paymentOf(ama, kofi)
+const reason = 'I can’t see it in my MoMo.'
+const disputed = {
   status: 'DISPUTED' as const,
-  disputeReason: 'I can’t see it in my MoMo.',
+  disputeReason: reason,
   resolvedAt: '2026-12-26T12:00:00Z',
 }
+const refused = paymentOf(ama, kofi, disputed)
 
 beforeEach(() => {
   mockGroup()
@@ -87,11 +84,11 @@ it('says that confirming is final, then shows it and the new balances', async ()
 
 it('tells the payer what is wrong, which the group can read', async () => {
   const heading = await open()
-  const sent = mockPost(`${url}/dispute`, {
-    ...answered,
-    status: 'DISPUTED',
+  const nothing = paymentOf(kofi, ama, {
+    ...disputed,
     disputeReason: 'Nothing yet.',
   })
+  const sent = mockPost(`${url}/dispute`, nothing)
   await userEvent.click(button('It didn’t arrive'))
   const reason = screen.getByLabelText('Tell Kofi what’s wrong')
   expect(reason).toHaveFocus()
@@ -105,15 +102,11 @@ it('tells the payer what is wrong, which the group can read', async () => {
   expect(reason).toHaveFocus()
   expect(sent).toHaveLength(0)
 
-  mockGet(url, {
-    ...answered,
-    status: 'DISPUTED',
-    disputeReason: 'Nothing yet.',
-  })
+  mockGet(url, nothing)
   await userEvent.type(reason, ' Nothing yet. ')
   await userEvent.click(button('Tell Kofi'))
   await waitFor(() =>
-    expect(heading).toHaveTextContent('You said this didn’t arrive'),
+    expect(heading).toHaveTextContent('You said Kofi’s payment didn’t arrive'),
   )
   expect(sent[0]?.body).toEqual({ reason: 'Nothing yet.' })
   expect(screen.getByText('“Nothing yet.”')).toBeVisible()
@@ -130,55 +123,138 @@ it('can go back from saying that it didn’t arrive', async () => {
 
 it('lets the payer cancel while it waits, and asks first', async () => {
   const heading = await open(mine)
-  expect(heading).toHaveTextContent('Waiting for Kofi to check')
+  expect(heading).toHaveTextContent('Kofi hasn’t confirmed your payment yet')
   expect(screen.queryByRole('button', { name: 'It arrived' })).toBeNull()
-  const cancelled = { ...mine, status: 'CANCELLED' as const }
+  const cancelled = paymentOf(ama, kofi, { status: 'CANCELLED' })
   const sent = mockPost(`${url}/cancel`, cancelled)
   await userEvent.click(button('Cancel this payment'))
   expect(sent).toHaveLength(0)
   mockGet(url, cancelled)
   await userEvent.click(button('Cancel the payment'))
   await waitFor(() =>
-    expect(heading).toHaveTextContent('This payment was cancelled'),
+    expect(heading).toHaveTextContent('You cancelled this payment'),
   )
   expect(sent).toHaveLength(1)
 })
 
 it('shows the payer why it didn’t arrive, and leads to new proof', async () => {
-  mockGet(
-    '/api/v1/groups/{groupId}/balances',
-    balancesOf([debt(ama, kofi, 5000)]),
+  expect(await open(refused)).toHaveTextContent(
+    'Kofi says your payment didn’t arrive',
   )
-  mockGet('/api/v1/groups/{groupId}/settlements', pageOf([refused]))
-  expect(await open(refused)).toHaveTextContent('Kofi says this didn’t arrive')
-  expect(screen.getByText('“I can’t see it in my MoMo.”')).toBeVisible()
-  expect(
-    await screen.findByRole('link', { name: 'Send new proof' }),
-  ).toHaveAttribute('href', `${home}/settle?to=${kofi.userId}`)
+  expect(screen.getByText(`“${reason}”`)).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Send new proof' })).toHaveAttribute(
+    'href',
+    `${home}/settlements/${refused.id}/proof`,
+  )
+  expect(button('Cancel this payment')).toBeVisible()
 })
 
-it('offers no new proof when a later payment took its place', async () => {
-  mockGet(
-    '/api/v1/groups/{groupId}/balances',
-    balancesOf([debt(ama, kofi, 5000)]),
+it('lets the recipient say that it arrived after all', async () => {
+  const heading = await open(paymentOf(kofi, ama, disputed))
+  expect(screen.queryByRole('button', { name: 'It didn’t arrive' })).toBeNull()
+  const sent = mockPost(`${url}/confirm`, answered)
+  await userEvent.click(button('It arrived after all'))
+  const dialog = await screen.findByRole('alertdialog')
+  expect(dialog).toHaveAccessibleName(/^Did GHS\s50\.00 arrive from Kofi\?$/)
+  expect(sent).toHaveLength(0)
+  mockGet(url, answered)
+  await userEvent.click(button('Yes, it arrived'))
+  await waitFor(() => expect(heading).toHaveTextContent('Kofi paid you'))
+})
+
+it('says that a disputed payment is closed, with nothing to do', async () => {
+  await open(paymentOf(ama, kofi, { ...disputed, open: false }))
+  expect(screen.getByText(/^This is closed: you have recorded/)).toBeVisible()
+  expect(screen.queryByRole('link', { name: 'Send new proof' })).toBeNull()
+  expect(within(screen.getByRole('main')).queryAllByRole('button')).toEqual([])
+})
+
+const first = step(kofi, 'PROOF', '2026-12-20T09:00:00Z', {
+  proofReference: 'MP1',
+  note: 'Rent',
+})
+const no = step(ama, 'DISPUTE', '2026-12-21T09:00:00Z', {
+  disputeReason: reason,
+})
+const second = step(kofi, 'PROOF', '2026-12-22T09:00:00Z', {
+  proofReference: 'MP261226',
+})
+
+it('has no history with only the first proof', async () => {
+  await open({ ...settlement, history: [second] })
+  expect(screen.queryByRole('region', { name: 'What happened' })).toBeNull()
+})
+
+it('shows every proof and reason once, oldest first', async () => {
+  await open({
+    ...settlement,
+    // It stays, though the payment waits again.
+    disputeReason: reason,
+    history: [first, no, second],
+  })
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+    'Did this arrive from Kofi?',
   )
-  mockGet(
-    '/api/v1/groups/{groupId}/settlements',
-    pageOf([{ ...mine, id: 'later' }, refused]),
-  )
-  await open(refused)
-  await waitFor(() =>
-    expect(screen.queryByRole('link', { name: 'Send new proof' })).toBeNull(),
-  )
+  const steps = within(
+    screen.getByRole('region', { name: 'What happened' }),
+  ).getAllByRole('listitem')
+  expect(steps).toHaveLength(3)
+  expect(steps[0]).toHaveTextContent(/^Kofi sent proof.+Reference: MP1/)
+  expect(steps[0]).toHaveTextContent('Note: Rent')
+  expect(steps[1]).toHaveTextContent(/^You said it didn’t arrive.+I can’t see/)
+  expect(steps[2]).toHaveTextContent(/^Kofi sent new proof/)
+  expect(screen.getAllByText('MP261226')).toHaveLength(1)
+  expect(screen.getAllByText(`“${reason}”`)).toHaveLength(1)
+})
+
+it('doesn’t repeat the reason of a payment that is disputed now', async () => {
+  await open({
+    ...paymentOf(kofi, ama, disputed),
+    history: [{ ...second }, no],
+  })
+  expect(screen.getAllByText(`“${reason}”`)).toHaveLength(1)
+  expect(screen.getAllByText('MP261226')).toHaveLength(1)
+})
+
+it('opens the photo of an earlier proof', async () => {
+  const photo = 'http://photos.test/first.png?sign=1'
+  await open({
+    ...settlement,
+    history: [
+      { ...first, proofReference: null, proofImageUrl: photo },
+      no,
+      second,
+    ],
+  })
+  await userEvent.click(button('Open the photo'))
+  expect(
+    within(await screen.findByRole('dialog')).getByRole('img', {
+      name: 'Earlier proof of Kofi’s payment',
+    }),
+  ).toHaveAttribute('src', photo)
+})
+
+it.each([
+  ['changed meanwhile', errors.paymentChanged, 'changed in the meantime'],
+  [
+    'is from someone who left',
+    errors.formerMemberBalance,
+    'has left the group',
+  ],
+])('puts it plainly when the payment %s', async (_, error, words) => {
+  await open()
+  mockPost(`${url}/confirm`, error)
+  await userEvent.click(button('It arrived'))
+  await userEvent.click(button('Yes, it arrived'))
+  expect(await screen.findByRole('alert')).toHaveTextContent(words)
 })
 
 it('has nothing to do for the rest of the group', async () => {
   expect(
     await open({
-      ...settlement,
-      recipient: { id: esi.userId, displayName: esi.displayName },
+      ...paymentOf(kofi, esi),
     }),
-  ).toHaveTextContent('Waiting for Esi to check')
+  ).toHaveTextContent('Esi hasn’t confirmed Kofi’s payment yet')
   expect(fact('From')).toHaveTextContent('Kofi')
   expect(fact('To')).toHaveTextContent('Esi')
   expect(within(screen.getByRole('main')).queryAllByRole('button')).toEqual([])
@@ -186,7 +262,7 @@ it('has nothing to do for the rest of the group', async () => {
 
 it('can’t be answered in an archived group', async () => {
   mockGet('/api/v1/groups/{groupId}', { ...group, status: 'ARCHIVED' })
-  await open()
+  await open({ ...settlement, canConfirm: false, canDispute: false })
   expect(screen.getByText(/^This group is archived/)).toBeVisible()
   expect(screen.queryByRole('button', { name: 'It arrived' })).toBeNull()
 })
@@ -198,7 +274,7 @@ it('shows how it stands when it was already answered', async () => {
   mockGet(url, answered)
   await userEvent.click(button('Yes, it arrived'))
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'This was already answered or cancelled',
+    'This was already answered, cancelled or closed',
   )
   await waitFor(() => expect(heading).toHaveTextContent('Kofi paid you'))
 })

@@ -57,7 +57,7 @@ export function usePaymentName(groupId: string, paymentId = '') {
     : `${nameOf(payer.id, payer.displayName)}’s payment`
 }
 
-/** What can happen to a payment that waits. Nothing changes it after that. */
+/** How a payment that is still open can be answered or withdrawn. */
 export type Answer =
   { kind: 'confirm' } | { kind: 'dispute'; reason: string } | { kind: 'cancel' }
 

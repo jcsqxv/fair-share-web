@@ -67,7 +67,7 @@ const Expense = () => (
 
 const Payment = () => (
   <div className="grid grid-rows-[3fr_2fr_auto] gap-1">
-    <Block tone="waiting" shape="circle" title="Kofi says it’s paid">
+    <Block tone="waiting" shape="circle" title="Kofi says they paid you">
       <Amount>50</Amount>
       <p className="mt-1 md:mt-3">With a photo of the transfer</p>
     </Block>

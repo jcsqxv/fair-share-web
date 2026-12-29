@@ -38,7 +38,7 @@ test('adds an expense, settles it and confirms that', async ({ browser }) => {
   for (const person of ['alex', 'sam'] as const) {
     const page = await signIn(browser, person)
     await page.goto(`${g}/balances`)
-    await page.getByRole('link', { name: /^You pay/ }).click()
+    await page.getByRole('link', { name: /^You owe .*Pay$/ }).click()
     // The form offers all of it, with what an earlier run left unpaid.
     await page
       .getByLabel('Reference, like a MoMo ID')

@@ -22,6 +22,14 @@ import { usePeople } from './usePeople'
 
 type Settlement = components['schemas']['SettlementDTO']
 
+/** What the payer did, for "you" and for anyone else. */
+const verbs = {
+  PENDING: ['paid', 'says they paid'],
+  DISPUTED: ['paid', 'says they paid'],
+  CONFIRMED: ['paid', 'paid'],
+  CANCELLED: ['said you paid', 'said they paid'],
+} as const
+
 const states = {
   PENDING: { label: 'Waiting', tone: 'waiting' },
   DISPUTED: { label: 'Didn’t arrive', tone: 'problem' },
@@ -149,6 +157,7 @@ export function PaymentList({ groupId }: { groupId: string }) {
 function PaymentRow({ payment }: { payment: Settlement }) {
   const { you, shapes, sentence } = usePeople(payment.groupId)
   const { payer, recipient } = payment
+  const isClosed = payment.status === 'DISPUTED' && !payment.open
   const { label, tone } = states[payment.status]
   return (
     <li className="border-t">
@@ -158,14 +167,16 @@ function PaymentRow({ payment }: { payment: Settlement }) {
       >
         <Avatar
           shape={shapes.get(payer.id)}
-          tone={tone ?? (payer.id === you ? 'you' : 'other')}
+          tone={
+            isClosed ? 'quiet' : (tone ?? (payer.id === you ? 'you' : 'other'))
+          }
           className="size-11"
         />
         <span className="min-w-0 flex-1 wrap-anywhere basis-[3.5rem]">
           <span className="block text-lg leading-[1.3] font-medium">
             {sentence(
               { id: payer.id, name: payer.displayName },
-              ['paid', 'paid'],
+              verbs[payment.status],
               { id: recipient.id, name: recipient.displayName },
             )}
           </span>{' '}
@@ -177,7 +188,10 @@ function PaymentRow({ payment }: { payment: Settlement }) {
           <span className="block text-xl leading-[1.3] font-medium">
             {formatAmount(payment.amount, payment.currency)}
           </span>{' '}
-          <span className="block text-muted-foreground">{label}</span>
+          <span className="block text-muted-foreground">
+            {label}
+            {isClosed && ', closed'}
+          </span>
         </span>
       </Link>
     </li>
