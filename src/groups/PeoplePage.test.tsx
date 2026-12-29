@@ -440,3 +440,36 @@ it('has the number above what an admin can do, and nothing without one', async (
   expect(screen.queryByRole('link', { name: 'Call' })).toBeNull()
   expect(screen.getByRole('main')).not.toHaveTextContent(/phone|number/i)
 })
+
+it('says who there is room for when near the limit', async () => {
+  mockGet(url, { ...group, memberLimit: 5 })
+  await openApp(people)
+  expect(
+    await screen.findByRole('region', { name: '3 of 5 people' }),
+  ).toBeInTheDocument()
+  expect(await screen.findByText('Room for 2 more')).toBeInTheDocument()
+})
+
+it.each([3, 2])('lets nobody into a full group, limit %i', async (limit) => {
+  mockGet(url, { ...group, memberLimit: limit })
+  mockGet(`${url}/join-requests`, [wantsToJoin])
+  await openApp(people)
+  const letIn = await screen.findByRole('button', { name: 'Let Jude in' })
+  expect(letIn).toBeDisabled()
+  expect(letIn).toHaveAccessibleDescription(
+    'The group is full. Remove someone to let Jude in.',
+  )
+  expect(screen.getByRole('button', { name: 'Decline' })).toBeEnabled()
+  const invite = within(
+    await screen.findByRole('region', { name: 'Invite people' }),
+  )
+  expect(invite.getByText('This group is full')).toBeInTheDocument()
+  expect(
+    invite.getByText(new RegExp(`up to ${limit} people`)),
+  ).toBeInTheDocument()
+  expect(invite.queryByRole('button')).toBeNull()
+  expect(invite.queryByRole('link')).toBeNull()
+  expect(
+    invite.getByRole('checkbox', { name: /Approve people/ }),
+  ).toBeInTheDocument()
+})

@@ -112,7 +112,11 @@ export function MemberList({ group }: { group: Group }) {
   const shown = members.slice(0, most)
   return (
     <Section
-      title={`${everyone.length} ${everyone.length === 1 ? 'member' : 'members'}`}
+      title={
+        group.memberLimit == null
+          ? `${everyone.length} ${everyone.length === 1 ? 'member' : 'members'}`
+          : `${everyone.length} of ${group.memberLimit} people`
+      }
     >
       {hasTools && (
         <ListTools
