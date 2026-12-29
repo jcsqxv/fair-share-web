@@ -19,13 +19,13 @@ export function CrashPage() {
   return (
     <PlainPage
       isAlert
+      shapes="broken"
       title="Something went wrong"
       message="Try again, or go to Home."
     >
-      <div className="flex flex-wrap gap-2.5">
+      <div className="flex flex-wrap gap-2.5 max-md:*:grow">
         <Button
           size="lg"
-          className="max-md:w-full"
           // Opening the same address again draws the page from the start.
           // Code that didn't arrive needs the app loaded again.
           onClick={() =>
@@ -39,7 +39,7 @@ export function CrashPage() {
         >
           Try again
         </Button>
-        <Button asChild size="lg" variant="outline" className="max-md:w-full">
+        <Button asChild size="lg" variant="outline">
           {/* Loads the app afresh, so that nothing broken comes along. */}
           <a href="/">Go to Home</a>
         </Button>
@@ -51,11 +51,11 @@ export function CrashPage() {
 /** For a crash that took the top bar with it. */
 export function CrashScreen() {
   return (
-    <>
+    <div className="flex min-h-svh flex-col">
       <LogoBar />
-      <main>
+      <main className="flex flex-1 flex-col">
         <CrashPage />
       </main>
-    </>
+    </div>
   )
 }

@@ -12,16 +12,25 @@ type ErrorStateProps = {
   /** Completes "Couldn't load ...", such as "your groups". */
   what: string
   onRetry: () => void
+  /** Below tabs, beside a list or in a section, where there is more to see. */
+  isInside?: boolean
 }
 
-/** Fills the page, in place of what could not be loaded. */
-export function ErrorState({ error, what, onRetry }: ErrorStateProps) {
+/** In place of what could not be loaded. */
+export function ErrorState({
+  error,
+  what,
+  onRetry,
+  isInside = false,
+}: ErrorStateProps) {
   const { title, message, canRetry } = describeError(error, what)
   const wait = useWait(error)
 
   return (
     <PlainPage
       isAlert
+      // What asking again can't change isn't a fault.
+      shapes={isInside ? 'none' : canRetry ? 'broken' : 'colour'}
       title={title}
       message={
         <>

@@ -40,7 +40,7 @@ export function GroupLayout() {
       <GroupTabs id={id} name={group.data?.name ?? 'Group'} />
       <ViewTransition default="none" update={moves({ tab: 'tab' })}>
         <div>
-          <RequireCurrencies />
+          <RequireCurrencies isInside />
         </div>
       </ViewTransition>
     </div>

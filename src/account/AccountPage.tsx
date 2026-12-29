@@ -54,6 +54,7 @@ export function AccountPage({ section }: { section?: SectionId }) {
       </div>
       {account.isLoadingError ? (
         <ErrorState
+          isInside
           error={account.error}
           what="your account"
           onRetry={() => void account.refetch()}

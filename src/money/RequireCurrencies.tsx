@@ -10,7 +10,14 @@ import { useCurrencies } from './useCurrencies'
  * Holds back what has amounts until it's known how to count them: the
  * children, or without any, the pages of the route.
  */
-export function RequireCurrencies({ children }: { children?: ReactNode }) {
+export function RequireCurrencies({
+  children,
+  isInside = children !== undefined,
+}: {
+  children?: ReactNode
+  /** Where there is more to see than what it holds back. */
+  isInside?: boolean
+}) {
   const version = useSyncExternalStore(onDecimalsChange, decimalsVersion)
   // Also asks when there's a saved copy, which may be out of date.
   const { error, isLoadingError, refetch } = useCurrencies()
@@ -22,6 +29,7 @@ export function RequireCurrencies({ children }: { children?: ReactNode }) {
   if (isLoadingError) {
     return (
       <ErrorState
+        isInside={isInside}
         error={error}
         what="the currencies"
         onRetry={() => void refetch()}

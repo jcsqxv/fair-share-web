@@ -21,6 +21,7 @@ export function SettingsPage() {
   if (account.isLoadingError) {
     return (
       <ErrorState
+        isInside
         error={account.error}
         what="the settings"
         onRetry={() => void account.refetch()}

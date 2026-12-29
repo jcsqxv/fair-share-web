@@ -32,10 +32,12 @@ function Unsubscribing() {
   const token = useSearchParams()[0].get('token') ?? ''
   usePageTitle('Unsubscribe')
   return (
-    <>
+    <div className="flex min-h-svh flex-col">
       <LogoBar />
-      <main>{token ? <Unsubscribe token={token} /> : <BadLink />}</main>
-    </>
+      <main className="flex flex-1 flex-col">
+        {token ? <Unsubscribe token={token} /> : <BadLink />}
+      </main>
+    </div>
   )
 }
 
@@ -70,6 +72,7 @@ function Unsubscribe({ token }: { token: string }) {
     return (
       <PlainPage
         isAlert
+        shapes="broken"
         title="We couldn’t unsubscribe you"
         message={
           <>
@@ -80,6 +83,7 @@ function Unsubscribe({ token }: { token: string }) {
       >
         <Button
           size="lg"
+          className="max-md:w-full"
           // Not disabled while it's sent, as that would lose the focus.
           aria-disabled={isFetching || undefined}
           onClick={() => {
@@ -105,7 +109,7 @@ const BadLink = () => (
 )
 
 const EmailSettings = () => (
-  <Button asChild variant="outline" size="lg">
+  <Button asChild variant="outline" size="lg" className="max-md:w-full">
     <Link to="/account/emails">Change email settings</Link>
   </Button>
 )
