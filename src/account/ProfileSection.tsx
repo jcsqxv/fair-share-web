@@ -33,6 +33,7 @@ export function ProfileSection({ account }: ProfileSectionProps) {
     (name.trim() !== start.displayName &&
       name.trim() !== account.displayName) ||
     (currency !== start.defaultCurrency && currency !== account.defaultCurrency)
+  const isOther = currency !== account.defaultCurrency
   const isInvalid =
     update.error instanceof ApiError && update.error.code === 'VALIDATION_ERROR'
   const refused = formErrors(isInvalid ? update.error : null, fields)
@@ -97,10 +98,19 @@ export function ProfileSection({ account }: ProfileSectionProps) {
           onValueChange={setCurrency}
           error={refused.fields.defaultCurrency}
         />
-        <p className="mt-2 text-pretty text-muted-foreground">
-          New groups start with it. In groups that use another currency, your
-          share is also shown in yours.
-        </p>
+        <div className="mt-2 text-pretty text-muted-foreground">
+          {/* Always there, or a screen reader wouldn't notice it change. */}
+          <p role="status">
+            {isOther &&
+              `Your groups keep their own currency. What you owe and what you’re owed doesn’t change. From now on, new expenses also show your share in ${currency}, and new groups start with it.`}
+          </p>
+          {!isOther && (
+            <p>
+              New groups start with it. In groups that use another currency,
+              your share is also shown in yours.
+            </p>
+          )}
+        </div>
       </div>
       {/* Not disabled while it saves, as that would lose the focus. */}
       <Button type="submit" size="lg" className="self-start">

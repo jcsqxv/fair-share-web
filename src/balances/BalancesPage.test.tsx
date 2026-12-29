@@ -8,11 +8,14 @@ import {
   debt,
   esi,
   flatBalances,
+  groceries,
   group,
   kofi,
+  objection,
   pageOf,
   pays,
   settlement,
+  withObjections,
   yaw,
 } from '@/test/data'
 import { errors } from '@/test/errors'
@@ -251,4 +254,57 @@ it('offers another try when the balances cannot be loaded', async () => {
   await openApp(`${home}/balances`)
   expect(await screen.findByRole('alert')).toBeVisible()
   expect(screen.getByRole('button', { name: /again/i })).toBeVisible()
+})
+
+it('lists what is on hold, with the reason', async () => {
+  mockGet(
+    '/api/v1/groups/{groupId}/expenses/{expenseId}',
+    withObjections(groceries, objection(kofi, 'I was away that week.')),
+  )
+  const one = {
+    expenseId: groceries.id,
+    title: 'Groceries',
+    expenseDate: '2026-12-26',
+    amount: 10000,
+    yourPaid: 10000,
+    yourShare: 0,
+    objectedBy: [{ userId: kofi.userId, displayName: kofi.displayName }],
+  }
+  await open({
+    ...flatBalances,
+    onHold: [
+      one,
+      {
+        ...one,
+        expenseId: 'rent',
+        title: 'Rent',
+        objectedBy: [
+          { userId: ama.userId, displayName: ama.displayName },
+          { userId: esi.userId, displayName: esi.displayName },
+        ],
+      },
+      { ...one, expenseId: 'gas', title: 'Gas', objectedBy: [] },
+    ],
+  })
+  const list = within(screen.getByRole('region', { name: 'On hold' }))
+  expect(
+    list.getByText('Not counted above until it’s sorted out.'),
+  ).toBeVisible()
+  await list.findByText('Kofi says this isn’t right: “I was away that week.”')
+  expect(
+    list.getAllByRole('link').map((row) => row.textContent.trim()),
+  ).toEqual([
+    'Groceries Kofi says this isn’t right: “I was away that week.” 100.00',
+    'Rent You and Esi say this isn’t right 100.00',
+    'Gas On hold 100.00',
+  ])
+  expect(list.getAllByRole('link')[0]).toHaveAttribute(
+    'href',
+    `${home}/expenses/${groceries.id}`,
+  )
+})
+
+it('says nothing about holds when there are none', async () => {
+  await open()
+  expect(screen.queryByRole('region', { name: 'On hold' })).toBeNull()
 })

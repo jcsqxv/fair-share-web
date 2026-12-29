@@ -54,6 +54,39 @@ it.each<[string, string, Parameters<typeof say>[1]]>([
     { after: { title: 'Rent', amount: 5000 } },
   ],
   [
+    'EXPENSE_OBJECTED',
+    'Kofi said Rent isn’t right | “I was away.” | GHS 50.00 is on hold',
+    { after: { title: 'Rent', reason: 'I was away.', onHold: 5000 } },
+  ],
+  [
+    'EXPENSE_OBJECTION_ANSWERED',
+    'You answered Esi about Rent | “It’s for June.”',
+    {
+      by: ama,
+      after: { title: 'Rent', personId: userId, answer: 'It’s for June.' },
+    },
+  ],
+  [
+    'EXPENSE_OBJECTION_INSISTED',
+    'Kofi said Rent still isn’t right',
+    { after: { title: 'Rent' } },
+  ],
+  [
+    'EXPENSE_OBJECTION_ACCEPTED',
+    'Kofi said Rent is right after all',
+    { after: { title: 'Rent' } },
+  ],
+  [
+    'EXPENSE_OBJECTION_ENDED',
+    'Your objection to Rent ended | Kofi changed the expense',
+    { after: { title: 'Rent', personId: ama.userId } },
+  ],
+  [
+    'EXPENSE_OBJECTION_ENDED',
+    'Someone’s objection to an expense ended | Kofi changed the expense',
+    {},
+  ],
+  [
     'EXPENSE_UPDATED',
     'Kofi added a photo to an expense',
     { after: { photoId: 'x', photoKey: 'secret' } },

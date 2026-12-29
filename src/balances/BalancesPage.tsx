@@ -2,6 +2,7 @@ import { useParams } from 'react-router'
 
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
+import { OnHold } from './OnHold'
 import { OwnBlock } from './OwnBlock'
 import { PaymentList } from './PaymentList'
 import { ToSettle } from './ToSettle'
@@ -26,7 +27,7 @@ export function BalancesPage() {
   if (!balances.data || !you) {
     return <Loading label="Loading the balances…" />
   }
-  const { totalOwed, totalOwing, currency, simplified } = balances.data
+  const { totalOwed, totalOwing, currency, simplified, onHold } = balances.data
   return (
     <>
       <h2 className="sr-only">Balances</h2>
@@ -43,7 +44,10 @@ export function BalancesPage() {
         key={id}
         className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 px-5 pt-7.5 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
       >
-        <ToSettle groupId={id} plan={simplified} currency={currency} />
+        <div className="flex min-w-0 flex-col gap-10">
+          <ToSettle groupId={id} plan={simplified} currency={currency} />
+          <OnHold groupId={id} expenses={onHold} currency={currency} />
+        </div>
         <PaymentList groupId={id} />
       </div>
     </>

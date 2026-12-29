@@ -314,6 +314,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/groups/{groupId}/expenses/{expenseId}/objections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Says that the expense isn't right, with a reason. Allowed while `canObject` is true: to someone who shares in it or paid it, but not to whoever added it. Their share is then on hold, and what the payers are owed for it; when they are one of the payers, the whole expense is. `409 EDIT_CONFLICT` when the expense isn't at `version` any more. `400 ALREADY_SETTLED_UP` when the person has settled up since it was added or last changed for them. `400 FORMER_MEMBER_BALANCE` when someone who has left the group would have a balance again. Repeating a request objects only once. */
+        post: operations["objectTo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}/expenses/{expenseId}/objections/{objectionId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The person who objected says that the expense is right after all, at any time. Their objection ends, and they can't object again until the expense changes for them. */
+        post: operations["accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}/expenses/{expenseId}/objections/{objectionId}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Answers someone's objection: whoever added the expense or anyone else who paid it, once for each objection. It stays on hold. `400 INVALID_STATE_TRANSITION` when it was already answered or has ended. */
+        post: operations["answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}/expenses/{expenseId}/objections/{objectionId}/insist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The person who objected says, after an answer, that it still isn't right. It stays on hold. `400 INVALID_STATE_TRANSITION` when nobody has answered yet or it has ended. */
+        post: operations["insist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/groups/{groupId}/expenses/{expenseId}/photos": {
         parameters: {
             query?: never;
@@ -789,7 +857,7 @@ export interface components {
     schemas: {
         AuditLogDTO: {
             /** @enum {string} */
-            action: "EXPENSE_CREATED" | "EXPENSE_UPDATED" | "EXPENSE_DELETED" | "EXPENSE_RESTORED" | "RECURRING_EXPENSE_CREATED" | "RECURRING_EXPENSE_UPDATED" | "RECURRING_EXPENSE_PAUSED" | "RECURRING_EXPENSE_RESUMED" | "RECURRING_EXPENSE_ENDED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "MEMBER_ROLE_CHANGED" | "GROUP_CREATED" | "GROUP_UPDATED" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "INVITE_CREATED" | "INVITE_DEACTIVATED" | "INVITE_DELETED" | "JOIN_REQUESTED" | "JOIN_REQUEST_APPROVED" | "JOIN_REQUEST_REJECTED" | "JOIN_REQUEST_CANCELLED" | "ACCOUNT_DELETED";
+            action: "EXPENSE_CREATED" | "EXPENSE_UPDATED" | "EXPENSE_DELETED" | "EXPENSE_RESTORED" | "EXPENSE_OBJECTED" | "EXPENSE_OBJECTION_ANSWERED" | "EXPENSE_OBJECTION_INSISTED" | "EXPENSE_OBJECTION_ACCEPTED" | "EXPENSE_OBJECTION_ENDED" | "RECURRING_EXPENSE_CREATED" | "RECURRING_EXPENSE_UPDATED" | "RECURRING_EXPENSE_PAUSED" | "RECURRING_EXPENSE_RESUMED" | "RECURRING_EXPENSE_ENDED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "MEMBER_ROLE_CHANGED" | "GROUP_CREATED" | "GROUP_UPDATED" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "INVITE_CREATED" | "INVITE_DEACTIVATED" | "INVITE_DELETED" | "JOIN_REQUESTED" | "JOIN_REQUEST_APPROVED" | "JOIN_REQUEST_REJECTED" | "JOIN_REQUEST_CANCELLED" | "ACCOUNT_DELETED";
             actor: components["schemas"]["UserSummaryDTO"];
             after?: {
                 [key: string]: unknown;
@@ -810,6 +878,8 @@ export interface components {
             currency: string;
             /** Format: uuid */
             groupId: string;
+            /** @description The expenses with something on hold, latest first. None of it counts in the figures above. */
+            onHold: components["schemas"]["ExpenseOnHoldDTO"][];
             raw: components["schemas"]["RawBalanceDTO"][];
             simplified: components["schemas"]["SimplifiedPaymentDTO"][];
             /**
@@ -881,6 +951,8 @@ export interface components {
             error: components["schemas"]["ErrorBody"];
         };
         ExpenseDetailDTO: {
+            /** @description Whether the caller may object to the expense now. */
+            canObject: boolean;
             category?: string | null;
             /** Format: date-time */
             createdAt: string;
@@ -897,12 +969,19 @@ export interface components {
              * @description Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
              */
             groupAmount: number;
+            /**
+             * Format: int64
+             * @description How much of the expense is on hold, in the group's currency. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            groupAmountOnHold: number;
             groupCurrency: string;
             /** Format: uuid */
             groupId: string;
             /** Format: uuid */
             id: string;
             notes?: string | null;
+            /** @description Every objection to it, ended ones too, oldest first. */
+            objections: components["schemas"]["ExpenseObjectionDTO"][];
             /**
              * Format: int64
              * @description Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
@@ -927,6 +1006,60 @@ export interface components {
              */
             version: number;
         };
+        ExpenseObjectionDTO: {
+            answer?: string | null;
+            /** Format: date-time */
+            answeredAt?: string | null;
+            answeredBy?: components["schemas"]["UserSummaryDTO"] | null;
+            /** @description Whether the caller may say that the expense is right after all. */
+            canAccept: boolean;
+            canAnswer: boolean;
+            /** @description Whether the caller may say that it still isn't right. */
+            canInsist: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            endedAt?: string | null;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When they said, after the answer, that it still isn't right.
+             */
+            insistedAt?: string | null;
+            /** @description Who objected. */
+            person: components["schemas"]["UserSummaryDTO"];
+            reason: string;
+            /**
+             * @description `OPEN`: not answered yet. `ANSWERED`: answered, and the person who objected hasn't replied. `INSISTED`: they say it still isn't right. These three keep it on hold. `ACCEPTED`: they said it is right after all. `EXPENSE_CHANGED`: an edit changed the expense for them, which ended the objection.
+             * @enum {string}
+             */
+            status: "OPEN" | "ANSWERED" | "INSISTED" | "ACCEPTED" | "EXPENSE_CHANGED";
+        };
+        ExpenseOnHoldDTO: {
+            /**
+             * Format: int64
+             * @description How much of the expense is on hold. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            amount: number;
+            /** Format: date */
+            expenseDate: string;
+            /** Format: uuid */
+            expenseId: string;
+            /** @description Whose objections hold it. Empty when they have ended and only what was on hold for someone who then left the group still is. */
+            objectedBy: components["schemas"]["ObjectorDTO"][];
+            title: string;
+            /**
+             * Format: int64
+             * @description How much of what the caller paid is on hold. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            yourPaid: number;
+            /**
+             * Format: int64
+             * @description How much of the caller's share is on hold. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            yourShare: number;
+        };
         ExpensePayerDTO: {
             displayName: string;
             /**
@@ -934,6 +1067,11 @@ export interface components {
              * @description Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
              */
             groupAmount: number;
+            /**
+             * Format: int64
+             * @description How much of `groupAmount` is on hold, and so counts in no balance. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            groupAmountOnHold: number;
             /**
              * Format: int64
              * @description Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
@@ -990,6 +1128,11 @@ export interface components {
              * @description Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
              */
             groupAmount: number;
+            /**
+             * Format: int64
+             * @description How much of `groupAmount` is on hold, and so counts in no balance. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            groupAmountOnHold: number;
             /** Format: uuid */
             id: string;
             /**
@@ -1031,6 +1174,11 @@ export interface components {
              * @description Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
              */
             groupAmount: number;
+            /**
+             * Format: int64
+             * @description How much of the expense is on hold, in the group's currency; 0 when nothing is. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            groupAmountOnHold: number;
             groupCurrency: string;
             /** Format: uuid */
             groupId: string;
@@ -1182,6 +1330,11 @@ export interface components {
             paid: number;
             /**
              * Format: int64
+             * @description What they paid that is on hold; not in `paid`. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            paidOnHold: number;
+            /**
+             * Format: int64
              * @description What others paid back to them, in confirmed settlements. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
              */
             received: number;
@@ -1195,6 +1348,11 @@ export interface components {
              * @description Their part of the expenses. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
              */
             share: number;
+            /**
+             * Format: int64
+             * @description Their part of the expenses that is on hold; not in `share`. Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
+             */
+            shareOnHold: number;
             /** @enum {string} */
             status: "ACTIVE" | "INVITED" | "LEFT" | "REMOVED";
             /** Format: uuid */
@@ -1224,7 +1382,23 @@ export interface components {
             resourceType?: "EXPENSE" | "SETTLEMENT" | "GROUP" | "MEMBER" | "RECURRING_EXPENSE" | "JOIN_REQUEST" | null;
             title: string;
             /** @enum {string} */
-            type: "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "EXPENSE_ADDED" | "EXPENSE_EDITED" | "EXPENSE_DELETED" | "EXPENSE_RESTORED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "BALANCE_REMINDER" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "RECURRING_EXPENSE_PAUSED" | "JOIN_REQUESTED" | "JOIN_APPROVED" | "JOIN_REJECTED";
+            type: "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "EXPENSE_ADDED" | "EXPENSE_EDITED" | "EXPENSE_DELETED" | "EXPENSE_RESTORED" | "EXPENSE_OBJECTED" | "EXPENSE_OBJECTION_ANSWERED" | "EXPENSE_OBJECTION_ENDED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "BALANCE_REMINDER" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "RECURRING_EXPENSE_PAUSED" | "JOIN_REQUESTED" | "JOIN_APPROVED" | "JOIN_REJECTED";
+        };
+        ObjectionAnswerRequest: {
+            answer: string | null;
+        };
+        ObjectionRequest: {
+            reason: string | null;
+            /**
+             * Format: int64
+             * @description The version of the expense the person saw. When it isn't the current one, `409 EDIT_CONFLICT`.
+             */
+            version: number | null;
+        };
+        ObjectorDTO: {
+            displayName: string;
+            /** Format: uuid */
+            userId: string;
         };
         PageMetadata: {
             /** Format: int64 */
@@ -3519,6 +3693,325 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    objectTo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                expenseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseDetailDTO"];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                expenseId: string;
+                objectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseDetailDTO"];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                expenseId: string;
+                objectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectionAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseDetailDTO"];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    insist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                expenseId: string;
+                objectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseDetailDTO"];
+                };
             };
             /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
             400: {

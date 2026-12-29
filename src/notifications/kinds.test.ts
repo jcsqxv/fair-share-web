@@ -1,13 +1,16 @@
 import { expect, it } from 'vitest'
 
 import { group, notification } from '@/test/data'
-import { targetOf } from './kinds'
+import { targetOf, toneOf } from './kinds'
 
 const home = `/groups/${group.id}`
 
 it.each([
   ['EXPENSE_ADDED', 'EXPENSE', `${home}/expenses/1`],
   ['EXPENSE_DELETED', 'EXPENSE', `${home}/expenses/1`],
+  ['EXPENSE_OBJECTED', 'EXPENSE', `${home}/expenses/1`],
+  ['EXPENSE_OBJECTION_ANSWERED', 'EXPENSE', `${home}/expenses/1`],
+  ['EXPENSE_OBJECTION_ENDED', 'EXPENSE', `${home}/expenses/1`],
   ['SETTLEMENT_DISPUTED', 'SETTLEMENT', `${home}/settlements/1`],
   [
     'RECURRING_EXPENSE_PAUSED',
@@ -31,4 +34,12 @@ it('leads nowhere without a group', () => {
   expect(
     targetOf(notification('GROUP_ARCHIVED', 'Title', { groupId: null })),
   ).toBeUndefined()
+})
+
+it.each([
+  ['EXPENSE_OBJECTED', 'waiting'],
+  ['EXPENSE_OBJECTION_ANSWERED', 'waiting'],
+  ['EXPENSE_OBJECTION_ENDED', 'other'],
+] as const)('colours %s as %s', (type, tone) => {
+  expect(toneOf(notification(type, 'Title'))).toBe(tone)
 })

@@ -121,6 +121,7 @@ export function balancesOf(
     simplified,
     totalOwed: Math.max(net, 0),
     totalOwing: Math.max(-net, 0),
+    onHold: [],
   }
 }
 
@@ -146,6 +147,8 @@ const totalsOf = (
     sent,
     received,
     balance: paid - share + sent - received,
+    paidOnHold: 0,
+    shareOnHold: 0,
     ...figures,
   }
 }
@@ -185,6 +188,7 @@ const paid = (person: Person, amount: number): Schemas['ExpensePayerDTO'] => ({
   displayName: person.displayName,
   originalAmount: amount,
   groupAmount: amount,
+  groupAmountOnHold: 0,
 })
 
 /** Something `payers` paid for in equal parts, with a third for `account`. */
@@ -204,6 +208,7 @@ export function expense(
     originalAmount: groupAmount,
     originalCurrency: 'GHS',
     groupAmount,
+    groupAmountOnHold: 0,
     groupCurrency: 'GHS',
     splitType: 'EQUAL',
     payers: payers.map((person) => paid(person, groupAmount / payers.length)),
@@ -252,6 +257,7 @@ export function expenseDetail(
     originalAmount: amount,
     originalCurrency: currency,
     groupAmount: sum(shares),
+    groupAmountOnHold: 0,
     groupCurrency: 'GHS',
     exchangeRate: 1,
     rateDate: '2026-12-26',
@@ -261,6 +267,7 @@ export function expenseDetail(
       displayName: person.displayName,
       originalAmount: own,
       groupAmount: inGroup,
+      groupAmountOnHold: 0,
     })),
     splits: byName(shares).map(([person, own, inGroup = own]) => ({
       id: `share-of-${person.userId}`,
@@ -268,12 +275,15 @@ export function expenseDetail(
       displayName: person.displayName,
       originalAmount: own,
       groupAmount: inGroup,
+      groupAmountOnHold: 0,
       targetAmount: own,
       targetCurrency: currency,
       exchangeRate: 1,
     })),
     recurringExpenseId: null,
     photos: [],
+    canObject: false,
+    objections: [],
     deleted: false,
     createdBy: { id: account.id, displayName: account.displayName },
     createdAt: '2026-12-26T09:00:00Z',
@@ -310,6 +320,73 @@ export const groceries = expenseDetail('Groceries', {
 })
 
 const user = ({ userId, displayName }: Person) => ({ id: userId, displayName })
+
+/** Paid for by Kofi, who also added it, so `account` can object to it. */
+export const taxi = expenseDetail('Taxi home', {
+  amount: 9000,
+  category: 'Transport',
+  createdBy: user(kofi),
+  canObject: true,
+  paid: [[kofi, 9000]],
+  shares: [
+    [ama, 3000],
+    [esi, 3000],
+    [kofi, 3000],
+  ],
+})
+
+/** What `person` said about an expense, not answered yet. */
+export const objection = (
+  person: Person,
+  reason: string,
+  changes: Partial<Schemas['ExpenseObjectionDTO']> = {},
+): Schemas['ExpenseObjectionDTO'] => ({
+  id: `objection-of-${person.userId}`,
+  person: user(person),
+  reason,
+  createdAt: '2026-12-26T10:00:00Z',
+  status: 'OPEN',
+  answer: null,
+  answeredBy: null,
+  answeredAt: null,
+  insistedAt: null,
+  endedAt: null,
+  canAnswer: false,
+  canAccept: person === ama,
+  canInsist: false,
+  ...changes,
+})
+
+/**
+ * An expense that one person paid, with objections, and what the API puts on
+ * hold for them: their shares, or all of it when the payer is one of them.
+ */
+export function withObjections(
+  expense: Schemas['ExpenseDetailDTO'],
+  ...objections: Schemas['ExpenseObjectionDTO'][]
+): Schemas['ExpenseDetailDTO'] {
+  const open = objections
+    .filter(({ endedAt }) => !endedAt)
+    .map(({ person }) => person.id)
+  const isAll = expense.payers.some(({ userId }) => open.includes(userId))
+  const splits = expense.splits.map((split) => ({
+    ...split,
+    groupAmountOnHold:
+      isAll || open.includes(split.userId) ? split.groupAmount : 0,
+  }))
+  const onHold = splits.reduce((sum, one) => sum + one.groupAmountOnHold, 0)
+  return {
+    ...expense,
+    canObject: expense.canObject && !open.includes(account.id),
+    objections,
+    splits,
+    payers: expense.payers.map((payer) => ({
+      ...payer,
+      groupAmountOnHold: onHold,
+    })),
+    groupAmountOnHold: onHold,
+  }
+}
 
 /** The rent, which `account` pays on the 1st and everyone shares. */
 export const recurring: Schemas['RecurringExpenseDTO'] = {

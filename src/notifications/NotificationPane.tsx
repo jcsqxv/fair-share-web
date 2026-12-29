@@ -21,7 +21,7 @@ import { RequestsToJoin } from '@/invites/RequestsToJoin'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
 import { PaymentView } from '@/settlements/PaymentView'
 import { usePayment } from '@/settlements/usePayment'
-import { targetOf } from './kinds'
+import { isAboutObjection, targetOf } from './kinds'
 import type { Notification } from './useNotifications'
 
 type PaneProps = { notification: Notification }
@@ -151,6 +151,11 @@ function AboutExpense({
       <p className="-mt-2 mb-3.5 wrap-anywhere text-muted-foreground">
         {notification.title}, in {group.name}
       </p>
+      {isAboutObjection(notification) && notification.body && (
+        <p className="mb-3.5 text-md wrap-anywhere whitespace-pre-line">
+          {notification.body}
+        </p>
+      )}
       <ExpenseTotal
         {...all}
         note={

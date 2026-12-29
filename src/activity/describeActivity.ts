@@ -81,6 +81,35 @@ export function describeActivity(
         money(is),
       )
 
+    case 'EXPENSE_OBJECTED': {
+      const onHold = money(is, 'onHold')
+      return say(
+        `${who} said ${is.text('title') ?? 'an expense'} isn’t right`,
+        quote(is.text('reason')),
+        onHold && `${onHold} is on hold`,
+      )
+    }
+    case 'EXPENSE_OBJECTION_ANSWERED':
+      return say(
+        `${who} answered ${personOf(is.text('personId'))} about ${is.text('title') ?? 'an expense'}`,
+        quote(is.text('answer')),
+      )
+    case 'EXPENSE_OBJECTION_INSISTED':
+      return say(
+        `${who} said ${is.text('title') ?? 'an expense'} still isn’t right`,
+      )
+    case 'EXPENSE_OBJECTION_ACCEPTED':
+      return say(
+        `${who} said ${is.text('title') ?? 'an expense'} is right after all`,
+      )
+    case 'EXPENSE_OBJECTION_ENDED': {
+      const objector = is.text('personId')
+      return say(
+        `${objector === you ? 'Your' : `${capital(personOf(objector))}’s`} objection to ${is.text('title') ?? 'an expense'} ended`,
+        `${who} changed the expense`,
+      )
+    }
+
     case 'RECURRING_EXPENSE_CREATED':
       return say(
         `${who} set up ${is.text('title') ?? 'an expense'} to repeat`,
@@ -197,6 +226,8 @@ export function describeActivity(
       return say(`${who}: ${String(action).toLowerCase().replaceAll('_', ' ')}`)
   }
 }
+
+const quote = (words: string | undefined) => words && `“${words}”`
 
 type Part = ReturnType<typeof read>
 

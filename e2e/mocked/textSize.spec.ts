@@ -8,6 +8,7 @@ import {
   group,
   kofi,
   settlement,
+  taxi,
 } from '../../src/test/data'
 import { expect, signIn, test } from './fixtures'
 import { fillUp } from './longLists'
@@ -25,6 +26,7 @@ const pages = {
   People: `${g}/people`,
   Settings: `${g}/settings`,
   'An expense': `${g}/expenses/${groceries.id}`,
+  'An expense on hold': `${g}/expenses/${taxi.id}`,
   'Add an expense': `${g}/expenses/new`,
   'A payment': `${g}/settlements/${settlement.id}`,
   'Paying someone': `${g}/settle?to=${kofi.userId}`,

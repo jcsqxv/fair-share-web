@@ -11,7 +11,10 @@ import {
   group,
   kofi,
   recurring,
+  objection,
   settlement,
+  taxi,
+  withObjections,
 } from '../../src/test/data'
 import { expect, signIn, test } from './fixtures'
 import { fillUp } from './longLists'
@@ -40,6 +43,8 @@ const pages = {
   Settings: `${g}/settings`,
   Activity: `${g}/activity`,
   'An expense': `${g}/expenses/${groceries.id}`,
+  'An expense on hold': `${g}/expenses/${taxi.id}`,
+  'Editing one on hold': `${g}/expenses/${taxi.id}/edit`,
   'Add an expense': `${g}/expenses/new`,
   'Edit an expense': `${g}/expenses/${groceries.id}/edit`,
   'A payment': `${g}/settlements/${settlement.id}`,
@@ -74,6 +79,15 @@ async function expectAccessible(page: Page) {
 test.beforeEach(({ api }) =>
   api.set({
     [`GET ${g}/balances`]: balancesOf([debt(ama, kofi, 6240)]),
+    [`GET ${g}/expenses/${taxi.id}`]: withObjections(
+      taxi,
+      objection(ama, 'I walked home that evening.', {
+        status: 'ANSWERED',
+        answer: 'You got out at the junction, remember?',
+        answeredBy: { id: kofi.userId, displayName: kofi.displayName },
+        canInsist: true,
+      }),
+    ),
   }),
 )
 
