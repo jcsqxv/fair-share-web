@@ -14,7 +14,9 @@ export const account: Schemas['UserDetailDTO'] = {
   defaultCurrency: 'GHS',
   activityEmails: true,
   reminderEmails: true,
-  linkedProviders: [],
+  linkedProviders: ['keycloak'],
+  phoneNumber: null,
+  phoneNumberShownIn: [],
   createdAt: '2026-01-01T09:00:00Z',
   // All of it, so that only the tests about these see them.
   seen: [
@@ -66,6 +68,35 @@ export const yaw: Schemas['GroupMemberDTO'] = {
   ...member('66666666-6666-4666-8666-666666666666', 'Yaw Darko', 'MEMBER'),
   status: 'LEFT',
 }
+
+/** Where Kofi gets paid, as `account` sees it while owing. */
+export const kofisMomo: Schemas['PaymentDetailDTO'] = {
+  id: '99999999-9999-4999-8999-000000000001',
+  kind: 'MOBILE_MONEY',
+  service: 'MTN MoMo',
+  number: '020 555 0178',
+  accountName: 'Kofi Mensah',
+  changedAt: '2026-11-01T09:00:00Z',
+  changedRecently: false,
+}
+
+/** Where `account` gets paid. */
+export const ownDetails: Schemas['PaymentDetailDTO'][] = [
+  {
+    ...kofisMomo,
+    id: '99999999-9999-4999-8999-000000000002',
+    number: '024 555 0134',
+    accountName: 'Ama Owusu',
+  },
+  {
+    ...kofisMomo,
+    id: '99999999-9999-4999-8999-000000000003',
+    kind: 'BANK_ACCOUNT',
+    service: 'Ecobank',
+    number: '1441 0001 2345 67',
+    accountName: 'Ama Owusu',
+  },
+]
 
 type Person = Schemas['GroupMemberDTO']
 
@@ -194,6 +225,8 @@ export function payment(
     canDispute: open && isRecipient && status === 'PENDING',
     canSendProof: open && isPayer && status === 'DISPUTED',
     canCancel: open && isPayer,
+    canComment: true,
+    commentCount: 0,
     history: null,
     createdAt: '2026-12-26T09:00:00Z',
     resolvedAt: null,
@@ -256,6 +289,7 @@ export function expense(
     yourGroupShare: groupAmount / 3,
     yourShareCurrency: 'GHS',
     recurringExpenseId: null,
+    commentCount: 0,
     deleted: false,
     createdBy: { id: account.id, displayName: account.displayName },
     createdAt: '2026-12-26T09:00:00Z',
@@ -323,6 +357,8 @@ export function expenseDetail(
     recurringExpenseId: null,
     photos: [],
     canObject: false,
+    canComment: true,
+    commentCount: 0,
     objections: [],
     deleted: false,
     createdBy: { id: account.id, displayName: account.displayName },

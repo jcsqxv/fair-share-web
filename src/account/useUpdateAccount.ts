@@ -9,11 +9,11 @@ export function useUpdateAccount(onDone?: () => void) {
   return useMutation({
     mutationFn: (changes: components['schemas']['UpdateAccountRequest']) =>
       unwrap(api.PATCH('/api/v1/account', { body: changes })),
-    onSuccess: (account, { displayName }) => {
+    onSuccess: (account, { displayName, phoneNumber }) => {
       queryClient.setQueryData(['account'], account)
       onDone?.()
-      // Groups have everyone's name in them.
-      if (displayName) {
+      // Groups have everyone's name in them, and some the phone number.
+      if (displayName || phoneNumber !== undefined) {
         void queryClient.invalidateQueries({ queryKey: ['groups'] })
       }
     },

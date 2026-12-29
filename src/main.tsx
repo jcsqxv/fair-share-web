@@ -9,6 +9,7 @@ import { watchPages } from '@/app/lazyPages'
 import { withMovement } from '@/app/movement'
 import { passPresses } from '@/app/passPresses'
 import { routes } from '@/app/routes'
+import { keepOutcome } from '@/auth/keycloakPage'
 import { getSession, returnPath, userManager } from '@/auth/session'
 import './index.css'
 
@@ -26,9 +27,11 @@ void watchPages(router, routes).then(() => {
     <StrictMode>
       <AuthProvider
         userManager={userManager}
-        onSigninCallback={(user) =>
+        onSigninCallback={(user) => {
+          // Which the address then loses.
+          keepOutcome(user?.state, window.location.search)
           void router.navigate(returnPath(user?.state), { replace: true })
-        }
+        }}
       >
         <RouterProvider router={router} />
       </AuthProvider>

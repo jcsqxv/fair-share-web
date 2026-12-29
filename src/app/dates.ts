@@ -103,3 +103,15 @@ const toDateText = (moment: Date) =>
   [moment.getFullYear(), moment.getMonth() + 1, moment.getDate()]
     .map((part) => String(part).padStart(2, '0'))
     .join('-')
+
+const ago = new Intl.RelativeTimeFormat('en-GB')
+
+/** How long a moment is past, inside a sentence: "2 days ago" or "just now". */
+export function timeAgo(instant: string): string {
+  const minutes = Math.floor((Date.now() - Date.parse(instant)) / 60_000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return ago.format(-minutes, 'minute')
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return ago.format(-hours, 'hour')
+  return ago.format(-Math.floor(hours / 24), 'day')
+}

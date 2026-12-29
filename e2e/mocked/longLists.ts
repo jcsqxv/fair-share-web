@@ -10,6 +10,7 @@ import {
   groups,
   notification,
   kofi,
+  kofisMomo,
   objection,
   pageOf,
   payment,
@@ -75,6 +76,14 @@ export const twice = payment(other, ama, {
 /** More of everything than fits on a page, with long names and large amounts. */
 export function fillUp(api: FakeApi) {
   const g = `/groups/${group.id}`
+  const longDetails = times(5, (index) => ({
+    ...kofisMomo,
+    id: `detail-${index}`,
+    service: `${oneWord} Bank`,
+    number: 'GH99 9999 9999 9999 9999 9999 99999',
+    accountName: `${longName} ${oneWord}`,
+    changedRecently: index % 2 === 0,
+  }))
   const debts = others.map((one) => debt(one, ama, 1_000_000_000_00))
   const page =
     <Item>(items: Item[]) =>
@@ -85,6 +94,16 @@ export function fillUp(api: FakeApi) {
         Number(url.searchParams.get('size') ?? 20),
       )
   api.set({
+    'GET /account': {
+      ...account,
+      phoneNumber: '+233245550134',
+      phoneNumberShownIn: times(9, (index) => ({
+        id: `group-${index}`,
+        name: `${oneWord} ${longName} ${index}`,
+      })),
+    },
+    'GET /account/payment-details': longDetails,
+    [`GET ${g}/members/${kofi.userId}/payment-details`]: longDetails,
     'GET /groups': page(
       times(45, (index) => ({
         ...groups[index % 4]!,
@@ -103,7 +122,11 @@ export function fillUp(api: FakeApi) {
       name: `${oneWord} ${longName}`,
       activeMembers: people,
     },
-    [`GET ${g}/members`]: people,
+    [`GET ${g}/members`]: people.map((one, index) => ({
+      ...one,
+      phoneNumber: index ? '+233205550178' : null,
+      phoneNumberShown: index ? null : true,
+    })),
     [`GET ${g}/balances`]: {
       ...balancesOf(
         debts,

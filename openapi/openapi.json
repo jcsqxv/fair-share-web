@@ -122,6 +122,48 @@
         "required" : [ "amount", "currency", "fromUserId", "toUserId" ],
         "type" : "object"
       },
+      "CommentDTO" : {
+        "properties" : {
+          "author" : {
+            "$ref" : "#/components/schemas/UserSummaryDTO"
+          },
+          "canDelete" : {
+            "description" : "Whether the caller may delete it: their own, or anyone's as an admin of the group.",
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "deletion" : {
+            "description" : "Null when it wasn't deleted.",
+            "enum" : [ "BY_AUTHOR", "BY_ADMIN", null ],
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "text" : {
+            "description" : "Null when it was deleted.",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "author", "canDelete", "createdAt", "id" ],
+        "type" : "object"
+      },
+      "CommentRequest" : {
+        "properties" : {
+          "text" : {
+            "description" : "Plain text; line breaks are allowed. Spaces around it are removed first.",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "text" ],
+        "type" : "object"
+      },
       "CreateGroupRequest" : {
         "properties" : {
           "currency" : {
@@ -222,12 +264,21 @@
       },
       "ExpenseDetailDTO" : {
         "properties" : {
+          "canComment" : {
+            "description" : "Whether the caller may comment on it now: not when it is deleted or the group is archived.",
+            "type" : "boolean"
+          },
           "canObject" : {
             "description" : "Whether the caller may object to the expense now.",
             "type" : "boolean"
           },
           "category" : {
             "type" : [ "string", "null" ]
+          },
+          "commentCount" : {
+            "description" : "How many comments it has, without deleted ones.",
+            "format" : "int64",
+            "type" : "integer"
           },
           "createdAt" : {
             "format" : "date-time",
@@ -339,7 +390,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "canObject", "createdAt", "createdBy", "deleted", "exchangeRate", "expenseDate", "groupAmount", "groupAmountOnHold", "groupCurrency", "groupId", "id", "objections", "originalAmount", "originalCurrency", "payers", "photos", "rateDate", "splitType", "splits", "title", "updatedAt", "version" ],
+        "required" : [ "canComment", "canObject", "commentCount", "createdAt", "createdBy", "deleted", "exchangeRate", "expenseDate", "groupAmount", "groupAmountOnHold", "groupCurrency", "groupId", "id", "objections", "originalAmount", "originalCurrency", "payers", "photos", "rateDate", "splitType", "splits", "title", "updatedAt", "version" ],
         "type" : "object"
       },
       "ExpenseObjectionDTO" : {
@@ -632,6 +683,11 @@
           "category" : {
             "type" : [ "string", "null" ]
           },
+          "commentCount" : {
+            "description" : "How many comments it has, without deleted ones.",
+            "format" : "int64",
+            "type" : "integer"
+          },
           "createdAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -724,7 +780,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "createdAt", "createdBy", "deleted", "expenseDate", "groupAmount", "groupAmountOnHold", "groupCurrency", "groupId", "id", "originalAmount", "originalCurrency", "payers", "splitType", "title", "updatedAt", "yourGroupShare", "yourShare" ],
+        "required" : [ "commentCount", "createdAt", "createdBy", "deleted", "expenseDate", "groupAmount", "groupAmountOnHold", "groupCurrency", "groupId", "id", "originalAmount", "originalCurrency", "payers", "splitType", "title", "updatedAt", "yourGroupShare", "yourShare" ],
         "type" : "object"
       },
       "GroupDetailDTO" : {
@@ -831,6 +887,14 @@
           "joinedAt" : {
             "format" : "date-time",
             "type" : "string"
+          },
+          "phoneNumber" : {
+            "description" : "Only in `GET /groups/{groupId}/members`, and only of an active member who shows it to the group. Otherwise null, to admins as well, whether the person has a number or not.",
+            "type" : [ "string", "null" ]
+          },
+          "phoneNumberShown" : {
+            "description" : "Only in `GET /groups/{groupId}/members`, and only for the caller's own entry: whether they show their phone number to the group. Null for everyone else.",
+            "type" : [ "boolean", "null" ]
           },
           "role" : {
             "enum" : [ "ADMIN", "MEMBER" ],
@@ -1105,7 +1169,7 @@
             "type" : "string"
           },
           "type" : {
-            "enum" : [ "MEMBER_JOINED", "MEMBER_LEFT", "MEMBER_REMOVED", "EXPENSE_ADDED", "EXPENSE_EDITED", "EXPENSE_DELETED", "EXPENSE_RESTORED", "EXPENSE_OBJECTED", "EXPENSE_OBJECTION_ANSWERED", "EXPENSE_OBJECTION_INSISTED", "EXPENSE_OBJECTION_ENDED", "SETTLEMENT_INITIATED", "SETTLEMENT_PROOF_SENT", "SETTLEMENT_CONFIRMED", "SETTLEMENT_DISPUTED", "SETTLEMENT_CANCELLED", "BALANCE_REMINDER", "GROUP_ARCHIVED", "GROUP_REACTIVATED", "RECURRING_EXPENSE_PAUSED", "JOIN_REQUESTED", "JOIN_APPROVED", "JOIN_REJECTED" ],
+            "enum" : [ "MEMBER_JOINED", "MEMBER_LEFT", "MEMBER_REMOVED", "EXPENSE_ADDED", "EXPENSE_EDITED", "EXPENSE_DELETED", "EXPENSE_RESTORED", "EXPENSE_OBJECTED", "EXPENSE_OBJECTION_ANSWERED", "EXPENSE_OBJECTION_INSISTED", "EXPENSE_OBJECTION_ENDED", "COMMENT_ADDED", "SETTLEMENT_INITIATED", "SETTLEMENT_PROOF_SENT", "SETTLEMENT_CONFIRMED", "SETTLEMENT_DISPUTED", "SETTLEMENT_CANCELLED", "BALANCE_REMINDER", "GROUP_ARCHIVED", "GROUP_REACTIVATED", "RECURRING_EXPENSE_PAUSED", "JOIN_REQUESTED", "JOIN_APPROVED", "JOIN_REJECTED", "PAYMENT_DETAILS_CHANGED", "EMAIL_CHANGED" ],
             "type" : "string"
           }
         },
@@ -1189,6 +1253,21 @@
         "required" : [ "content", "page" ],
         "type" : "object"
       },
+      "PagedModelCommentDTO" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CommentDTO"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ],
+        "type" : "object"
+      },
       "PagedModelExpenseSummaryDTO" : {
         "properties" : {
           "content" : {
@@ -1262,6 +1341,81 @@
           }
         },
         "required" : [ "content", "page" ],
+        "type" : "object"
+      },
+      "PaymentDetailDTO" : {
+        "properties" : {
+          "accountName" : {
+            "type" : "string"
+          },
+          "changedAt" : {
+            "description" : "When it was added or last changed. Saving it without a change doesn't count.",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "changedRecently" : {
+            "description" : "True for 7 days after it was added or changed. Whoever has to pay should then check with the person first, as someone who takes over an account would put in their own number.",
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "MOBILE_MONEY", "BANK_ACCOUNT" ],
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "service" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "accountName", "changedAt", "changedRecently", "id", "kind", "number", "service" ],
+        "type" : "object"
+      },
+      "PaymentDetailRequest" : {
+        "properties" : {
+          "accountName" : {
+            "description" : "The name the account is in.",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "MOBILE_MONEY", "BANK_ACCOUNT" ],
+            "type" : "string"
+          },
+          "number" : {
+            "description" : "The phone or account number to pay to. Never a card number.",
+            "maxLength" : 34,
+            "minLength" : 0,
+            "pattern" : "[A-Za-z0-9 +-]*",
+            "type" : "string"
+          },
+          "service" : {
+            "description" : "The mobile money service or the bank.",
+            "example" : "MTN MoMo",
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "accountName", "kind", "number", "service" ],
+        "type" : "object"
+      },
+      "PhoneNumberGroupDTO" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ],
         "type" : "object"
       },
       "RawBalanceDTO" : {
@@ -1487,6 +1641,10 @@
           "canCancel" : {
             "type" : "boolean"
           },
+          "canComment" : {
+            "description" : "Whether the caller may comment on it now, whatever its status: not when the group is archived.",
+            "type" : "boolean"
+          },
           "canConfirm" : {
             "description" : "Whether the caller may confirm it, also after disputing it.",
             "type" : "boolean"
@@ -1497,6 +1655,11 @@
           "canSendProof" : {
             "description" : "Whether the caller may send new proof for it. That is still refused with `SETTLEMENT_EXCEEDS_BALANCE` when they owe less than the amount by now.",
             "type" : "boolean"
+          },
+          "commentCount" : {
+            "description" : "How many comments it has, without deleted ones.",
+            "format" : "int64",
+            "type" : "integer"
           },
           "createdAt" : {
             "format" : "date-time",
@@ -1560,7 +1723,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "amount", "canCancel", "canConfirm", "canDispute", "canSendProof", "createdAt", "currency", "groupId", "id", "open", "payer", "proofType", "recipient", "settledAt", "status" ],
+        "required" : [ "amount", "canCancel", "canComment", "canConfirm", "canDispute", "canSendProof", "commentCount", "createdAt", "currency", "groupId", "id", "open", "payer", "proofType", "recipient", "settledAt", "status" ],
         "type" : "object"
       },
       "SettlementHistoryDTO" : {
@@ -1630,6 +1793,15 @@
           }
         },
         "required" : [ "amount", "recipientId" ],
+        "type" : "object"
+      },
+      "ShowPhoneNumberRequest" : {
+        "properties" : {
+          "shown" : {
+            "type" : [ "boolean", "null" ]
+          }
+        },
+        "required" : [ "shown" ],
         "type" : "object"
       },
       "SimplifiedPaymentDTO" : {
@@ -1732,6 +1904,14 @@
             "minLength" : 3,
             "type" : [ "string", "null" ]
           },
+          "phoneNumber" : {
+            "description" : "In international form: `+`, then 7 to 15 digits, the first not 0. Spaces and hyphens are allowed and not kept. An empty text removes the number, which hides it in every group. Null, or leaving it out, changes nothing.",
+            "example" : "+233 24 123 4567",
+            "maxLength" : 40,
+            "minLength" : 0,
+            "pattern" : " *| *\\+[ -]*[1-9]([ -]*[0-9]){6,14}[ -]*",
+            "type" : [ "string", "null" ]
+          },
           "reminderEmails" : {
             "type" : [ "boolean", "null" ]
           }
@@ -1802,6 +1982,17 @@
             "type" : "array",
             "uniqueItems" : true
           },
+          "phoneNumber" : {
+            "description" : "`+` and 7 to 15 digits. Null when there is none.",
+            "type" : [ "string", "null" ]
+          },
+          "phoneNumberShownIn" : {
+            "description" : "The groups whose active members see the phone number, by name.",
+            "items" : {
+              "$ref" : "#/components/schemas/PhoneNumberGroupDTO"
+            },
+            "type" : "array"
+          },
           "reminderEmails" : {
             "type" : "boolean"
           },
@@ -1812,7 +2003,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "activityEmails", "createdAt", "defaultCurrency", "displayName", "email", "id", "linkedProviders", "reminderEmails", "seen" ],
+        "required" : [ "activityEmails", "createdAt", "defaultCurrency", "displayName", "email", "id", "linkedProviders", "phoneNumberShownIn", "reminderEmails", "seen" ],
         "type" : "object"
       },
       "UserSummaryDTO" : {
@@ -2409,6 +2600,352 @@
           }
         },
         "tags" : [ "account-join-request-controller" ]
+      }
+    },
+    "/api/v1/account/payment-details" : {
+      "get" : {
+        "description" : "Where the caller gets paid, in the order they were added.",
+        "operationId" : "getOwnPaymentDetails",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PaymentDetailDTO"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`."
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "No valid access token: `UNAUTHORIZED`."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not found, or not visible to this person: a `*_NOT_FOUND` code."
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
+          }
+        },
+        "tags" : [ "payment-detail-controller" ]
+      },
+      "post" : {
+        "description" : "Adds a place where the caller gets paid. An account has at most 5 (`PAYMENT_DETAILS_LIMIT_REACHED`). The caller gets an email about it, as for changing and removing one; changes within 5 minutes share an email.",
+        "operationId" : "addPaymentDetail",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentDetailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentDetailDTO"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`."
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "No valid access token: `UNAUTHORIZED`."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not found, or not visible to this person: a `*_NOT_FOUND` code."
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
+          }
+        },
+        "tags" : [ "payment-detail-controller" ]
+      }
+    },
+    "/api/v1/account/payment-details/{paymentDetailId}" : {
+      "delete" : {
+        "description" : "Removes one of the caller's. `PAYMENT_DETAIL_NOT_FOUND` when it isn't the caller's.",
+        "operationId" : "removePaymentDetail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "paymentDetailId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`."
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "No valid access token: `UNAUTHORIZED`."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not found, or not visible to this person: a `*_NOT_FOUND` code."
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
+          }
+        },
+        "tags" : [ "payment-detail-controller" ]
+      },
+      "put" : {
+        "description" : "Replaces one of the caller's. Saving it as it is changes nothing, `changedAt` included. `PAYMENT_DETAIL_NOT_FOUND` when it isn't the caller's.",
+        "operationId" : "updatePaymentDetail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "paymentDetailId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentDetailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentDetailDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`."
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "No valid access token: `UNAUTHORIZED`."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not found, or not visible to this person: a `*_NOT_FOUND` code."
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
+          }
+        },
+        "tags" : [ "payment-detail-controller" ]
       }
     },
     "/api/v1/account/seen/{name}" : {
@@ -4371,6 +4908,342 @@
         "tags" : [ "expense-controller" ]
       }
     },
+    "/api/v1/groups/{groupId}/expenses/{expenseId}/comments" : {
+      "get" : {
+        "description" : "Newest first, for every active member of the group. A deleted comment stays as a trace: `text` is null and `deletion` says whether its author deleted it or an admin removed it. `sort` is not supported. Those of a deleted expense can still be read.",
+        "operationId" : "getExpenseComments",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "groupId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "expenseId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelCommentDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`."
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "No valid access token: `UNAUTHORIZED`."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not found, or not visible to this person: a `*_NOT_FOUND` code."
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
+          }
+        },
+        "tags" : [ "comment-controller" ]
+      },
+      "post" : {
+        "description" : "For every active member of the group. An optional `Idempotency-Key` (a UUID) makes a retry add the comment only once. It changes nothing about the money, nor the version of an expense. `400 ARCHIVED_GROUP` when the group is archived. `404 EXPENSE_NOT_FOUND` when the expense is deleted.",
+        "operationId" : "addExpenseComment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "groupId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "expenseId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommentDTO"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`."
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "No valid access token: `UNAUTHORIZED`."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not found, or not visible to this person: a `*_NOT_FOUND` code."
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
+          }
+        },
+        "tags" : [ "comment-controller" ]
+      }
+    },
+    "/api/v1/groups/{groupId}/expenses/{expenseId}/comments/{commentId}" : {
+      "delete" : {
+        "description" : "Its author or an admin of the group, also when the group is archived. What it said is gone for good; a trace stays in the list. Deleting it again is not an error. `404 COMMENT_NOT_FOUND` when there is no such comment here.",
+        "operationId" : "deleteExpenseComment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "groupId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "expenseId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "commentId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`."
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "No valid access token: `UNAUTHORIZED`."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not found, or not visible to this person: a `*_NOT_FOUND` code."
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
+          }
+        },
+        "tags" : [ "comment-controller" ]
+      }
+    },
     "/api/v1/groups/{groupId}/expenses/{expenseId}/objections" : {
       "post" : {
         "description" : "Says that the expense isn't right, with a reason. Allowed while `canObject` is true: to someone who shares in it or paid it, but not to whoever added it. Their share is then on hold, and what the payers are owed for it; when they are one of the payers, the whole expense is. `409 EDIT_CONFLICT` when the expense isn't at `version` any more. `400 ALREADY_SETTLED_UP` when the person has settled up since it was added or last changed for them. `400 FORMER_MEMBER_BALANCE` when someone who has left the group would have a balance again. Repeating a request objects only once.",
@@ -5843,6 +6716,97 @@
         "tags" : [ "group-controller" ]
       }
     },
+    "/api/v1/groups/{groupId}/members/me/phone-number" : {
+      "put" : {
+        "description" : "Whether the group's members see the caller's phone number, for the caller's own membership only. It is hidden at first, and again for someone who comes back to a group. `PHONE_NUMBER_REQUIRED` when showing it without a number on the account. Also possible in an archived group.",
+        "operationId" : "showPhoneNumber",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "groupId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ShowPhoneNumberRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`."
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "No valid access token: `UNAUTHORIZED`."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not found, or not visible to this person: a `*_NOT_FOUND` code."
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
+          }
+        },
+        "tags" : [ "group-controller" ]
+      }
+    },
     "/api/v1/groups/{groupId}/members/{targetUserId}" : {
       "delete" : {
         "operationId" : "removeMember",
@@ -6034,6 +6998,105 @@
           }
         },
         "tags" : [ "group-controller" ]
+      }
+    },
+    "/api/v1/groups/{groupId}/members/{userId}/payment-details" : {
+      "get" : {
+        "description" : "Where someone else gets paid, for a caller who can pay them: both are active members, the caller's balance in the group is below zero and the other person's is above zero. A payment that waits for confirmation changes no balance, so it doesn't take this away. In every other case the answer is the same `403 ACCESS_DENIED`, whether the person has payment details or not. An empty list means they haven't added any.",
+        "operationId" : "getMemberPaymentDetails",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "groupId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PaymentDetailDTO"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`."
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "No valid access token: `UNAUTHORIZED`."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not found, or not visible to this person: a `*_NOT_FOUND` code."
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
+          }
+        },
+        "tags" : [ "payment-detail-controller" ]
       }
     },
     "/api/v1/groups/{groupId}/reactivate" : {
@@ -7276,6 +8339,342 @@
           }
         },
         "tags" : [ "settlement-controller" ]
+      }
+    },
+    "/api/v1/groups/{groupId}/settlements/{settlementId}/comments" : {
+      "get" : {
+        "description" : "Newest first, for every active member of the group. A deleted comment stays as a trace: `text` is null and `deletion` says whether its author deleted it or an admin removed it. `sort` is not supported.",
+        "operationId" : "getSettlementComments",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "groupId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "settlementId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelCommentDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`."
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "No valid access token: `UNAUTHORIZED`."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not found, or not visible to this person: a `*_NOT_FOUND` code."
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
+          }
+        },
+        "tags" : [ "comment-controller" ]
+      },
+      "post" : {
+        "description" : "For every active member of the group. An optional `Idempotency-Key` (a UUID) makes a retry add the comment only once. It changes nothing about the money, nor the version of an expense. `400 ARCHIVED_GROUP` when the group is archived. Whatever the status of the payment.",
+        "operationId" : "addSettlementComment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "groupId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "settlementId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommentDTO"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`."
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "No valid access token: `UNAUTHORIZED`."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not found, or not visible to this person: a `*_NOT_FOUND` code."
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
+          }
+        },
+        "tags" : [ "comment-controller" ]
+      }
+    },
+    "/api/v1/groups/{groupId}/settlements/{settlementId}/comments/{commentId}" : {
+      "delete" : {
+        "description" : "Its author or an admin of the group, also when the group is archived. What it said is gone for good; a trace stays in the list. Deleting it again is not an error. `404 COMMENT_NOT_FOUND` when there is no such comment here.",
+        "operationId" : "deleteSettlementComment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "groupId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "settlementId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "commentId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`."
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "No valid access token: `UNAUTHORIZED`."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not found, or not visible to this person: a `*_NOT_FOUND` code."
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs."
+          }
+        },
+        "tags" : [ "comment-controller" ]
       }
     },
     "/api/v1/groups/{groupId}/settlements/{settlementId}/confirm" : {

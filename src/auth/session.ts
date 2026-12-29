@@ -27,8 +27,11 @@ userManager.events.addUserLoaded(() => forgetSignedOut())
 
 let renewal: Promise<User | null> | undefined
 
-// Calls made together share one renewal, so a refresh token is never used twice.
-function renew(): Promise<User | null> {
+/**
+ * Gets new tokens. Calls made together share one renewal, so a refresh token is
+ * never used twice.
+ */
+export function renew(): Promise<User | null> {
   renewal ??= userManager
     .signinSilent()
     .catch(async (error: unknown) => {

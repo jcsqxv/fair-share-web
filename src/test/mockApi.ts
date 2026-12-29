@@ -44,6 +44,14 @@ type ActionPath = {
     : never
 }[keyof paths]
 
+type PutActionPath = {
+  [Path in keyof paths]: paths[Path] extends {
+    put: { responses: { 204: object } }
+  }
+    ? Path
+    : never
+}[keyof paths]
+
 type GetPath = {
   [Path in keyof paths]: [GetBody<Path>] extends [never] ? never : Path
 }[keyof paths]
@@ -110,6 +118,12 @@ export const mockAction = (
   path: ActionPath,
   answer: 'done' | MockError | 'no connection',
 ) => mockSend('post', path, answer)
+
+/** The same for a PUT the API answers without a body. */
+export const mockPutAction = (
+  path: PutActionPath,
+  answer: 'done' | MockError | 'no connection',
+) => mockSend('put', path, answer)
 
 /** The same for a DELETE, which the API answers without a body. */
 export const mockDelete = (

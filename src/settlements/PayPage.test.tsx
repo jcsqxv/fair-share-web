@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -9,12 +9,13 @@ import {
   esi,
   group,
   kofi,
+  kofisMomo,
   pageOf,
   payment,
   pays,
 } from '@/test/data'
 import { errors } from '@/test/errors'
-import { mockGet, mockPost } from '@/test/mockApi'
+import { mockGet, mockGetError, mockPost } from '@/test/mockApi'
 import { mockGroup } from '@/test/mockGroup'
 import { openApp } from '@/test/openApp'
 
@@ -37,6 +38,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
 const amount = () => screen.findByLabelText('You paid Kofi')
@@ -346,4 +348,136 @@ it('has no form in an archived group', async () => {
   await openApp(form)
   expect(await screen.findByText(/This group is archived/)).toBeVisible()
   expect(screen.queryByLabelText('You paid Kofi')).not.toBeInTheDocument()
+})
+
+const detailsUrl = '/api/v1/groups/{groupId}/members/{userId}/payment-details'
+const sendTo = async () =>
+  within(await screen.findByRole('region', { name: 'Send it to' }))
+
+it('says where to send it, and copies the number', async () => {
+  const user = userEvent.setup()
+  const copied = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+  mockGet(detailsUrl, [
+    kofisMomo,
+    { ...kofisMomo, id: 'bank', service: 'Ecobank', number: '1441 0001-2345' },
+  ])
+  await openApp(form)
+  const part = await sendTo()
+  const rows = await part.findAllByRole('listitem')
+  expect(rows.map((row) => row.textContent)).toEqual([
+    'MTN MoMo 020 555 0178 Kofi MensahCopy number',
+    'Ecobank 1441 0001-2345 Kofi MensahCopy number',
+  ])
+  await user.click(part.getByRole('button', { name: 'Copy number, Ecobank' }))
+  expect(copied).toHaveBeenCalledExactlyOnceWith('144100012345')
+  const said = await screen.findByText('Number copied')
+  expect(said.closest('[role=status]')).toBeInTheDocument()
+  // Nothing was recorded by it.
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('says so when the number can’t be copied', async () => {
+  const user = userEvent.setup()
+  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('no'))
+  await openApp(form)
+  const part = await sendTo()
+  await user.click(await part.findByRole('button', { name: /^Copy number/ }))
+  expect(await screen.findByText(/^Couldn’t copy it/)).toBeInTheDocument()
+})
+
+it('points out what changed a short while ago', async () => {
+  mockGet(detailsUrl, [
+    {
+      ...kofisMomo,
+      changedAt: '2026-12-24T10:00:00Z',
+      changedRecently: true,
+    },
+  ])
+  await openApp(form)
+  expect(
+    await screen.findByText(
+      'Changed 2 days ago. Check with Kofi before you send anything.',
+    ),
+  ).toBeVisible()
+})
+
+it('says that nothing was added, and how to ask', async () => {
+  mockGet(detailsUrl, [])
+  mockGet('/api/v1/groups/{groupId}/members', [
+    ama,
+    { ...kofi, phoneNumber: '+233205550178' },
+    esi,
+  ])
+  await openApp(form)
+  const part = await sendTo()
+  expect(
+    await part.findByText(
+      'Kofi hasn’t added where to send it. Ask them first.',
+    ),
+  ).toBeVisible()
+  expect(
+    await part.findByRole('link', { name: /^Message on WhatsApp/ }),
+  ).toHaveAttribute('href', 'https://wa.me/233205550178')
+})
+
+it('offers no message to someone whose number doesn’t show', async () => {
+  mockGet(detailsUrl, [])
+  await openApp(form)
+  await (await sendTo()).findByText(/^Kofi hasn’t added/)
+  expect(screen.queryByRole('link', { name: /WhatsApp/ })).toBeNull()
+})
+
+it('leaves the part out when the API refuses', async () => {
+  mockGetError(detailsUrl, errors.accessDenied)
+  await openApp(form)
+  await amount()
+  await waitFor(() =>
+    expect(screen.queryByRole('region', { name: 'Send it to' })).toBeNull(),
+  )
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(record()).toBeEnabled()
+})
+
+it('keeps the form working when it can’t be loaded', async () => {
+  mockGetError(detailsUrl, errors.rateLimited)
+  const sent = mockPost(url, toKofi)
+  await openApp(form)
+  const part = await sendTo()
+  expect(await part.findByRole('alert')).toHaveTextContent(
+    'Couldn’t load where to send it.',
+  )
+  await userEvent.type(reference(), 'MP1')
+  mockGet(detailsUrl, [kofisMomo])
+  await userEvent.click(part.getByRole('button', { name: 'Try again' }))
+  expect(await part.findByText('020 555 0178')).toBeVisible()
+  // Trying again isn't recording it.
+  expect(sent).toHaveLength(0)
+  expect(reference()).toHaveValue('MP1')
+  await userEvent.click(record())
+  await waitFor(() => expect(sent).toHaveLength(1))
+})
+
+it('asks again each time, and keeps the details nowhere', async () => {
+  const logged = (['log', 'info', 'warn', 'error', 'debug'] as const).map(
+    (level) => vi.spyOn(console, level),
+  )
+  const router = await openApp(form)
+  expect(await screen.findByText('020 555 0178')).toBeVisible()
+  await act(() => router.navigate(`${home}/balances`))
+  await waitFor(() =>
+    expect(screen.queryByText('020 555 0178')).not.toBeInTheDocument(),
+  )
+  mockGet(detailsUrl, [{ ...kofisMomo, number: '020 555 0199' }])
+  await act(() => router.navigate(form))
+  expect(await screen.findByText('020 555 0199')).toBeVisible()
+  expect(screen.queryByText('020 555 0178')).toBeNull()
+
+  const kept = JSON.stringify([
+    { ...localStorage },
+    { ...sessionStorage },
+    router.state.location,
+    logged.map(({ mock }) => mock.calls),
+  ])
+  expect(kept).not.toMatch(/020 ?555/)
+  expect(kept).not.toContain('MTN')
 })
