@@ -179,6 +179,23 @@ test('the balances beside a group, and the bell, show none', async ({
   expect(await findAmounts(page, false)).toEqual([])
 })
 
+test('no line gets taller or shorter', async ({ page }) => {
+  // Every line with an amount, in blocks, lists and the sidebar.
+  const heights = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('.whitespace-nowrap, main li, aside li')]
+        .filter((line) => line.getClientRects().length > 0)
+        .map((line) => line.getBoundingClientRect().height),
+    )
+  await signIn(page, { isRightOpen: true, shows: 'balances' })
+  await open(page, `${g}/balances`)
+  const before = await heights()
+  expect(before.length).toBeGreaterThanOrEqual(5)
+  await page.getByRole('button', { name: 'Hide amounts' }).click()
+  await expect(page.getByText('****').first()).toBeVisible()
+  expect(await heights()).toEqual(before)
+})
+
 test('no amount is drawn before the choice is known', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('hide-amounts', 'yes')
