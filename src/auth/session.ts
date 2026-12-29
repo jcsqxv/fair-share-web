@@ -10,13 +10,18 @@ import { isAccountDeleted } from './accountDeleted'
 import { skipSessionCheck } from './sessionCheck'
 import { expireSession, forgetSignedOut } from './signOut'
 
-// Authorization code flow with PKCE, which oidc-client-ts always uses.
-export const userManager = new UserManager({
+/** What every sign-in has in common. */
+export const signInSettings = {
   authority: env.oidcAuthority,
   client_id: env.oidcClientId,
   redirect_uri: `${window.location.origin}/auth/callback`,
-  post_logout_redirect_uri: `${window.location.origin}/`,
   scope: 'openid profile email',
+}
+
+// Authorization code flow with PKCE, which oidc-client-ts always uses.
+export const userManager = new UserManager({
+  ...signInSettings,
+  post_logout_redirect_uri: `${window.location.origin}/`,
   // Survives a reload, and is gone when the tab closes.
   userStore: new WebStorageStateStore({ store: window.sessionStorage }),
   automaticSilentRenew: true,

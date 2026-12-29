@@ -263,6 +263,21 @@ it('reloads when a request was answered meanwhile', async () => {
   )
 })
 
+it.each([errors.approvalGroupFull, errors.memberGroupLimit])(
+  'keeps the request when there is no room: $code',
+  async (error) => {
+    mockGet(`${url}/join-requests`, [wantsToJoin])
+    mockPost(`${requestUrl}/approve`, error)
+    await openApp(people)
+    await press('Let Jude in')
+    expect(await screen.findByRole('alert')).toHaveTextContent(error.message)
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Let Jude in' })).toBeEnabled(),
+    )
+    expect(screen.getByText('Jude Addo wants to join')).toBeInTheDocument()
+  },
+)
+
 it('changes nothing in an archived group, except to decline', async () => {
   mockGet(url, archived)
   mockGet(`${url}/join-requests`, [wantsToJoin])

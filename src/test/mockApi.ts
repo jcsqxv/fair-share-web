@@ -131,6 +131,11 @@ export const mockDelete = (
   answer: 'deleted' | MockError | 'no connection',
 ) => mockSend('delete', path, answer)
 
+/** Answers the deletion of the account, which comes with a body. */
+export const mockDeleteAccount = (
+  answer: SendBody<'/api/v1/account', 'delete'> | MockError | 'no connection',
+) => mockSend('delete', '/api/v1/account', answer)
+
 function mockSend(method: SendMethod, path: string, answers: unknown): Sent[] {
   const sent: Sent[] = []
   server.use(

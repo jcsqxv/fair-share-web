@@ -2,6 +2,7 @@ import { chooseAppearance } from '@/app/appearance'
 import {
   forgetAccountDeleted,
   isAccountDeleted,
+  isSignInDeleted,
   onAccountDeletedElsewhere,
   rememberAccountDeleted,
 } from './accountDeleted'
@@ -42,30 +43,51 @@ async function prepareVisit(more: Record<string, string>) {
 }
 
 /** The browser can bring a page back as it was, which is out of date by then. */
-function startAfreshOnReturn() {
+export function startAfreshOnReturn() {
   window.addEventListener('pageshow', ({ persisted }) => {
     if (persisted) window.location.reload()
   })
 }
 
-/** After the API deleted the account: on to deleting the email and password. */
-export async function deleteSignIn() {
+/** Leaves nothing about the person in this browser, once the account is gone. */
+async function forgetPerson(ending: 'leaving' | 'all-deleted') {
+  const withSignIn = ending === 'all-deleted'
   // First, so that a renewal on its way can't sign the person in again.
-  rememberAccountDeleted()
-  const idToken = (await userManager.getUser())?.id_token
+  rememberAccountDeleted(withSignIn)
   // The next person here may not want it, and Keycloak follows the device.
   chooseAppearance('device')
-  endAs('leaving')
+  endAs(ending)
   await endSession()
   // Everything else about the person, such as the page they were on.
   sessionStorage.clear()
-  rememberAccountDeleted()
+  rememberAccountDeleted(withSignIn)
   skipSessionCheck()
+  endAs(ending)
+}
+
+/** After the API deleted the account and Keycloak the sign-in: all is done. */
+export const leaveDeleted = () => forgetPerson('all-deleted')
+
+/**
+ * After the API deleted the account, but not the sign-in: on to Keycloak's page
+ * for that. When the API's answer never arrived, `isUnsure` only asks Keycloak
+ * whether the sign-in still exists.
+ */
+export async function deleteSignIn(
+  idToken: string | undefined,
+  isUnsure = false,
+) {
+  await forgetPerson('leaving')
   sessionStorage.setItem(LEFT, idToken ?? '')
-  endAs('leaving')
+  if (isUnsure) sessionStorage.setItem(ASKED, 'yes')
   try {
-    window.location.assign(await prepareVisit({ kc_action: 'delete_account' }))
+    window.location.assign(
+      await prepareVisit(
+        isUnsure ? { prompt: 'none' } : { kc_action: 'delete_account' },
+      ),
+    )
   } catch {
+    sessionStorage.removeItem(ASKED)
     sessionStorage.removeItem(LEFT)
     endAs('sign-in-kept')
   }
@@ -128,11 +150,12 @@ export async function finishDeletingSignIn(): Promise<boolean> {
 /** Ends this tab's session, if there is one, after a deletion in another tab. */
 async function leaveSession() {
   if (!(await userManager.getUser())) return
-  endAs('deleted')
+  const ending = isSignInDeleted() ? 'all-deleted' : 'deleted'
+  endAs(ending)
   await endSession()
   sessionStorage.clear()
   skipSessionCheck()
-  endAs('deleted')
+  endAs(ending)
 }
 
 onAccountDeletedElsewhere(() => void leaveSession())

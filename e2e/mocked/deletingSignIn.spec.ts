@@ -1,61 +1,25 @@
-import type { BrowserContext, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
-import { pageOf } from '../../src/test/data'
-import { mockEnv } from '../addresses'
-import { expect, Refusal, test, type FakeApi } from './fixtures'
-import { keycloak, mockKeycloak, session } from './keycloak'
+import {
+  askToDelete,
+  confirm,
+  expectSignedOut,
+  says,
+  signIn,
+  watch,
+} from './deleting'
+import { expect, test, type FakeApi } from './fixtures'
+import { mockKeycloak } from './keycloak'
 
-/** What the browser sends to the API and Keycloak's token address. */
-function watch(context: BrowserContext) {
-  const calls: string[] = []
-  context.on('request', (request) => {
-    const { origin, pathname } = new URL(request.url())
-    if (request.method() === 'OPTIONS') return
-    if (
-      origin === new URL(mockEnv.VITE_API_URL).origin ||
-      /token$/.test(pathname)
-    )
-      calls.push(`${request.method()} ${pathname}`)
-  })
-  return calls
+// For when the API deleted the account, but couldn't delete the sign-in.
+
+async function deleteAccount(page: Page, api: FakeApi) {
+  await askToDelete(page, api, { signInDeleted: false })
+  await confirm(page)
 }
 
-/** In this tab, and not again once the app has emptied its storage. */
-async function signIn(page: Page) {
-  await page.goto('/favicon.svg')
-  await page.evaluate(
-    ([key, user]) => sessionStorage.setItem(key!, user!),
-    session,
-  )
-}
-
-async function deleteAccount(page: Page, api: FakeApi, answer?: Refusal) {
-  api.set({ 'GET /groups': pageOf([]), 'DELETE /account': answer })
-  await signIn(page)
-  await page.goto('/account/delete')
-  await page.getByRole('button', { name: 'Delete my account' }).click()
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: 'Delete account' })
-    .click()
-}
-
-const says = (page: Page, name: string) =>
-  expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
 const isKept = (page: Page) =>
   expect(page.getByText('Your sign-in still exists.')).toBeVisible()
-
-/** Nobody is signed in by itself, here or in a new tab, nor was before. */
-async function expectSignedOut(page: Page, calls: string[]) {
-  const other = await page.context().newPage()
-  for (const tab of [page, other]) {
-    await tab.goto('/')
-    await says(tab, 'Share costs. End up square.')
-  }
-  const last = calls.findIndex((call) => call.startsWith('DELETE'))
-  expect(last).toBeGreaterThanOrEqual(0)
-  expect(calls.slice(last + 1)).toEqual([])
-}
 
 test('deletes the sign-in, and leaves nothing behind', async ({
   page,
@@ -143,32 +107,12 @@ test('signs out the other tabs too', async ({ page, context, api }) => {
   await says(other, 'Your account is deleted')
 })
 
-test('says so when Keycloak can’t be reached', async ({
+test('says so when Keycloak can’t be reached by then', async ({
   page,
   context,
   api,
 }) => {
-  await context.route(`${keycloak}/**`, (route) => route.abort())
+  await mockKeycloak(context, { isGoneAfterToken: true })
   await deleteAccount(page, api)
   await isKept(page)
-})
-
-test('never opens Keycloak when the API refuses', async ({
-  page,
-  context,
-  api,
-}) => {
-  const asked = await mockKeycloak(context)
-  await deleteAccount(
-    page,
-    api,
-    new Refusal({
-      status: 400,
-      code: 'ACCOUNT_DELETION_BLOCKED',
-      message: 'Not yet',
-      details: [{ field: '1', message: 'You’re the only admin of Flat 4B.' }],
-    }),
-  )
-  await expect(page.getByText(/^Nothing was deleted/)).toBeVisible()
-  expect(asked).toEqual([])
 })

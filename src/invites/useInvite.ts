@@ -6,6 +6,10 @@ import { ApiError } from '@/api/errors'
 import { useTell } from '@/app/messages'
 import { joinRequestsKey } from './useJoinRequests'
 
+/** Whether there was no room, in the group or for one more group. */
+export const isLimit = ({ code }: ApiError) =>
+  code === 'GROUP_FULL' || code === 'GROUP_LIMIT_REACHED'
+
 const inviteKey = (code: string) => ['invites', code]
 
 /** Which group a link is for. Looking doesn't use the link. */
@@ -40,7 +44,11 @@ export function useJoin(code: string) {
     onError: (error) => {
       // Already a member, perhaps since a moment ago: the link then says which
       // group it is.
-      if (error instanceof ApiError && error.status === 409) {
+      if (
+        error instanceof ApiError &&
+        error.status === 409 &&
+        !isLimit(error)
+      ) {
         return queryClient.invalidateQueries({ queryKey: inviteKey(code) })
       }
     },

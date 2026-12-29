@@ -132,7 +132,12 @@ export function RequestsToJoin({ groupId, only }: RequestsToJoinProps) {
 const describe = ({ request, letIn }: Answer) =>
   `${request.user.displayName} ${letIn ? 'is in' : 'won’t join'}`
 
+/** There was no room, so the request still waits. */
+const limits = ['APPROVAL_GROUP_FULL', 'MEMBER_GROUP_LIMIT_REACHED']
+
 function describeAnswerError(error: Error, answer: Answer) {
+  if (error instanceof ApiError && limits.includes(error.code))
+    return error.message
   const isGone =
     error instanceof ApiError &&
     (error.status === 404 ||
