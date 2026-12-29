@@ -9,11 +9,13 @@ import { useGroup } from '@/groups/useGroup'
 import { CommentForm } from './CommentForm'
 import { CommentRow } from './CommentRow'
 import { COMMENTS } from './place'
-import { useComments, type Subject } from './useComments'
+import type { CommentList, Subject } from './useComments'
 import { useSteadyRows } from './useSteadyRows'
 
 type CommentsProps = {
   subject: Subject
+  /** From `useComments`, which the page calls before it has its subject. */
+  list: CommentList
   /** How many there are, without deleted ones. */
   count: number
   canComment: boolean
@@ -26,6 +28,7 @@ type CommentsProps = {
 /** What people say about an expense or a payment, the newest at the bottom. */
 export function Comments({
   subject,
+  list,
   count,
   canComment,
   hint,
@@ -33,7 +36,6 @@ export function Comments({
   onTextChange,
 }: CommentsProps) {
   const group = useGroup(subject.groupId).group.data
-  const list = useComments(subject)
   const heading = useRef<HTMLSpanElement>(null)
   const isAskedFor = useIsAskedFor()
   const isReady = !list.isPending

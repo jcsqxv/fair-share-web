@@ -122,11 +122,10 @@ it.each([
   ['her number', '+233 20 555 0178', '233205550178'],
   ['no number', null, ''],
 ])('asks someone who shows %s', async (_, phoneNumber, digits) => {
-  mockGet('/api/v1/groups/{groupId}/members', [
-    ama,
-    kofi,
-    { ...esi, phoneNumber },
-  ])
+  mockGet(groupUrl, {
+    ...group,
+    members: [ama, kofi, { ...esi, phoneNumber }],
+  })
   await openBalances()
   const button = await ask()
   expect(button).toHaveTextContent(/^Esi owes you GHS 90 Ask/)
@@ -211,8 +210,8 @@ it('doesn’t share a deleted expense', async () => {
 
 it('uses full names where first names are shared', async () => {
   const other = { ...esi, displayName: 'Ama Boateng' }
-  mockGet(groupUrl, { ...group, activeMembers: [ama, kofi, other] })
-  mockGet('/api/v1/groups/{groupId}/members', [ama, kofi, other])
+  const all = [ama, kofi, other]
+  mockGet(groupUrl, { ...group, activeMembers: all, members: all })
   await openExpense()
   await userEvent.click(await share())
   const shown = await dialog('Share “Groceries”')

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { useAccount } from '@/account/useAccount'
 import { api, unwrap } from '@/api/client'
@@ -19,27 +19,31 @@ export function useBalances(groupId: string) {
   })
 }
 
-/**
- * The person's own payments in a group that may still be open, sent and
- * received, the newest first.
- */
-export function useOwnPayments(groupId: string) {
-  const userId = useAccount().data?.id ?? ''
-  return useQuery({
-    queryKey: ['groups', groupId, 'settlements', 'own', userId],
-    enabled: userId !== '',
-    queryFn: () => readPayments(groupId, unsettled, userId),
-  })
-}
-
 /** Only these can be open. Disputed ones can be closed as well. */
 const unsettled: Settlement['status'][] = ['PENDING', 'DISPUTED']
 
-/** The same for everyone in the group. */
-export function useAllPayments(groupId: string) {
-  return useQuery({
+const openPayments = (groupId: string) =>
+  queryOptions({
     queryKey: ['groups', groupId, 'settlements', 'all'],
     queryFn: () => readPayments(groupId, unsettled),
+  })
+
+/** The payments in a group that may still be open, the newest first. */
+export const useAllPayments = (groupId: string) =>
+  useQuery(openPayments(groupId))
+
+/**
+ * Those the person sent or receives, out of the same answer. None until it's
+ * known who they are.
+ */
+export function useOwnPayments(groupId: string) {
+  const you = useAccount().data?.id
+  return useQuery({
+    ...openPayments(groupId),
+    select: (all) =>
+      all.filter(({ payer, recipient }) =>
+        [payer.id, recipient.id].some((id) => id === you),
+      ),
   })
 }
 
@@ -107,19 +111,13 @@ export function useTotals(groupId: string) {
 async function readPayments(
   groupId: string,
   status: Settlement['status'][],
-  userId?: string,
 ): Promise<Settlement[]> {
   const read = (page: number) =>
     unwrap(
       api.GET('/api/v1/groups/{groupId}/settlements', {
         params: {
           path: { groupId },
-          query: {
-            status,
-            page,
-            size: 100,
-            ...(userId && { userId }),
-          },
+          query: { status, page, size: 100 },
         },
       }),
     )

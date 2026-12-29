@@ -68,6 +68,8 @@ export function useComments(subject: Subject) {
   })
 }
 
+export type CommentList = ReturnType<typeof useComments>
+
 type NewComment = {
   text: string
   /** Lets the API recognise a repeat, so it adds the comment only once. */

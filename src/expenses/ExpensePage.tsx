@@ -10,6 +10,7 @@ import { usePageTitle } from '@/app/usePageTitle'
 import { useVisited } from '@/app/visited'
 import { usePeople } from '@/balances/usePeople'
 import { Comments } from '@/comments/Comments'
+import { useComments, type Subject } from '@/comments/useComments'
 import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { ErrorReference } from '@/components/ErrorReference'
 import { ErrorState } from '@/components/ErrorState'
@@ -59,6 +60,8 @@ export function ExpensePage() {
 function OneExpense() {
   const { id = '', expenseId = '' } = useParams()
   const expense = useExpense(id, expenseId)
+  const subject: Subject = { kind: 'expense', groupId: id, id: expenseId }
+  const comments = useComments(subject)
   const you = useAccount().data?.id
   const { group: groupQuery, isAdmin } = useGroup(id)
   const group = groupQuery.data
@@ -234,7 +237,8 @@ function OneExpense() {
           />
         </div>
         <Comments
-          subject={{ kind: 'expense', groupId: id, id: expenseId }}
+          subject={subject}
+          list={comments}
           count={expense.data.commentCount}
           canComment={expense.data.canComment}
           hint={

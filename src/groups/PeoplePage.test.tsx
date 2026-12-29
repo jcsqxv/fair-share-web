@@ -12,6 +12,7 @@ import {
   kofi,
   pageOf,
   settlement,
+  toDo,
   wantsToJoin,
   yaw,
 } from '@/test/data'
@@ -81,6 +82,16 @@ it('keeps the members when the balances fail', async () => {
   expect(list.queryByText('Square')).not.toBeInTheDocument()
 })
 
+it('counts nobody on the tab who wants into another group', async () => {
+  mockGet(
+    '/api/v1/account/to-do',
+    toDo.map((one) => ({ ...one, groupId: 'lisbon' })),
+  )
+  await openApp(people)
+  await members()
+  expect(await screen.findByRole('link', { name: 'People' })).toBeVisible()
+})
+
 it('starts with twelve', async () => {
   mockGet(url, {
     ...group,
@@ -120,8 +131,15 @@ it('makes someone an admin after asking', async () => {
   await press(/^Kofi Mensah/)
   await press('Make admin')
   expect(sent).toEqual([])
+  mockGet(url, {
+    ...group,
+    activeMembers: [ama, { ...kofi, role: 'ADMIN' }, esi],
+  })
   await confirm('Make admin')
   expect(await screen.findByText('Kofi is an admin now')).toBeInTheDocument()
+  expect(
+    await screen.findByRole('button', { name: /^Kofi Mensah Admin/ }),
+  ).toBeInTheDocument()
   expect(sent.map(({ path, body }) => [path, body])).toEqual([
     [
       `/api/v1/groups/${group.id}/members/${kofi.userId}/role`,
@@ -205,21 +223,25 @@ it('explains a refusal, and shows what changed meanwhile', async () => {
 
 it('counts who wants to join on the tab, and lets them in', async () => {
   mockGet(`${url}/join-requests`, [wantsToJoin])
+  mockGet('/api/v1/account/to-do', toDo)
   const sent = mockPost(`${requestUrl}/approve`, wantsToJoin)
   await openApp(people)
   expect(
     await screen.findByRole('link', { name: /1 person wants to join/ }),
   ).toHaveAttribute('href', people)
-  expect(screen.getByText('Jude Addo wants to join')).toBeInTheDocument()
+  expect(await screen.findByText('Jude Addo wants to join')).toBeInTheDocument()
   await screen.findByRole('button', { name: 'Let Jude in' })
   mockGet(`${url}/join-requests`, [])
+  mockGet('/api/v1/account/to-do', [])
   await press('Let Jude in')
   const outcome = await screen.findByText('Jude Addo is in')
   expect(outcome.closest('[role=status]')).toHaveFocus()
   await waitFor(() =>
     expect(screen.queryByText('Jude Addo wants to join')).toBeNull(),
   )
-  expect(screen.queryByRole('link', { name: /wants to join/ })).toBeNull()
+  await waitFor(() =>
+    expect(screen.queryByRole('link', { name: /wants to join/ })).toBeNull(),
+  )
   expect(sent).toHaveLength(1)
 })
 
@@ -292,12 +314,11 @@ it('changes nothing in an archived group, except to decline', async () => {
 
 const phoneUrl = `${url}/members/me/phone-number` as const
 const withPhone = { ...account, phoneNumber: '+233245550134' }
-const showing = (shown: boolean) => [
-  { ...ama, phoneNumberShown: shown },
-  kofi,
-  esi,
-  yaw,
-]
+const showing = (shown: boolean) => ({
+  ...group,
+  members: [{ ...ama, phoneNumberShown: shown }, kofi, esi, yaw],
+})
+const kofiShows = [ama, { ...kofi, phoneNumber: '+233205550178' }, esi]
 const openOwn = async () => {
   await openApp(people, () => mockGet('/api/v1/account', withPhone))
   await press(/^You /)
@@ -307,14 +328,14 @@ const openOwn = async () => {
 }
 
 it('shows the own number in the group, and hides it again', async () => {
-  mockGet(`${url}/members`, showing(false))
+  mockGet(url, showing(false))
   const sent = mockPutAction(phoneUrl, 'done')
   const box = await openOwn()
   expect(box).not.toBeChecked()
   expect(box).toHaveAccessibleDescription(
     '+233 24 555 0134. Kofi and Esi could then call you or message you on WhatsApp.',
   )
-  mockGet(`${url}/members`, showing(true))
+  mockGet(url, showing(true))
   await userEvent.click(box)
   expect(box).toBeChecked()
   await waitFor(() =>
@@ -323,7 +344,7 @@ it('shows the own number in the group, and hides it again', async () => {
     ),
   )
   await waitFor(() => expect(sent).toHaveLength(1))
-  mockGet(`${url}/members`, showing(false))
+  mockGet(url, showing(false))
   await waitFor(async () => {
     if (sent.length < 2) await userEvent.click(box)
     expect(sent).toHaveLength(2)
@@ -336,7 +357,7 @@ it('shows the own number in the group, and hides it again', async () => {
 })
 
 it('puts the choice back when it can’t be saved', async () => {
-  mockGet(`${url}/members`, showing(false))
+  mockGet(url, showing(false))
   mockPutAction(phoneUrl, 'no connection')
   const box = await openOwn()
   await userEvent.click(box)
@@ -347,7 +368,7 @@ it('puts the choice back when it can’t be saved', async () => {
 })
 
 it('leads to the profile once the number is gone from the account', async () => {
-  mockGet(`${url}/members`, showing(false))
+  mockGet(url, showing(false))
   mockPutAction(phoneUrl, errors.phoneNumberRequired)
   const box = await openOwn()
   mockGet('/api/v1/account', account)
@@ -360,7 +381,7 @@ it('leads to the profile once the number is gone from the account', async () => 
 
 it('counts who will see it in a larger group', async () => {
   mockGet(url, {
-    ...group,
+    ...showing(true),
     activeMembers: [
       ...group.activeMembers,
       ...Array.from({ length: 5 }, (_, i) => ({
@@ -370,7 +391,6 @@ it('counts who will see it in a larger group', async () => {
       })),
     ],
   })
-  mockGet(`${url}/members`, showing(true))
   expect(await openOwn()).toHaveAccessibleDescription(
     '+233 24 555 0134. The other 7 members can call you or message you on WhatsApp.',
   )
@@ -387,14 +407,9 @@ it('has a link to the profile in place of the switch without a number', async ()
 })
 
 it('lets any member call and message someone who shows their number', async () => {
-  mockGet(url, asMember)
+  mockGet(url, { ...asMember, members: kofiShows })
   mockGetError(`${url}/join-requests`, errors.accessDenied)
   mockGetError(`${url}/invites`, errors.accessDenied)
-  mockGet(`${url}/members`, [
-    ama,
-    { ...kofi, phoneNumber: '+233205550178' },
-    esi,
-  ])
   await openApp(people)
   await press(/^Kofi Mensah/)
   expect(screen.getByText('+233 20 555 0178')).toBeVisible()
@@ -412,11 +427,7 @@ it('lets any member call and message someone who shows their number', async () =
 })
 
 it('has the number above what an admin can do, and nothing without one', async () => {
-  mockGet(`${url}/members`, [
-    ama,
-    { ...kofi, phoneNumber: '+233205550178' },
-    esi,
-  ])
+  mockGet(url, { ...group, members: kofiShows })
   await openApp(people)
   await press(/^Kofi Mensah/)
   const call = await screen.findByRole('link', { name: 'Call' })

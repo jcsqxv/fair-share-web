@@ -61,11 +61,14 @@ for (const [name, [path, open]] of Object.entries(parts)) {
     test(`${name} is accessible, ${colorScheme}`, async ({ page, api }) => {
       api.set({
         'GET /account': { ...account, phoneNumber: '+233245550134' },
-        [`GET ${g}/members`]: [
-          { ...ama, phoneNumberShown: true },
-          { ...kofi, phoneNumber: '+233205550178' },
-          esi,
-        ],
+        [`GET ${g}`]: {
+          ...group,
+          members: [
+            { ...ama, phoneNumberShown: true },
+            { ...kofi, phoneNumber: '+233205550178' },
+            esi,
+          ],
+        },
       })
       await signIn(page)
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })

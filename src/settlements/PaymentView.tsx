@@ -5,6 +5,7 @@ import { nameDate, nameDay } from '@/app/dates'
 import { useBalances } from '@/balances/useBalances'
 import { usePeople } from '@/balances/usePeople'
 import { Comments } from '@/comments/Comments'
+import type { CommentList } from '@/comments/useComments'
 import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { Fact, Facts } from '@/components/Section'
 import { ShapeArt } from '@/components/ShapeArt'
@@ -37,16 +38,13 @@ type PaymentViewProps = {
   payment: Payment
   /** Loads the payment again, with a new link to its photo. */
   onReload: () => Promise<Payment | undefined>
-  /** Beside a list, where the proof goes below the rest. */
-  isInPane?: boolean
+  /** Without them it's beside a list, where the proof goes below the rest. */
+  comments?: CommentList
 }
 
 /** One payment: its proof, how it stands, and what can be done about it. */
-export function PaymentView({
-  payment,
-  onReload,
-  isInPane = false,
-}: PaymentViewProps) {
+export function PaymentView({ payment, onReload, comments }: PaymentViewProps) {
+  const isInPane = !comments
   const id = payment.groupId
   const { canChange } = useGroup(id)
   const { you, shapes, nameOf } = usePeople(id)
@@ -173,8 +171,12 @@ export function PaymentView({
             onReload={onReload}
             level={isInPane ? 3 : 2}
           />
-          {!isInPane && (
-            <PaymentComments key={`comments-${payment.id}`} payment={payment} />
+          {comments && (
+            <PaymentComments
+              key={`comments-${payment.id}`}
+              payment={payment}
+              list={comments}
+            />
           )}
         </div>
       </div>
@@ -182,7 +184,9 @@ export function PaymentView({
   )
 }
 
-function PaymentComments({ payment }: { payment: Payment }) {
+type PaymentCommentsProps = { payment: Payment; list: CommentList }
+
+function PaymentComments({ payment, list }: PaymentCommentsProps) {
   const { groupId, id, commentCount, canComment } = payment
   const [text, setText] = useState('')
   return (
@@ -190,6 +194,7 @@ function PaymentComments({ payment }: { payment: Payment }) {
       <AskBeforeLeaving isChanged={text.trim() !== ''} />
       <Comments
         subject={{ kind: 'payment', groupId, id }}
+        list={list}
         count={commentCount}
         canComment={canComment}
         text={text}

@@ -145,12 +145,12 @@ export function fillUp(api: FakeApi) {
       ...group,
       name: `${oneWord} ${longName}`,
       activeMembers: people,
+      members: people.map((one, index) => ({
+        ...one,
+        phoneNumber: index ? '+233205550178' : null,
+        phoneNumberShown: index ? null : true,
+      })),
     },
-    [`GET ${g}/members`]: people.map((one, index) => ({
-      ...one,
-      phoneNumber: index ? '+233205550178' : null,
-      phoneNumberShown: index ? null : true,
-    })),
     [`GET ${g}/balances`]: {
       ...balancesOf(
         debts,

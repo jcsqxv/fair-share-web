@@ -1,6 +1,7 @@
 import { useParams } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
+import { useBalances } from '@/balances/useBalances'
 import { usePeople } from '@/balances/usePeople'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
@@ -18,6 +19,8 @@ export function PeoplePage() {
   const { group, isAdmin, canChange } = useGroup(id)
   const account = useAccount()
   const { nameOf } = usePeople(id)
+  // For the list below. Asked for here, it doesn't wait for the group.
+  useBalances(id)
 
   // Without it, nobody would be "You", and an admin would look like a member.
   if (account.isLoadingError) {

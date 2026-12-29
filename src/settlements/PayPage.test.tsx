@@ -80,6 +80,26 @@ it('records a payment of all that is owed, with a reference', async () => {
   ])
 })
 
+it('shows the payment in the group right away', async () => {
+  const router = await openApp(home)
+  expect(
+    await screen.findByRole('link', { name: /^You owe Pay/ }),
+  ).toBeVisible()
+  mockPost(url, toKofi)
+  await act(() => router.navigate(form))
+  await amount()
+  await userEvent.type(reference(), 'MP2612')
+  mockGet(url, pageOf([toKofi]))
+  await userEvent.click(record())
+  await screen.findByText('Sent to Kofi')
+  await act(() => router.navigate(home))
+  expect(
+    await screen.findByRole('link', {
+      name: /^Waiting for Kofi to check your payment/,
+    }),
+  ).toBeVisible()
+})
+
 it('sends a photo as a part beside the payment', async () => {
   const sent = mockPost(url, toKofi)
   await openApp(form)
@@ -418,11 +438,10 @@ it('points out what changed a short while ago', async () => {
 
 it('says that nothing was added, and how to ask', async () => {
   mockGet(detailsUrl, [])
-  mockGet('/api/v1/groups/{groupId}/members', [
-    ama,
-    { ...kofi, phoneNumber: '+233205550178' },
-    esi,
-  ])
+  mockGet('/api/v1/groups/{groupId}', {
+    ...group,
+    members: [ama, { ...kofi, phoneNumber: '+233205550178' }, esi],
+  })
   await openApp(form)
   const part = await sendTo()
   expect(
