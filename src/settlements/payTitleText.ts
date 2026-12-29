@@ -1,4 +1,5 @@
-export function payTitle(name: string | undefined, isAgain: boolean): string {
-  if (!name) return 'Settle up'
-  return isAgain ? `New proof for ${name}` : `Pay ${name}`
-}
+export const payTitle = (name: string | undefined) =>
+  name ? `Pay ${name}` : 'Settle up'
+
+export const proofTitle = (name: string | undefined) =>
+  name ? `New proof for ${name}` : 'New proof'
