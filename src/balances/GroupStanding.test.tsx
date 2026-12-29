@@ -43,50 +43,40 @@ const open = async () => {
 }
 const block = (name: RegExp) => screen.findByRole('link', { name })
 
-it('shows what is owed to the person, and by whom', async () => {
+it('shows one block with what is owed to the person, and by whom', async () => {
   mockGet(balancesUrl, flatBalances)
-  await open()
+  const region = await open()
   const own = await block(/^You are owed/)
-  expect(own).toHaveTextContent('You are owed GHS 140')
+  // Largest first, from the plan.
+  expect(own).toHaveTextContent('You are owed GHS 140 by Esi and Kofi')
   expect(own).toHaveAttribute('href', balances)
-  // What each can settle, not the 60 and 80 from before the plan.
-  const unpaid = await block(/^Kofi owes you/)
-  expect(unpaid).toHaveTextContent('GHS 50')
-  expect(unpaid).toHaveAttribute('href', balances)
-  expect(await block(/^Esi owes you/)).toHaveTextContent('GHS 90')
+  expect(within(region).getAllByRole('link')).toHaveLength(1)
 })
 
-it('shows what the person owes, and leads to paying it', async () => {
+it('says with whom when the person owes, and offers to pay', async () => {
   mockGet(balancesUrl, balancesOf([debt(ama, kofi, 6240)]))
   await open()
-  expect(await block(/^You owe GHS/)).toHaveTextContent('You owe GHS 62.40')
-  const unpaid = await block(/^You owe Kofi Pay/)
-  expect(unpaid).toHaveTextContent('GHS 62.40')
-  expect(unpaid).toHaveAttribute('href', `${home}/settle?to=${kofi.userId}`)
+  const own = await block(/^You owe/)
+  expect(own).toHaveTextContent('You owe Pay GHS 62.40 to Kofi')
+  expect(own).toHaveAttribute('href', balances)
 })
 
-it('leaves out whoever the plan pays through somebody else', async () => {
-  mockGet(
-    balancesUrl,
-    balancesOf(
-      [debt(kofi, ama, 9000), debt(ama, esi, 2550)],
-      [pays(kofi, ama, 6450), pays(kofi, esi, 2550)],
-    ),
-  )
-  const region = await open()
-  expect(await block(/^You are owed/)).toHaveTextContent('GHS 64.50')
-  expect(await block(/^Kofi/)).toHaveTextContent('GHS 64.50')
-  expect(region).not.toHaveTextContent('Esi')
-})
+const crowd = (count: number) =>
+  Array.from({ length: count }, (_, n) => ({
+    ...yaw,
+    userId: `person-${n}`,
+    displayName: `Person${n} Darko`,
+  }))
 
-it('shows decimals on every block when one of them needs them', async () => {
+it('counts the others after the first of more than two', async () => {
   mockGet(
     balancesUrl,
-    balancesOf([debt(kofi, ama, 9000), debt(esi, ama, 2550)]),
+    balancesOf(crowd(4).map((person, n) => debt(ama, person, 1000 + n))),
   )
   await open()
-  expect(await block(/^Kofi/)).toHaveTextContent('GHS 90.00')
-  expect(await block(/^Esi/)).toHaveTextContent('GHS 25.50')
+  expect(await block(/^You owe/)).toHaveTextContent(
+    /to Person3 Darko and 3 others$/,
+  )
 })
 
 it('opens nothing when nobody owes anything', async () => {
@@ -108,111 +98,32 @@ it('says so too when the person’s debts even out', async () => {
   expect(within(region).queryByRole('link')).toBeNull()
 })
 
-const crowd = (count: number) =>
-  Array.from({ length: count }, (_, n) => ({
-    ...yaw,
-    userId: `person-${n}`,
-    displayName: `Person ${n}`,
-  }))
-
-it('shows three people, each with a block of their own', async () => {
-  mockGet(
-    balancesUrl,
-    balancesOf(crowd(3).map((person, n) => debt(person, ama, 1000 + n))),
-  )
-  const region = await open()
-  await block(/^Person 0 owes you/)
-  expect(within(region).getAllByRole('link')).toHaveLength(4)
-})
-
-it('puts everyone after the second in one block when there are more', async () => {
-  mockGet(
-    balancesUrl,
-    balancesOf(crowd(23).map((person, n) => debt(person, ama, 1000 + n))),
-  )
-  const region = await open()
-  const rest = await block(/^21 more/)
-  // From 10.00 to 10.20.
-  expect(rest).toHaveTextContent('21 more people owe you GHS 212.10')
-  expect(rest).toHaveAttribute('href', balances)
-  expect(within(region).getAllByRole('link')).toHaveLength(4)
-})
-
-it('says so when the person owes the rest', async () => {
-  mockGet(
-    balancesUrl,
-    balancesOf(crowd(4).map((person) => debt(ama, person, 1000))),
-  )
-  await open()
-  expect(await block(/^You owe 2 more/)).toHaveTextContent(
-    'You owe 2 more people GHS 20',
-  )
-})
-
-it('asks to check a payment, and puts whoever made it first', async () => {
-  mockGet(
-    balancesUrl,
-    balancesOf([
-      debt(esi, ama, 9000),
-      ...crowd(2).map((person) => debt(person, ama, 8000)),
-      debt(kofi, ama, 5000),
-    ]),
-  )
+it('shows a payment to check beside the total', async () => {
+  mockGet(balancesUrl, flatBalances)
   mockGet(paymentsUrl, pageOf([settlement]))
-  const region = await open()
-  const claim = await block(/^Kofi owes you Check Kofi says it’s paid/)
+  await open()
+  const claim = await block(/^Kofi says they paid you Check/)
   expect(claim).toHaveTextContent('GHS 50')
   expect(claim).toHaveAttribute('href', toPayment)
-  expect(within(region).getAllByRole('link')[1]).toBe(claim)
 })
 
-it('says how much was paid when it isn’t what they owe', async () => {
-  mockGet(balancesUrl, balancesOf([debt(kofi, ama, 9050)]))
-  mockGet(paymentsUrl, pageOf([settlement]))
-  await open()
-  expect(
-    await block(/^Kofi owes you Check Kofi says 50 of it is paid/),
-  ).toHaveTextContent('GHS 90.50')
-})
-
-it('says a payment of the person’s own waits for an answer', async () => {
+it('says a payment of the person’s own waits, without offering to pay', async () => {
   mockGet(balancesUrl, balancesOf([debt(ama, kofi, 5000)]))
   mockGet(paymentsUrl, pageOf([sent]))
   await open()
-  const waiting = await block(
-    /^You owe Kofi You’ve paid\. Kofi hasn’t confirmed it yet/,
-  )
+  const waiting = await block(/^Waiting for Kofi to check your payment/)
   expect(waiting).toHaveAttribute('href', toPayment)
-  expect(waiting).not.toHaveTextContent('Pay ')
+  expect(waiting).not.toHaveTextContent('GHS')
+  expect(await block(/^You owe/)).not.toHaveTextContent('Pay')
 })
 
 it('asks the person to fix their payment that didn’t arrive', async () => {
   mockGet(balancesUrl, balancesOf([debt(ama, kofi, 5000)]))
   mockGet(paymentsUrl, pageOf([payment(ama, kofi, disputed)]))
   await open()
-  expect(
-    await block(/^You owe Kofi Fix Kofi says your payment didn’t arrive/),
-  ).toHaveAttribute('href', toPayment)
-})
-
-it('leaves fixing to whoever made the payment', async () => {
-  mockGet(balancesUrl, balancesOf([debt(kofi, ama, 5000)]))
-  mockGet(paymentsUrl, pageOf([payment(kofi, ama, disputed)]))
-  await open()
-  const missing = await block(/^Kofi owes you Their payment didn’t arrive/)
+  const missing = await block(/^Kofi didn’t get your payment Fix/)
+  expect(missing).toHaveTextContent('GHS 50')
   expect(missing).toHaveAttribute('href', toPayment)
-  expect(missing).not.toHaveTextContent('Fix')
-})
-
-it('never shows a closed dispute with a balance', async () => {
-  mockGet(balancesUrl, balancesOf([debt(ama, kofi, 5000)]))
-  mockGet(
-    paymentsUrl,
-    pageOf([payment(ama, kofi, { ...disputed, open: false, amount: 1000 })]),
-  )
-  const region = await open()
-  expect(await block(/^You owe Kofi Pay/)).toBeVisible()
-  expect(region).not.toHaveTextContent(/arrive/)
 })
 
 it('asks for the person’s own payments, only those that can be open', async () => {
@@ -223,7 +134,7 @@ it('asks for the person’s own payments, only those that can be open', async ()
     return pageOf([])
   })
   await open()
-  await block(/^You owe Kofi Pay/)
+  await block(/^You owe Pay/)
   expect(asked.searchParams.getAll('status')).toEqual(['PENDING', 'DISPUTED'])
   expect(asked.searchParams.get('userId')).toBe(ama.userId)
 })
@@ -235,25 +146,16 @@ it('doesn’t offer to pay before it knows what was paid', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Couldn’t load the payments',
   )
-  const unknown = await block(/^You owe Kofi/)
+  const unknown = await block(/^You owe/)
   expect(unknown).toHaveAttribute('href', balances)
-  expect(unknown).not.toHaveTextContent('Pay ')
+  expect(unknown).not.toHaveTextContent('Pay')
 })
 
-it('asks for nothing in an archived group', async () => {
+it('doesn’t offer to pay in an archived group', async () => {
   mockGet('/api/v1/groups/{groupId}', { ...group, status: 'ARCHIVED' })
-  mockGet(
-    balancesUrl,
-    balancesOf([debt(ama, kofi, 5000), debt(ama, esi, 1000)]),
-  )
-  mockGet(
-    paymentsUrl,
-    pageOf([payment(ama, kofi, { ...disputed, canSendProof: false })]),
-  )
-  const region = await open()
-  await block(/^You owe Kofi Kofi says your payment didn’t arrive/)
-  expect(await block(/^You owe Esi/)).toHaveAttribute('href', balances)
-  expect(region).not.toHaveTextContent(/Pay |Fix/)
+  mockGet(balancesUrl, balancesOf([debt(ama, kofi, 5000)]))
+  await open()
+  expect(await block(/^You owe/)).not.toHaveTextContent('Pay')
 })
 
 it('makes each block one stop for the keyboard', async () => {
@@ -261,12 +163,10 @@ it('makes each block one stop for the keyboard', async () => {
   mockGet(paymentsUrl, pageOf([settlement]))
   await open()
   const own = await block(/^You are owed/)
-  await block(/^Kofi owes you Check Kofi says it’s paid/)
+  await block(/^Kofi says they paid you/)
   own.focus()
   await userEvent.tab()
   expect(document.activeElement).toHaveTextContent(/^Kofi/)
-  await userEvent.tab()
-  expect(document.activeElement).toHaveTextContent(/^Esi/)
 })
 
 it('offers another try when the balances cannot be loaded', async () => {

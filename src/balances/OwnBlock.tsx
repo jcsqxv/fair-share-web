@@ -6,6 +6,7 @@ import { ShapeArt } from '@/components/ShapeArt'
 import { decimalsOf } from '@/money/decimals'
 import { BlockAmount } from '@/money/BlockAmount'
 import { shownBalance } from '@/money/money'
+import { ActionWord } from './ActionWord'
 import { art, block, groupBlock, ownSize, pressed } from './blocks'
 import { useCounted } from './useCounted'
 
@@ -18,6 +19,10 @@ type OwnBlockProps = {
   beside?: readonly number[]
   shape: Shape | undefined
   to: string
+  /** With whom it is, under the amount. */
+  people?: string | undefined
+  /** Says that paying is a press away. */
+  canPay?: boolean
 }
 
 /** Where the person stands in all. */
@@ -28,6 +33,8 @@ export function OwnBlock({
   beside = [],
   shape,
   to,
+  people,
+  canPay = false,
 }: OwnBlockProps) {
   const amount = Math.abs(total)
   const isWhole = !shownBalance(amount, currency, beside).includes('.')
@@ -44,8 +51,11 @@ export function OwnBlock({
           className={`${art} ${total > 0 ? 'fill-you-shape' : total < 0 ? 'fill-other-shape' : 'fill-settled-shape'}`}
         />
       )}
-      <span className="relative text-[min(1.1875rem,8.5vw)] font-medium">
-        {total > 0 ? 'You are owed' : total < 0 ? 'You owe' : 'You’re square'}
+      <span className="relative flex items-start justify-between gap-2.5">
+        <span className="min-w-0 text-[min(1.1875rem,8.5vw)] leading-snug font-medium">
+          {total > 0 ? 'You are owed' : total < 0 ? 'You owe' : 'You’re square'}
+        </span>{' '}
+        {canPay && <ActionWord>Pay</ActionWord>}
       </span>{' '}
       <span className="relative">
         <BlockAmount
@@ -55,6 +65,14 @@ export function OwnBlock({
           beside={beside}
           size="own"
         />
+        {people && (
+          <>
+            {' '}
+            <span className="mt-2.5 block font-medium wrap-anywhere md:text-md">
+              {people}
+            </span>
+          </>
+        )}
       </span>
     </>
   )

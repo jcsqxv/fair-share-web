@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { ama, debt, esi, kofi, payment, pays, yaw } from '@/test/data'
-import { mostToPay, needsAnswer, plannedWith, withPayments } from './standing'
+import {
+  mostToPay,
+  needsAnswer,
+  ownStanding,
+  plannedWith,
+  withPayments,
+} from './standing'
 
 describe('what the plan has for the person', () => {
   it('counts what others owe as positive, largest first', () => {
@@ -86,4 +92,62 @@ it.each([
   ],
 ])('knows whether %s needs the person', (_, one, needs) => {
   expect(needsAnswer(one)).toBe(needs)
+})
+
+describe('what a group’s first page shows beside the person’s total', () => {
+  const disputed = { status: 'DISPUTED' } as const
+  const at = (id: string, day: number) => ({
+    id,
+    createdAt: `2026-12-${day}T09:00:00Z`,
+  })
+  const toFix = payment(ama, kofi, { ...disputed, ...at('fix', 24) })
+  const toCheck = payment(kofi, ama, at('check', 22))
+  const waiting = payment(ama, esi, at('waiting', 20))
+  const owing = { total: -100, canChange: true }
+  const of = (...payments: Parameters<typeof ownStanding>[0] & object) =>
+    ownStanding(payments, ama.userId, owing)
+
+  it('puts fixing before checking, and checking before waiting', () => {
+    expect(of(waiting, toCheck, toFix).notice).toEqual({
+      kind: 'fix',
+      payment: toFix,
+    })
+    expect(of(waiting, toCheck).notice?.kind).toBe('check')
+    expect(of(waiting).notice?.kind).toBe('waiting')
+  })
+
+  it('takes the oldest of several', () => {
+    const older = payment(esi, ama, at('older', 21))
+    expect(of(toCheck, older).notice?.payment).toBe(older)
+  })
+
+  it('leaves out what the person can do nothing about or wait for', () => {
+    expect(
+      of(
+        // Closed, someone else’s to fix, and between other people.
+        payment(ama, kofi, { ...disputed, open: false }),
+        payment(kofi, ama, disputed),
+        payment(kofi, esi),
+      ).notice,
+    ).toBeUndefined()
+  })
+
+  it('offers to pay only without a payment that shows', () => {
+    expect(of().canPay).toBe(true)
+    expect(of(waiting).canPay).toBe(false)
+    expect(of(toCheck).canPay).toBe(false)
+    expect(of(toFix).canPay).toBe(false)
+  })
+
+  it('offers it only to someone who owes, where paying is possible', () => {
+    const canPay = (
+      payments: [] | undefined,
+      total: number,
+      canChange = true,
+    ) => ownStanding(payments, ama.userId, { total, canChange }).canPay
+    expect(canPay([], 100)).toBe(false)
+    expect(canPay([], 0)).toBe(false)
+    expect(canPay([], -100, false)).toBe(false)
+    expect(canPay(undefined, -100)).toBe(false)
+  })
 })
