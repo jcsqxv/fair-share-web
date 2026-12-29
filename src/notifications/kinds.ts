@@ -1,5 +1,8 @@
+import { focusManager, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
+
 import { COMMENTS } from '@/comments/place'
-import type { Notification } from './useNotifications'
+import { markSeen, useLoadedCount, type Notification } from './useNotifications'
 
 /** Coloured by what it means, like everywhere else. */
 export function toneOf({ type }: Notification) {
@@ -62,4 +65,43 @@ export function targetOf(notification: Notification): Target | undefined {
     default:
       return { to: group, label: 'Open group' }
   }
+}
+
+/** The kinds that lead to a page which isn't about one thing. */
+const kindsAt = {
+  balances: ['BALANCE_REMINDER'],
+  people: ['MEMBER_JOINED', 'MEMBER_LEFT', 'JOIN_REQUESTED'],
+  group: ['GROUP_ARCHIVED', 'GROUP_REACTIVATED'],
+} satisfies Record<string, Notification['type'][]>
+
+/**
+ * Marks what leads to a page as read once it's opened, however the person got
+ * there. `page` is the id of the expense or payment shown, or a page's name. It
+ * asks again only when the number of unread ones goes up, so it can't loop.
+ */
+export function useReadByOpening(
+  groupId: string,
+  page: keyof typeof kindsAt | { resourceId: string },
+  isLoaded: boolean,
+) {
+  const queryClient = useQueryClient()
+  const count = useLoadedCount()
+  const isVisible = useSyncExternalStore(focusManager.subscribe, () =>
+    focusManager.isFocused(),
+  )
+  const resourceId = typeof page === 'string' ? undefined : page.resourceId
+  const name = typeof page === 'string' ? page : undefined
+  // The number when this opening was last looked at.
+  const seen = useRef({ at: '', count: 0 })
+  useEffect(() => {
+    if (!isLoaded || !isVisible || count === undefined) return
+    const at = `${groupId}/${resourceId ?? name}`
+    const before = seen.current.at === at ? seen.current.count : 0
+    seen.current = { at, count }
+    if (count <= before) return
+    markSeen(queryClient, {
+      groupId,
+      ...(name ? { type: kindsAt[name] } : { resourceId }),
+    })
+  }, [queryClient, groupId, resourceId, name, isLoaded, isVisible, count])
 }

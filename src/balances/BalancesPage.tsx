@@ -2,6 +2,7 @@ import { useParams } from 'react-router'
 
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
+import { useReadByOpening } from '@/notifications/kinds'
 import { OnHold } from './OnHold'
 import { OwnBlock } from './OwnBlock'
 import { PaymentList } from './PaymentList'
@@ -18,6 +19,7 @@ export function BalancesPage() {
   // For the parts below. Asked for here, they don't wait for the balances.
   useAllPayments(id)
   usePayments(id)
+  useReadByOpening(id, 'balances', Boolean(balances.data && you))
 
   if (balances.isLoadingError) {
     return (

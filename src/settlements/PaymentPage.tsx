@@ -7,6 +7,7 @@ import { useComments } from '@/comments/useComments'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { useGroup } from '@/groups/useGroup'
+import { useReadByOpening } from '@/notifications/kinds'
 import { PaymentView } from './PaymentView'
 import { usePayment, usePaymentName } from './usePayment'
 
@@ -29,6 +30,11 @@ function OnePayment() {
   const name = usePaymentName(id, settlementId) ?? 'Payment'
   const { group } = useGroup(id)
   const { you } = usePeople(id)
+  useReadByOpening(
+    id,
+    { resourceId: settlementId },
+    Boolean(payment.data && group.data && you),
+  )
   usePageTitle(name)
 
   if (payment.isLoadingError) {

@@ -77,7 +77,7 @@ export class FakeApi {
           ),
           url,
         ),
-      'PATCH /notifications/read-all': undefined,
+      'PATCH /notifications/read-all': { updated: 0 },
       'GET /groups': ({ url }) => page(groups, url),
       'GET /invites/aB3_x-9': invite,
       [`GET ${g}`]: { ...group, joinApprovalRequired: true },

@@ -25,6 +25,7 @@ import { formatMoney } from '@/money/money'
 import { useHidden } from '@/money/hidden'
 import { expenseMessage } from '@/sharing/messages'
 import { SendMessage } from '@/sharing/SendMessage'
+import { useReadByOpening } from '@/notifications/kinds'
 import { describePaid } from './describePaid'
 import { peopleFor } from './draft'
 import { ExpenseChanges } from './ExpenseChanges'
@@ -66,6 +67,11 @@ function OneExpense() {
   const { group: groupQuery, isAdmin } = useGroup(id)
   const group = groupQuery.data
   const { shapes, nameOf, nameForAll } = usePeople(id)
+  useReadByOpening(
+    id,
+    { resourceId: expenseId },
+    Boolean(expense.data && group && you),
+  )
   const canChange = useCanChange(id, expense.data)
   const canRestore = useCanRestore(id, expense.data)
   const navigate = useNavigate()

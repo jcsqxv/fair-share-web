@@ -37,18 +37,46 @@ async function settled(page: Page, calls: string[]) {
   }
 }
 
-for (const { name, path, count, later = [] } of [
-  { name: 'a group', path: g, count: 11 },
-  { name: 'its balances', path: `${g}/balances`, count: 9 },
+// Each page marks what leads to it as read, once it has loaded.
+const seen = (about: string) =>
+  `/notifications/read-all?groupId=${group.id}&${about}`
+
+for (const { name, path, count, later } of [
+  {
+    name: 'a group',
+    path: g,
+    count: 12,
+    later: [seen('type=GROUP_ARCHIVED&type=GROUP_REACTIVATED')],
+  },
+  {
+    name: 'its balances',
+    path: `${g}/balances`,
+    count: 10,
+    later: [seen('type=BALANCE_REMINDER')],
+  },
   {
     name: 'its people, for an admin',
     path: `${g}/people`,
-    count: 10,
+    count: 11,
     // Only admins may ask, and who is one comes with the group.
-    later: [`${g}/invites`, `${g}/join-requests`],
+    later: [
+      `${g}/invites`,
+      `${g}/join-requests`,
+      seen('type=MEMBER_JOINED&type=MEMBER_LEFT&type=JOIN_REQUESTED'),
+    ],
   },
-  { name: 'an expense', path: `${g}/expenses/${groceries.id}`, count: 8 },
-  { name: 'a payment', path: `${g}/settlements/${settlement.id}`, count: 9 },
+  {
+    name: 'an expense',
+    path: `${g}/expenses/${groceries.id}`,
+    count: 9,
+    later: [seen(`resourceId=${groceries.id}`)],
+  },
+  {
+    name: 'a payment',
+    path: `${g}/settlements/${settlement.id}`,
+    count: 10,
+    later: [seen(`resourceId=${settlement.id}`)],
+  },
 ]) {
   test(`${name} asks for everything at once`, async ({ page }) => {
     // The sidebars are open, as on a first visit at this width.
