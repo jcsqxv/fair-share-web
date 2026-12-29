@@ -1,15 +1,15 @@
 import { ViewTransition } from 'react'
 import { Link } from 'react-router'
 
-import { shapeOf } from '@/account/shapes'
 import type { components } from '@/api/schema'
 import { art, groupBlock, pressed } from '@/balances/blocks'
 import { EntryRow } from '@/components/EntryRow'
 import { ShapeArt } from '@/components/ShapeArt'
 import { BlockAmount } from '@/money/BlockAmount'
+import { useHidden } from '@/money/hidden'
 import { isLongAmount } from '@/money/isLongAmount'
-import { groupAvatar } from './groupAvatar'
-import { formatAmount, formatBalance, formatMoney } from '@/money/money'
+import { groupAvatar, useGroupShapes } from './groupAvatar'
+import { formatMoney, shownAmount, shownBalance } from '@/money/money'
 
 type Group = components['schemas']['GroupSummaryDTO']
 
@@ -21,12 +21,13 @@ const HALF = 6
 
 /** Groups with money to settle, coloured by which way it goes. */
 export function GroupTiles({ groups }: { groups: readonly Group[] }) {
+  const shapes = useGroupShapes()
   const tiles = groups.map((group) => {
     const beside = groups
       .filter(({ currency }) => currency === group.currency)
       .map(({ yourBalance }) => yourBalance)
     const amount = Math.abs(group.yourBalance)
-    const text = formatBalance(amount, group.currency, beside)
+    const text = shownBalance(amount, group.currency, beside)
     return { group, beside, amount, text, isWide: text.length > HALF }
   })
   // All as large as the longest allows. On a phone, a wide one has its own row.
@@ -48,10 +49,12 @@ export function GroupTiles({ groups }: { groups: readonly Group[] }) {
               to={`/groups/${group.id}`}
               className={`relative flex h-full min-h-37.5 flex-col justify-between gap-3.5 overflow-hidden px-4 py-3.5 md:min-h-47.5 md:px-5 md:py-4.5 ${pressed} ${group.yourBalance > 0 ? 'block-you' : 'block-other'}`}
             >
-              <ShapeArt
-                shape={shapeOf(group.createdBy.id)}
-                className={`${art} ${group.yourBalance > 0 ? 'fill-you-shape' : 'fill-other-shape'}`}
-              />
+              {shapes.has(group.id) && (
+                <ShapeArt
+                  shape={shapes.get(group.id)!}
+                  className={`${art} ${group.yourBalance > 0 ? 'fill-you-shape' : 'fill-other-shape'}`}
+                />
+              )}
               <span className="relative text-[min(1.1875rem,8.5vw)] leading-[1.15] font-bold tracking-[-0.02em] wrap-anywhere md:text-[1.375rem]">
                 {group.name}
               </span>{' '}
@@ -79,13 +82,15 @@ export function GroupTiles({ groups }: { groups: readonly Group[] }) {
 
 /** Any other group, on one line. */
 export function GroupRow({ group }: { group: Group }) {
+  useHidden()
   const { yourBalance, currency, activeMembers } = group
+  const shapes = useGroupShapes()
   const isArchived = group.status === 'ARCHIVED'
   const amount = Math.abs(yourBalance)
   return (
     <EntryRow
       to={`/groups/${group.id}`}
-      avatar={groupAvatar(group)}
+      avatar={groupAvatar(group, shapes)}
       title={group.name}
       detail={
         isArchived
@@ -95,7 +100,7 @@ export function GroupRow({ group }: { group: Group }) {
       amount={
         yourBalance === 0 ? 'You’re square' : formatMoney(amount, currency)
       }
-      isLong={yourBalance !== 0 && isLongAmount(formatAmount(amount, currency))}
+      isLong={yourBalance !== 0 && isLongAmount(shownAmount(amount, currency))}
     >
       {yourBalance !== 0 && (
         <span className="block text-muted-foreground">

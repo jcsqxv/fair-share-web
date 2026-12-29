@@ -45,7 +45,7 @@ const answer = (name: 'Keep editing' | 'Leave') =>
   )
 const cancel = () =>
   userEvent.click(screen.getByRole('link', { name: 'Cancel' }))
-const press = (name: string) =>
+const press = (name: string | RegExp) =>
   userEvent.click(screen.getByRole('button', { name }))
 const field = (label: string) => screen.findByLabelText(label)
 /** Whether a reload or closing the tab would get the browser's question. */
@@ -217,6 +217,7 @@ it('doesn’t ask when the person signs out', async () => {
   await openApp('/account/profile')
   await userEvent.type(await field('Your name'), ' B')
 
+  await press(/your account$/)
   await press('Sign out')
   await userEvent.click(
     within(screen.getByRole('alertdialog')).getByRole('button', {

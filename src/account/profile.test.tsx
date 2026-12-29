@@ -175,8 +175,10 @@ const comeBack = (action: KeycloakAction, status: string) => {
 it('says that the password changed, once', async () => {
   const router = await comeBack('UPDATE_PASSWORD', 'success')
   expect(await screen.findByText('Password changed')).toBeInTheDocument()
+  await press(/your account$/)
   await press('Sign out')
   await answer('Stay signed in')
+  await userEvent.keyboard('{Escape}')
   await act(() => router.navigate('/account/colours'))
   mockGet('/api/v1/groups', pageOf([]))
   await waitFor(

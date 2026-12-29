@@ -89,7 +89,7 @@ const list = async () =>
   within(await screen.findByRole('navigation', { name: 'Notifications' }))
 const row = async (name: RegExp) => (await list()).findByRole('link', { name })
 const bell = () =>
-  within(screen.getByRole('banner')).getByRole('link', {
+  within(screen.getByRole('banner')).getByRole('button', {
     name: /^Notifications/,
   })
 const text = (element: HTMLElement) =>

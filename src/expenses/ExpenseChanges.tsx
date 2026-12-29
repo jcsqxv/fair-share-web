@@ -5,7 +5,9 @@ import type { components } from '@/api/schema'
 import { Section } from '@/components/Section'
 import { ShowMore } from '@/components/ShowMore'
 import { Avatar } from '@/components/ui/avatar'
-import { formatAmount } from '@/money/money'
+import { formatAmount, shownAmount } from '@/money/money'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
 import { changesOf, describeChange } from './changes'
 import type { Tense } from './describePaid'
 import type { Person } from './draft'
@@ -35,6 +37,7 @@ export function ExpenseChanges({
 }: ExpenseChangesProps) {
   const [most, setMost] = useState(STEP)
   const { deleted, groupCurrency } = expense
+  useHidden()
   const changes = changesOf(expense, people)
   const shown = changes.slice(0, most)
   const objectors = new Set(
@@ -58,14 +61,12 @@ export function ExpenseChanges({
                 tense,
                 objectors.has(userId),
               )
-          const amount = formatAmount(
-            deleted
-              ? 0
-              : Math.abs(change.isOnHold ? change.netOnHold : change.net),
-            groupCurrency,
-          )
+          const net = deleted
+            ? 0
+            : Math.abs(change.isOnHold ? change.netOnHold : change.net)
+          const amount = formatAmount(net, groupCurrency)
           // Beside one this long, a phone has no room left for the words.
-          const isLong = amount.length > 10
+          const isLong = shownAmount(net, groupCurrency).length > 10
           return (
             <li
               key={userId}
@@ -86,12 +87,14 @@ export function ExpenseChanges({
                 <span className="block text-lg leading-[1.3] font-medium">
                   {label}
                 </span>{' '}
-                <span className="block text-muted-foreground">{reason}</span>
+                <span className="block text-muted-foreground">
+                  {heard(reason)}
+                </span>
               </span>{' '}
               <span
                 className={`ml-auto max-w-full shrink-0 text-xl font-medium wrap-anywhere ${isLong ? 'max-md:basis-full max-md:pl-15' : ''}`}
               >
-                {amount}
+                {heard(amount)}
               </span>
             </li>
           )

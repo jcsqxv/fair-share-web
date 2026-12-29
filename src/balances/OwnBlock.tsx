@@ -5,7 +5,7 @@ import type { Shape } from '@/account/shapes'
 import { ShapeArt } from '@/components/ShapeArt'
 import { decimalsOf } from '@/money/decimals'
 import { BlockAmount } from '@/money/BlockAmount'
-import { formatBalance } from '@/money/money'
+import { shownBalance } from '@/money/money'
 import { art, block, groupBlock, ownSize, pressed } from './blocks'
 import { useCounted } from './useCounted'
 
@@ -30,7 +30,7 @@ export function OwnBlock({
   to,
 }: OwnBlockProps) {
   const amount = Math.abs(total)
-  const isWhole = !formatBalance(amount, currency, beside).includes('.')
+  const isWhole = !shownBalance(amount, currency, beside).includes('.')
   const counted = useCounted(
     groupId,
     total,

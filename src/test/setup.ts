@@ -5,6 +5,7 @@ import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest'
 
 import { forgetDecimals, rememberDecimals } from '@/money/decimals'
+import { rereadHidden } from '@/money/hidden'
 import { currencies } from './data'
 import { server } from './server'
 
@@ -54,5 +55,6 @@ afterEach(() => {
   server.resetHandlers()
   sessionStorage.clear()
   localStorage.clear()
+  rereadHidden()
 })
 afterAll(() => server.close())

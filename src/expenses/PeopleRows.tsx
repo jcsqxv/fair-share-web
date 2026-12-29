@@ -6,7 +6,7 @@ import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
-import { formatAmount } from '@/money/money'
+import { shownAmount } from '@/money/money'
 import { refuseTooLarge } from '@/money/refuseTooLarge'
 import { useAmountField } from '@/money/useAmountField'
 import type { Person, Sums } from './draft'
@@ -117,7 +117,7 @@ export function EqualRows({
                 }
               />
               <span className="ml-auto text-lg">
-                {isOn && formatAmount(shares.get(userId) ?? 0, currency)}
+                {isOn && shownAmount(shares.get(userId) ?? 0, currency)}
               </span>
             </div>
           )
@@ -174,7 +174,7 @@ export function ExactRows({
         {(person) => {
           const { userId } = person
           const text = texts[userId] ?? ''
-          const filledIn = formatAmount(amounts.get(userId) ?? 0, currency)
+          const filledIn = shownAmount(amounts.get(userId) ?? 0, currency)
           return (
             <div className="flex min-h-16 flex-wrap items-center justify-end gap-x-4 py-1.5">
               <label
@@ -200,7 +200,7 @@ export function ExactRows({
       </Rows>
       <Check id={`${id}-check`} problem={problem?.text}>
         {total > 0
-          ? `All ${formatAmount(total, currency)} ${done}${
+          ? `All ${shownAmount(total, currency)} ${done}${
               takers.length > 0 && takers.length < people.length
                 ? `. ${who} ${verb} the rest`
                 : ''

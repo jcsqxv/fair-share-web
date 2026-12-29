@@ -8,6 +8,8 @@ import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { firstName } from '@/expenses/draft'
 import { formatMoney } from '@/money/money'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
 
 type ToDo = components['schemas']['ToDoDTO']
 
@@ -75,6 +77,7 @@ const kinds = {
 } as const
 
 function ToDoBlock({ item, name }: { item: ToDo; name: string }) {
+  useHidden()
   const { type, person, groupId, groupName, resourceId } = item
   const { says, action, tone, block } = kinds[type]
   const { amount, currency } = item
@@ -88,7 +91,9 @@ function ToDoBlock({ item, name }: { item: ToDo; name: string }) {
         <span className="block text-md leading-tight font-medium md:text-lg md:leading-tight">
           {name} {says}
         </span>{' '}
-        {amount != null && currency && `${formatMoney(amount, currency)}, `}
+        {amount != null &&
+          currency &&
+          heard(`${formatMoney(amount, currency)}, `)}
         {groupName}
       </span>{' '}
       <span className="ml-auto flex shrink-0">

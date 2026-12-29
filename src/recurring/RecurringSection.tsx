@@ -11,7 +11,10 @@ import { Notice } from '@/components/ui/notice'
 import { EntryRow } from '@/components/EntryRow'
 import { payersInOrder } from '@/expenses/whoPaid'
 import { useMembers } from '@/groups/useMembers'
-import { formatAmount, formatMoney } from '@/money/money'
+import { formatAmount, formatMoney, shownAmount } from '@/money/money'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
+import { isLongAmount } from '@/money/isLongAmount'
 import { asExpense } from './asExpense'
 import type { useRecurringList } from './useRecurring'
 
@@ -106,6 +109,7 @@ function RecurringRow({
   const { id, groupId, title, amount, currency, status } = recurring
   const { payers, splits } = asExpense(recurring)
   const isNew = useIsNew(id)
+  useHidden()
   const payer = payersInOrder(payers, you)[0]?.userId
   const share = splits.find(({ userId }) => userId === you)?.groupAmount
   const isPaused = status === 'PAUSED'
@@ -127,11 +131,13 @@ function RecurringRow({
           : `${often}${recurring.nextDueDate ? `. Next ${onDate(recurring.nextDueDate)}` : ''}`
       }
       amount={show(amount, currency)}
+      // By the number, so that nothing moves once it's hidden.
+      isLong={isLongAmount(shownAmount(amount, currency))}
     >
       <span className="block text-muted-foreground">
         {share === undefined
           ? 'Not split with you'
-          : `Your share ${show(share, currency)}`}
+          : heard(`Your share ${show(share, currency)}`)}
       </span>
     </EntryRow>
   )

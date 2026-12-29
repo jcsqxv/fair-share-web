@@ -39,7 +39,7 @@ const parts = {
   ],
   'the own row': [
     `${g}/people`,
-    (page: Page) => page.getByRole('button', { name: /^You/ }).click(),
+    (page: Page) => page.getByRole('button', { name: /^You / }).click(),
   ],
   'the row of someone with a number': [
     `${g}/people`,

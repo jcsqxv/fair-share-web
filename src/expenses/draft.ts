@@ -1,7 +1,7 @@
 import type { components } from '@/api/schema'
 import {
-  formatAmount,
-  formatMoney,
+  shownAmount,
+  shownMoney,
   isTooLarge,
   MAX_AMOUNT,
   parseAmount,
@@ -267,7 +267,7 @@ export function workOut(draft: Draft, people: readonly Person[]): Sums {
     total = Math.max(paid, shared)
     if (total > MAX_AMOUNT) {
       problems.amount = {
-        text: `Enter at most ${formatMoney(MAX_AMOUNT, currency)}`,
+        text: `Enter at most ${shownMoney(MAX_AMOUNT, currency)}`,
         isTooLarge: true,
       }
       total = 0
@@ -314,7 +314,7 @@ export function workOut(draft: Draft, people: readonly Person[]): Sums {
             text:
               included.length === 0
                 ? 'Choose at least one person'
-                : `${formatMoney(total, currency)} is too little to split between ${included.length} people`,
+                : `${shownMoney(total, currency)} is too little to split between ${included.length} people`,
           },
     }
   }
@@ -365,7 +365,7 @@ function fillIn(
   const filled = free.flatMap((userId, index): [string, number][] =>
     parts[index] ? [[userId, parts[index]]] : [],
   )
-  const amount = formatAmount(Math.abs(gap), currency)
+  const amount = shownAmount(Math.abs(gap), currency)
   return {
     amounts: new Map([...amounts, ...filled]),
     rest: filled.map(([userId]) => userId),

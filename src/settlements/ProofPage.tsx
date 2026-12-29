@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
-import { formatMoney } from '@/money/money'
+import { shownMoney } from '@/money/money'
 import { describeAnswerError } from './describeAnswerError'
 import { describePayment } from './describePayment'
 import { NothingToPay } from './NothingToPay'
@@ -160,8 +160,8 @@ function Proof({ payment }: { payment: Payment }) {
             }
           >
             {maximum > 0
-              ? `This payment is ${formatMoney(amount, currency)}, but by now you can pay ${name} at most ${formatMoney(maximum, currency)}. Cancel this payment and record a new one.`
-              : `This payment is ${formatMoney(amount, currency)}, but by now you have nothing to pay ${name}. You can cancel it.`}
+              ? `This payment is ${shownMoney(amount, currency)}, but by now you can pay ${name} at most ${shownMoney(maximum, currency)}. Cancel this payment and record a new one.`
+              : `This payment is ${shownMoney(amount, currency)}, but by now you have nothing to pay ${name}. You can cancel it.`}
             {failure.general && (
               <span className="mt-2 block font-medium">
                 {failure.general}

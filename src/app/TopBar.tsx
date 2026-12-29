@@ -1,20 +1,20 @@
 import type { ReactNode } from 'react'
-import { ArrowLeftIcon, BellIcon, XIcon } from 'lucide-react'
+import { ArrowLeftIcon, XIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
-import { shapeOf } from '@/account/shapes'
+import { AccountMenu } from '@/account/AccountMenu'
 import { useAccount } from '@/account/useAccount'
 import { Logo } from '@/components/Logo'
-import { Avatar } from '@/components/ui/avatar'
-import { firstName } from '@/expenses/draft'
 import { useExpense } from '@/expenses/useExpense'
 import { tabLabel } from '@/groups/tabs'
 import { useGroup } from '@/groups/useGroup'
-import { useUnreadCount } from '@/notifications/useNotifications'
+import { Bell } from '@/notifications/Bell'
 import { useRecurring } from '@/recurring/useRecurring'
 import { PayTitle } from '@/settlements/PayTitle'
 import { usePaymentName } from '@/settlements/usePayment'
 import { GroupsButton, SideButton } from '@/sidebars/SidebarButtons'
+import { EyeButton } from './EyeButton'
+import { useBarMenus } from './useBarMenus'
 import { usePlace } from './place'
 import { useHasScrolled } from './useHasScrolled'
 import { useLeave } from './useLeave'
@@ -145,46 +145,15 @@ function BackLink({ back, className, children }: BackLinkProps) {
 
 function Account() {
   const account = useAccount()
-  const unread = useUnreadCount()
-  const name = account.data?.displayName
-  const label = name ? `${name}, your account` : 'Your account'
+  const menu = useBarMenus<'bell' | 'account'>()
   // Both wait for the name, which moves the bell by its width, and show
   // together. Unseen rather than gone, and seen when the keyboard is on them.
   const unseen = account.isFetched ? '' : 'opacity-0 focus-visible:opacity-100'
   return (
     <>
-      <Link
-        to="/notifications"
-        data-tip={`Notifications${unread > 0 ? `, ${unread} new` : ''}`}
-        className={`relative inline-flex size-11 shrink-0 items-center justify-center hover:bg-muted ${unseen}`}
-      >
-        <BellIcon aria-hidden="true" />
-        <span className="sr-only">
-          Notifications{unread > 0 && `, ${unread} new`}
-        </span>
-        {unread > 0 && (
-          <span
-            aria-hidden="true"
-            className="absolute top-0.5 right-0.5 h-[min(1.25rem,24px)] min-w-[min(1.25rem,24px)] bg-waiting-icon px-1 text-center text-[min(0.8125rem,15px)] leading-[min(1.25rem,24px)] font-medium text-on-icon"
-          >
-            {unread > 99 ? '99+' : unread}
-          </span>
-        )}
-      </Link>
-      <Link
-        to="/account"
-        aria-label={label}
-        data-tip={label}
-        className={`group inline-flex min-h-11 shrink-0 items-center gap-3 md:ml-2 ${unseen}`}
-      >
-        {name && (
-          <span className="max-w-40 truncate text-md font-medium group-hover:underline max-md:hidden">
-            {firstName(name)}
-          </span>
-        )}
-        {/* Their usual shape, even in a group where it differs. */}
-        <Avatar shape={account.data && shapeOf(account.data.id)} tone="you" />
-      </Link>
+      <EyeButton />
+      <Bell {...menu('bell')} className={unseen} />
+      <AccountMenu {...menu('account')} className={unseen} />
     </>
   )
 }
@@ -198,14 +167,17 @@ function TourBar({ isLast }: { isLast: boolean }) {
         <Logo />
         <span className="sr-only">, home</span>
       </Link>
-      <Link
-        to="/"
-        replace
-        onClick={leave}
-        className="inline-flex min-h-12 shrink-0 items-center px-1 text-[min(var(--text-md),6vw)] font-medium underline underline-offset-4 hover:no-underline"
-      >
-        {isLast ? 'Close' : 'Skip'}
-      </Link>
+      <div className="flex items-center gap-1.5 md:gap-3">
+        <EyeButton />
+        <Link
+          to="/"
+          replace
+          onClick={leave}
+          className="inline-flex min-h-12 shrink-0 items-center px-1 text-[min(var(--text-md),6vw)] font-medium underline underline-offset-4 hover:no-underline"
+        >
+          {isLast ? 'Close' : 'Skip'}
+        </Link>
+      </div>
     </header>
   )
 }
@@ -264,6 +236,7 @@ function FormBar({ place, group = '', expense = 'expense' }: FormBarProps) {
           (place.barTitle?.(group, expense) ?? place.title)
         )}
       </span>
+      <EyeButton />
       <Link
         to={place.up ?? '/'}
         replace

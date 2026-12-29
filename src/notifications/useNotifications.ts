@@ -151,3 +151,20 @@ export function useMarkAllRead(onDone: () => void) {
     },
   })
 }
+
+/** The newest unread ones, asked for each time they're looked at. */
+export function useNewestUnread() {
+  return useQuery({
+    queryKey: ['notifications', 'newest'],
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const page = await unwrap(
+        api.GET('/api/v1/notifications', {
+          signal,
+          params: { query: { read: false, size: 5 } },
+        }),
+      )
+      return page.content
+    },
+  })
+}

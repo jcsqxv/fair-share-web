@@ -10,6 +10,7 @@ import { Fact, Facts } from '@/components/Section'
 import { ShapeArt } from '@/components/ShapeArt'
 import { useGroup } from '@/groups/useGroup'
 import { BlockAmount } from '@/money/BlockAmount'
+import { useHidden } from '@/money/hidden'
 import { formatAmount } from '@/money/money'
 import { describePayment } from './describePayment'
 import { PaymentActions } from './PaymentActions'
@@ -50,6 +51,7 @@ export function PaymentView({
   const { canChange } = useGroup(id)
   const { you, shapes, nameOf } = usePeople(id)
   const balances = useBalances(id).data
+  useHidden()
   const heading = useRef<HTMLHeadingElement>(null)
   const Heading = isInPane ? 'h2' : 'h1'
 

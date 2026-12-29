@@ -7,15 +7,12 @@ import { appearances, useAppearance } from '@/app/appearance'
 import { moves } from '@/app/movement'
 import { useIsWide } from '@/app/useIsWide'
 import { usePageTitle } from '@/app/usePageTitle'
-import { signOut } from '@/auth/signOut'
 import { useNewEmail } from '@/auth/useNewEmail'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
 import { Section } from '@/components/Section'
-import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/ui/avatar'
-import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
 import { LegalLinks } from '@/legal/LegalLinks'
 import { AppearanceSection } from './AppearanceSection'
@@ -46,14 +43,7 @@ export function AccountPage({ section }: { section?: SectionId }) {
   return (
     <>
       <div className={section && 'max-md:sr-only'}>
-        <PageTitle
-          detail={account.data && <WhoAmI account={account.data} />}
-          actions={
-            <div className={section && 'max-md:hidden'}>
-              <SignOut />
-            </div>
-          }
-        >
+        <PageTitle detail={account.data && <WhoAmI account={account.data} />}>
           Your account
         </PageTitle>
       </div>
@@ -119,7 +109,7 @@ function SectionBody({
     case 'delete':
       return (
         <RequireCurrencies>
-          <DeleteSection account={account} />
+          <DeleteSection />
         </RequireCurrencies>
       )
   }
@@ -210,18 +200,5 @@ function WhoAmI({ account }: { account: Account }) {
         <span className="block">{account.email}</span>
       </p>
     </div>
-  )
-}
-
-function SignOut() {
-  return (
-    <ConfirmDialog
-      trigger={<Button variant="outline">Sign out</Button>}
-      title="Sign out?"
-      description="You’ll need to sign in again to see your groups."
-      confirmLabel="Sign out"
-      dismissLabel="Stay signed in"
-      onConfirm={() => void signOut()}
-    />
   )
 }

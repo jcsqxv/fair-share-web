@@ -5,6 +5,8 @@ import { usePeople } from '@/balances/usePeople'
 import { Avatar } from '@/components/ui/avatar'
 import { useMembers } from '@/groups/useMembers'
 import { formatMoney } from '@/money/money'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
 import { SideError, SideLoading } from './SideState'
 
 const tones = {
@@ -22,6 +24,7 @@ export function WhoOwesWhom({ groupId }: { groupId: string }) {
   const { members } = useMembers(groupId)
   const balances = useBalances(groupId)
   const payments = useAllPayments(groupId)
+  useHidden()
 
   const failed = balances.isLoadingError
     ? balances
@@ -76,11 +79,11 @@ export function WhoOwesWhom({ groupId }: { groupId: string }) {
                 })}
               </span>{' '}
               <span className="ml-auto font-bold">
-                {formatMoney(amount, currency)}
+                {heard(formatMoney(amount, currency))}
               </span>{' '}
               {label && (
                 <span className="basis-full text-[0.9375rem] leading-snug">
-                  {label}
+                  {heard(label)}
                 </span>
               )}
             </span>

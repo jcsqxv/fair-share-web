@@ -17,6 +17,7 @@ const dark = 'rgb(24, 24, 28)'
 const white = 'rgb(255, 255, 255)'
 
 async function signOut(page: Page) {
+  await page.getByRole('button', { name: /your account$/ }).click()
   await page.getByRole('button', { name: 'Sign out' }).click()
   await page
     .getByRole('alertdialog')

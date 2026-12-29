@@ -21,7 +21,9 @@ import { useChoices } from '@/lists/useChoices'
 import { useMost } from '@/lists/useMost'
 import { describeFound, hasWords, LONG } from '@/lists/words'
 import { isLongAmount } from '@/money/isLongAmount'
-import { formatAmount, formatMoney } from '@/money/money'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
+import { formatAmount, formatMoney, shownAmount } from '@/money/money'
 import { CallLink, WhatsAppLink } from '@/phone/PhoneLinks'
 import { formatPhone } from '@/phone/phoneNumber'
 import { describeAdminError } from './describeAdminError'
@@ -194,11 +196,12 @@ export function MemberList({ group }: { group: Group }) {
 type RowProps = { group: Group; member: Member; balance: number | undefined }
 
 const isLong = ({ group, balance = 0 }: RowProps) =>
-  isLongAmount(formatAmount(Math.abs(balance), group.currency))
+  isLongAmount(shownAmount(Math.abs(balance), group.currency))
 
 function MemberFacts(row: RowProps) {
   const { group, member, balance } = row
   const { you, shapes } = usePeople(group.id)
+  useHidden()
   const isYou = member.userId === you
   return (
     <>
@@ -222,7 +225,7 @@ function MemberFacts(row: RowProps) {
           <span className="block text-xl leading-[1.3] font-medium wrap-anywhere">
             {balance === 0
               ? 'Square'
-              : formatAmount(Math.abs(balance), group.currency)}
+              : heard(formatAmount(Math.abs(balance), group.currency))}
           </span>{' '}
           {balance !== 0 && (
             <span className="block text-muted-foreground">
@@ -365,6 +368,7 @@ function useBlocker(
   balance: number | undefined,
 ): ReactNode {
   const { you, nameOf } = usePeople(group.id)
+  useHidden()
   const waiting = useAllPayments(group.id).data?.find(
     ({ status, payer, recipient }) =>
       status === 'PENDING' && (payer.id === userId || recipient.id === userId),
@@ -392,7 +396,7 @@ function useBlocker(
 function Blocker(props: { to: string; link: string; reason: string }) {
   return (
     <p className="min-w-0 flex-[1_1_14rem] wrap-anywhere text-muted-foreground">
-      Can’t be removed yet: {props.reason}.{' '}
+      Can’t be removed yet: {heard(props.reason)}.{' '}
       <Link
         to={props.to}
         className="text-foreground underline underline-offset-4 hover:decoration-2"

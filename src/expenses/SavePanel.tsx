@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { BlockAmount } from '@/money/BlockAmount'
-import { formatAmount } from '@/money/money'
+import { shownAmount } from '@/money/money'
 import type { Draft, Person, Sums } from './draft'
 import { describeOutcome } from './outcome'
 
@@ -43,6 +43,7 @@ export function SavePanel({
         {amount !== undefined && (
           <div className="mt-2">
             <BlockAmount
+              isShown
               minorUnits={amount}
               currency={draft.currency}
               size="person"
@@ -59,7 +60,7 @@ export function SavePanel({
           {label}
           {amount !== undefined && (
             <span className="block">
-              {draft.currency} {formatAmount(amount, draft.currency)}
+              {draft.currency} {shownAmount(amount, draft.currency)}
             </span>
           )}
         </p>
