@@ -206,7 +206,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The group's activity, for its admins. `q` looks in the name of whoever did it, and in the title of the expense it was about. */
+        /** @description The group's activity, for its active members. Only admins see invite links and requests to join; for others those aren't counted or found either, and whoever joined is shown as having done so themself, also when an admin let them in. `q` looks in the name of whoever did it, and in the title of the expense it was about. */
         get: operations["getAuditLogs"];
         put?: never;
         post?: never;
@@ -770,6 +770,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/groups/{groupId}/settlements/{settlementId}/proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sendPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invites/{code}": {
         parameters: {
             query?: never;
@@ -857,7 +873,7 @@ export interface components {
     schemas: {
         AuditLogDTO: {
             /** @enum {string} */
-            action: "EXPENSE_CREATED" | "EXPENSE_UPDATED" | "EXPENSE_DELETED" | "EXPENSE_RESTORED" | "EXPENSE_OBJECTED" | "EXPENSE_OBJECTION_ANSWERED" | "EXPENSE_OBJECTION_INSISTED" | "EXPENSE_OBJECTION_ACCEPTED" | "EXPENSE_OBJECTION_ENDED" | "RECURRING_EXPENSE_CREATED" | "RECURRING_EXPENSE_UPDATED" | "RECURRING_EXPENSE_PAUSED" | "RECURRING_EXPENSE_RESUMED" | "RECURRING_EXPENSE_ENDED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "MEMBER_ROLE_CHANGED" | "GROUP_CREATED" | "GROUP_UPDATED" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "INVITE_CREATED" | "INVITE_DEACTIVATED" | "INVITE_DELETED" | "JOIN_REQUESTED" | "JOIN_REQUEST_APPROVED" | "JOIN_REQUEST_REJECTED" | "JOIN_REQUEST_CANCELLED" | "ACCOUNT_DELETED";
+            action: "EXPENSE_CREATED" | "EXPENSE_UPDATED" | "EXPENSE_DELETED" | "EXPENSE_RESTORED" | "EXPENSE_OBJECTED" | "EXPENSE_OBJECTION_ANSWERED" | "EXPENSE_OBJECTION_INSISTED" | "EXPENSE_OBJECTION_ACCEPTED" | "EXPENSE_OBJECTION_ENDED" | "RECURRING_EXPENSE_CREATED" | "RECURRING_EXPENSE_UPDATED" | "RECURRING_EXPENSE_PAUSED" | "RECURRING_EXPENSE_RESUMED" | "RECURRING_EXPENSE_ENDED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_PROOF_SENT" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "MEMBER_ROLE_CHANGED" | "GROUP_CREATED" | "GROUP_UPDATED" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "INVITE_CREATED" | "INVITE_DEACTIVATED" | "INVITE_DELETED" | "JOIN_REQUESTED" | "JOIN_REQUEST_APPROVED" | "JOIN_REQUEST_REJECTED" | "JOIN_REQUEST_CANCELLED" | "ACCOUNT_DELETED";
             actor: components["schemas"]["UserSummaryDTO"];
             after?: {
                 [key: string]: unknown;
@@ -1358,6 +1374,12 @@ export interface components {
             /** Format: uuid */
             userId: string;
         };
+        NewProofRequest: {
+            note?: string | null;
+            proofReference?: string | null;
+            /** Format: date */
+            settledAt?: string | null;
+        };
         NotificationActorDTO: {
             displayName: string;
             /** Format: uuid */
@@ -1382,7 +1404,7 @@ export interface components {
             resourceType?: "EXPENSE" | "SETTLEMENT" | "GROUP" | "MEMBER" | "RECURRING_EXPENSE" | "JOIN_REQUEST" | null;
             title: string;
             /** @enum {string} */
-            type: "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "EXPENSE_ADDED" | "EXPENSE_EDITED" | "EXPENSE_DELETED" | "EXPENSE_RESTORED" | "EXPENSE_OBJECTED" | "EXPENSE_OBJECTION_ANSWERED" | "EXPENSE_OBJECTION_ENDED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "BALANCE_REMINDER" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "RECURRING_EXPENSE_PAUSED" | "JOIN_REQUESTED" | "JOIN_APPROVED" | "JOIN_REJECTED";
+            type: "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "EXPENSE_ADDED" | "EXPENSE_EDITED" | "EXPENSE_DELETED" | "EXPENSE_RESTORED" | "EXPENSE_OBJECTED" | "EXPENSE_OBJECTION_ANSWERED" | "EXPENSE_OBJECTION_INSISTED" | "EXPENSE_OBJECTION_ENDED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_PROOF_SENT" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "BALANCE_REMINDER" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "RECURRING_EXPENSE_PAUSED" | "JOIN_REQUESTED" | "JOIN_APPROVED" | "JOIN_REJECTED";
         };
         ObjectionAnswerRequest: {
             answer: string | null;
@@ -1534,15 +1556,26 @@ export interface components {
              * @description Money in the currency's minor units, as a whole number: 1050 is 10.50 GHS or USD. A currency without minor units, such as JPY, counts whole units.
              */
             amount: number;
+            canCancel: boolean;
+            /** @description Whether the caller may confirm it, also after disputing it. */
+            canConfirm: boolean;
+            canDispute: boolean;
+            /** @description Whether the caller may send new proof for it. That is still refused with `SETTLEMENT_EXCEEDS_BALANCE` when they owe less than the amount by now. */
+            canSendProof: boolean;
             /** Format: date-time */
             createdAt: string;
             currency: string;
+            /** @description The latest reason, if it was ever disputed. It stays when the payment goes on. */
             disputeReason?: string | null;
             /** Format: uuid */
             groupId: string;
+            /** @description Every proof and every reason, oldest first. Null in lists. */
+            history?: components["schemas"]["SettlementHistoryDTO"][] | null;
             /** Format: uuid */
             id: string;
             note?: string | null;
+            /** @description Whether it still waits for one of the two people. A disputed payment is closed for good once the payer records another one to the same person or has settled up; it stays `DISPUTED`. */
+            open: boolean;
             payer: components["schemas"]["UserSummaryDTO"];
             proofImageUrl?: string | null;
             proofReference?: string | null;
@@ -1555,6 +1588,22 @@ export interface components {
             settledAt: string;
             /** @enum {string} */
             status: "PENDING" | "CONFIRMED" | "DISPUTED" | "CANCELLED";
+        };
+        /** @description One step of a payment: `PROOF`, sent by its payer, or `DISPUTE`, its recipient's reason. The other's fields are null. */
+        SettlementHistoryDTO: {
+            /** Format: date-time */
+            at: string;
+            disputeReason?: string | null;
+            note?: string | null;
+            person: components["schemas"]["UserSummaryDTO"];
+            proofImageUrl?: string | null;
+            proofReference?: string | null;
+            /** @enum {string|null} */
+            proofType?: "IMAGE" | "TRANSACTION_REFERENCE" | null;
+            /** Format: date */
+            settledAt?: string | null;
+            /** @enum {string} */
+            type: "PROOF" | "DISPUTE";
         };
         SettlementRequest: {
             /**
@@ -1595,7 +1644,7 @@ export interface components {
             groupName: string;
             /**
              * Format: date-time
-             * @description When the payment was recorded or disputed, or when the person asked to join.
+             * @description When the payment was recorded, its latest proof was sent or it was disputed, or when the person asked to join.
              */
             happenedAt: string;
             person: components["schemas"]["UserSummaryDTO"];
@@ -6126,6 +6175,94 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DisputeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettlementDTO"];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sendPhoto: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                groupId: string;
+                settlementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewProofRequest"];
+                "multipart/form-data": {
+                    /** Format: binary */
+                    proof: string;
+                    settlement: components["schemas"]["NewProofRequest"];
+                };
             };
         };
         responses: {
