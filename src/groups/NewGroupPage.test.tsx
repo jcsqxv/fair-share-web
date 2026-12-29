@@ -296,3 +296,44 @@ it('shows the reference of the latest failure under the form', async () => {
   expect(await screen.findByText('B4TN-6WQE')).toBeInTheDocument()
   expect(screen.queryByText('7KQ2-MX9D')).not.toBeInTheDocument()
 })
+
+describe('the limit on groups', () => {
+  // Two of them aren't archived.
+  const active = groups.filter(({ status }) => status !== 'ARCHIVED').length
+  const limited = (groupLimit: number, path = '/groups/new') =>
+    openApp(path, () => mockGet('/api/v1/account', { ...account, groupLimit }))
+
+  it('is said before making one', async () => {
+    await limited(50)
+    expect(
+      await screen.findByText(/You can be in up to 50 groups/),
+    ).toBeInTheDocument()
+  })
+
+  it('says how many the person is in when near', async () => {
+    await limited(active + 1)
+    expect(
+      await screen.findByText(`You’re in ${active} of ${active + 1} groups.`),
+    ).toBeInTheDocument()
+  })
+
+  it.each([0, 1])('takes the place of the form, %i above', async (above) => {
+    await limited(active - above)
+    expect(
+      await screen.findByRole('heading', {
+        name: new RegExp(`^You’re in ${active} group.*that’s the most$`),
+      }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(
+      screen.getByRole('link', { name: 'See your groups' }),
+    ).toHaveAttribute('href', '/')
+  })
+
+  it('shows on Home only when near or full', async () => {
+    await limited(active, '/')
+    expect(
+      await screen.findByText(`You’re in ${active} of ${active} groups`),
+    ).toBeInTheDocument()
+  })
+})
