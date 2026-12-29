@@ -380,6 +380,64 @@ it('shows what someone said about an expense', async () => {
   )
 })
 
+const said = notification('COMMENT_ADDED', 'Kofi commented on Groceries', {
+  body: 'From which market?',
+  resourceType: 'EXPENSE',
+  resourceId: groceries.id,
+})
+
+it.each([
+  [said, 'Open expense', `${home}/expenses/${groceries.id}#comments`],
+  [
+    {
+      ...said,
+      title: 'Kofi commented on the payment of GHS 50.00 to you',
+      resourceType: 'SETTLEMENT',
+      resourceId: settlement.id,
+    },
+    'Open payment',
+    `${home}/settlements/${settlement.id}#comments`,
+  ],
+] as const)('shows a comment, and leads to it', async (one, label, to) => {
+  mockGet(url, pageOf([one]))
+  await openApp('/notifications')
+  expect(await screen.findByText('From which market?')).toBeVisible()
+  expect(screen.getByText(`${one.title}, in Flat 4B`)).toBeVisible()
+  expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', to)
+})
+
+it('keeps one unread that got another comment meanwhile, without asking on', async () => {
+  const newer = {
+    ...said,
+    title: 'Esi and Kofi commented on Groceries',
+    body: 'The one in Osu.',
+  }
+  mockList([said, paid])
+  const sent = mockPatch(readUrl, newer)
+  await openApp('/notifications')
+  const link = await row(/^Kofi commented/)
+  mockList([newer, paid])
+  await userEvent.click(link)
+  expect(await screen.findByText('The one in Osu.')).toBeVisible()
+  expect(await row(/^Esi and Kofi commented/)).toHaveTextContent('Unread')
+  act(() => focusManager.setFocused(false))
+  act(() => focusManager.setFocused(true))
+  await act(() => new Promise((resolve) => setTimeout(resolve, 300)))
+  expect(sent).toHaveLength(1)
+
+  // Opening it again reads that one too.
+  mockPatch(readUrl, { ...paid, read: true })
+  await userEvent.click(await row(/^Kofi says/))
+  const again = mockPatch(readUrl, { ...newer, read: true })
+  await userEvent.click(await row(/^Esi and Kofi commented/))
+  await waitFor(() => expect(again).toHaveLength(1))
+  await waitFor(async () =>
+    expect(await row(/^Esi and Kofi commented/)).not.toHaveTextContent(
+      'Unread',
+    ),
+  )
+})
+
 it('shows a kind it doesn’t know', async () => {
   mockGet(
     url,
