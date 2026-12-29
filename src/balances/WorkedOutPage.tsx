@@ -178,7 +178,8 @@ type MemberRowProps = {
 }
 
 function MemberRow({ member, currency, isYou, children }: MemberRowProps) {
-  const { balance, paid, share, sent, received } = member
+  const { balance, paid, share, sent, received, paidOnHold, shareOnHold } =
+    member
   const back = sent - received
   const figures = [
     ['Paid', paid],
@@ -219,6 +220,20 @@ function MemberRow({ member, currency, isYou, children }: MemberRowProps) {
             </dd>
           </div>
         ))}
+        {(paidOnHold > 0 || shareOnHold > 0) && (
+          <div className="col-span-full min-w-0">
+            <dt className="text-muted-foreground">On hold, not counted</dt>
+            <dd className="text-lg wrap-anywhere">
+              {[
+                paidOnHold > 0 && `${formatAmount(paidOnHold, currency)} paid`,
+                shareOnHold > 0 &&
+                  `${formatAmount(shareOnHold, currency)} of ${isYou ? 'your' : 'their'} part`,
+              ]
+                .filter(Boolean)
+                .join(', ')}
+            </dd>
+          </div>
+        )}
       </dl>
     </li>
   )

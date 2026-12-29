@@ -117,3 +117,15 @@ it('goes back to Balances', async () => {
       .filter(Boolean),
   ).toEqual(['Home', 'Flat 4B', 'Balances'])
 })
+
+it('shows what is on hold on its own, without counting it', async () => {
+  const [, you] = flatTotals.members
+  mockGet(totalsUrl, {
+    ...flatTotals,
+    members: [{ ...you!, paidOnHold: 10000, shareOnHold: 3000 }],
+  })
+  const everyone = await open('Where everyone stands')
+  expect(await everyone.findByRole('listitem')).toHaveTextContent(
+    'YouPaid2,760.00Your part970.00Already received1,650.00You are owed140.00On hold, not counted100.00 paid, 30.00 of your part',
+  )
+})
