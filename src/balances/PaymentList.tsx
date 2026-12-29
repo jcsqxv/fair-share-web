@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useAccount } from '@/account/useAccount'
 import type { components } from '@/api/schema'
 import { nameDate } from '@/app/dates'
+import { countComments } from '@/comments/describeComments'
 import { ErrorReference } from '@/components/ErrorReference'
 import { Section } from '@/components/Section'
 import { ShowMore } from '@/components/ShowMore'
@@ -181,7 +182,9 @@ function PaymentRow({ payment }: { payment: Settlement }) {
             )}
           </span>{' '}
           <span className="block text-muted-foreground">
-            {nameDate(payment.settledAt)}
+            {[nameDate(payment.settledAt), countComments(payment.commentCount)]
+              .filter(Boolean)
+              .join(', ')}
           </span>
         </span>{' '}
         <span className="ml-auto max-w-full shrink-0 text-right wrap-anywhere">

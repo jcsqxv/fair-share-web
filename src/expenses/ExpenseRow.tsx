@@ -4,6 +4,7 @@ import { nameDate } from '@/app/dates'
 import { useIsNew } from '@/app/messages'
 import { isLongAmount } from '@/money/isLongAmount'
 import { formatAmount, formatMoney } from '@/money/money'
+import { countComments } from '@/comments/describeComments'
 import { EntryRow } from '@/components/EntryRow'
 import { payersInOrder, whoPaid } from './whoPaid'
 
@@ -48,6 +49,7 @@ export function ExpenseRow({
           (groupAmountOnHold === groupAmount
             ? 'on hold'
             : `${formatAmount(groupAmountOnHold, groupCurrency)} on hold`),
+        countComments(expense.commentCount),
       ].filter(Boolean)
   return (
     <EntryRow

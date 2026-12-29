@@ -19,6 +19,8 @@ it.each([
     'RECURRING_EXPENSE',
     `${home}/recurring-expenses/1`,
   ],
+  ['COMMENT_ADDED', 'EXPENSE', `${home}/expenses/1#comments`],
+  ['COMMENT_ADDED', 'SETTLEMENT', `${home}/settlements/1#comments`],
   ['JOIN_REQUESTED', 'JOIN_REQUEST', `${home}/people`],
   ['MEMBER_JOINED', 'MEMBER', `${home}/people`],
   ['MEMBER_LEFT', 'GROUP', `${home}/people`],
@@ -44,6 +46,7 @@ it.each([
   ['EXPENSE_OBJECTION_INSISTED', 'waiting'],
   ['EXPENSE_OBJECTION_ENDED', 'other'],
   ['SETTLEMENT_PROOF_SENT', 'waiting'],
+  ['COMMENT_ADDED', 'other'],
 ] as const)('colours %s as %s', (type, tone) => {
   expect(toneOf(notification(type, 'Title'))).toBe(tone)
 })

@@ -6,11 +6,11 @@ import { queryClient } from '@/app/queryClient'
 import {
   ama,
   esi,
-  groceries,
+  groceries as withComments,
   group,
   kofi,
   objection,
-  taxi,
+  taxi as taxiWithComments,
   withObjections,
   yaw,
 } from '@/test/data'
@@ -18,6 +18,10 @@ import { errors, type MockError } from '@/test/errors'
 import { mockGet, mockPost } from '@/test/mockApi'
 import { mockGroup } from '@/test/mockGroup'
 import { openApp } from '@/test/openApp'
+
+// Without the field for comments, so that the only one is about the objection.
+const groceries = { ...withComments, canComment: false }
+const taxi = { ...taxiWithComments, canComment: false }
 
 const url = '/api/v1/groups/{groupId}/expenses/{expenseId}'
 const objectUrl = `${url}/objections` as const

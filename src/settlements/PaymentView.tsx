@@ -1,9 +1,11 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 
 import type { components } from '@/api/schema'
 import { nameDate, nameDay } from '@/app/dates'
 import { useBalances } from '@/balances/useBalances'
 import { usePeople } from '@/balances/usePeople'
+import { Comments } from '@/comments/Comments'
+import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { Fact, Facts } from '@/components/Section'
 import { ShapeArt } from '@/components/ShapeArt'
 import { useGroup } from '@/groups/useGroup'
@@ -169,8 +171,28 @@ export function PaymentView({
             onReload={onReload}
             level={isInPane ? 3 : 2}
           />
+          {!isInPane && (
+            <PaymentComments key={`comments-${payment.id}`} payment={payment} />
+          )}
         </div>
       </div>
+    </div>
+  )
+}
+
+function PaymentComments({ payment }: { payment: Payment }) {
+  const { groupId, id, commentCount, canComment } = payment
+  const [text, setText] = useState('')
+  return (
+    <div className="mt-9">
+      <AskBeforeLeaving isChanged={text.trim() !== ''} />
+      <Comments
+        subject={{ kind: 'payment', groupId, id }}
+        count={commentCount}
+        canComment={canComment}
+        text={text}
+        onTextChange={setText}
+      />
     </div>
   )
 }

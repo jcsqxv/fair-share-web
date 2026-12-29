@@ -464,6 +464,32 @@ export function withObjections(
   }
 }
 
+/** What `person` said, as `account` gets it, who can delete it as an admin. */
+export const comment = (
+  person: Person,
+  text: string,
+  changes: Partial<Schemas['CommentDTO']> = {},
+): Schemas['CommentDTO'] => ({
+  id: text.toLowerCase().replaceAll(/\W+/g, '-'),
+  author: user(person),
+  createdAt: '2026-12-26T09:12:00Z',
+  text,
+  deletion: null,
+  canDelete: true,
+  ...changes,
+})
+
+/** What is left of one that was deleted. */
+export const deletedComment = (
+  person: Person,
+  deletion: 'BY_AUTHOR' | 'BY_ADMIN',
+): Schemas['CommentDTO'] =>
+  comment(person, `${deletion} ${person.userId}`, {
+    text: null,
+    deletion,
+    canDelete: false,
+  })
+
 /** The rent, which `account` pays on the 1st and everyone shares. */
 export const recurring: Schemas['RecurringExpenseDTO'] = {
   id: '88888888-8888-4888-8888-888888888888',

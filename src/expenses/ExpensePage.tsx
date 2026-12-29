@@ -9,6 +9,7 @@ import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
 import { useVisited } from '@/app/visited'
 import { usePeople } from '@/balances/usePeople'
+import { Comments } from '@/comments/Comments'
 import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { ErrorReference } from '@/components/ErrorReference'
 import { ErrorState } from '@/components/ErrorState'
@@ -39,6 +40,9 @@ import {
 } from './useExpense'
 
 type Expense = components['schemas']['ExpenseDetailDTO']
+
+/** What a comment is kept under, beside what is written about objections. */
+const COMMENT = 'comment'
 
 const rate = new Intl.NumberFormat('en-GB', { maximumSignificantDigits: 6 })
 
@@ -178,7 +182,7 @@ function OneExpense() {
         canEdit={canChange}
         drafts={drafts}
       />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 px-5 pt-7.5 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 px-5 pt-7.5 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr] lg:items-start">
         <div className="flex min-w-0 flex-col gap-7">
           <ExpenseChanges {...all} />
           <ObjectToExpense
@@ -189,7 +193,7 @@ function OneExpense() {
             drafts={drafts}
           />
         </div>
-        <div className="flex min-w-0 flex-col gap-10">
+        <div className="flex min-w-0 flex-col gap-10 lg:row-span-2">
           <Conversion expense={expense.data} />
           {notes && (
             <Section title="Note">
@@ -211,6 +215,20 @@ function OneExpense() {
             onReload={onReload}
           />
         </div>
+        <Comments
+          subject={{ kind: 'expense', groupId: id, id: expenseId }}
+          count={expense.data.commentCount}
+          canComment={expense.data.canComment}
+          hint={
+            expense.data.canObject
+              ? 'A comment doesn’t change what you owe. If your part is wrong, use “This isn’t right”.'
+              : undefined
+          }
+          text={drafts.get(COMMENT)?.text ?? ''}
+          onTextChange={(text) =>
+            drafts.set(COMMENT, { text, version: expense.data.version })
+          }
+        />
       </div>
     </>
   )

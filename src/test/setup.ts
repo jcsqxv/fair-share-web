@@ -13,6 +13,7 @@ configure({ asyncUtilTimeout: 3000 })
 
 // jsdom has no scrolling, and only complains when asked.
 window.scrollTo = () => undefined
+window.scrollBy = () => undefined
 Element.prototype.scrollIntoView = () => undefined
 
 // jsdom has no media queries. The tests see the app on a computer, unless they
