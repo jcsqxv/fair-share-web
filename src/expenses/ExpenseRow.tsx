@@ -102,7 +102,7 @@ function Share({ expense, isLong }: ShareProps) {
             ? `Your part is ${Math.round((100 * yourGroupShare) / groupAmount)}% of this`
             : 'All of this is yours'
         }
-        className={`mt-2 ml-auto flex h-2 w-23 gap-0.5 md:w-[clamp(5rem,20vw,12.5rem)] ${isLong ? 'max-md:ml-0' : ''}`}
+        className={`mt-2 ml-auto flex h-2 w-23 gap-0.5 md:w-[clamp(5rem,20*var(--page-part),12.5rem)] ${isLong ? 'max-md:ml-0' : ''}`}
       >
         <span
           className="bg-you-icon"

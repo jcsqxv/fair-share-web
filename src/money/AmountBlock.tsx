@@ -72,7 +72,7 @@ export function AmountBlock({
                 ),
               } as CSSProperties
             }
-            className={`h-[1.05em] w-full min-w-0 bg-transparent text-[max(min(1.25rem,20px),min(clamp(4.25rem,11vw,7rem),calc((100cqi-var(--spacing)*34)/var(--width))))] leading-none font-black tracking-[-0.03em] outline-none placeholder:text-current ${isFilledIn ? '' : 'placeholder:opacity-45'}`}
+            className={`h-[1.05em] w-full min-w-0 bg-transparent text-[max(min(1.25rem,20px),min(clamp(4.25rem,11*var(--page-part),7rem),calc((100cqi-var(--spacing)*34)/var(--width))))] leading-none font-black tracking-[-0.03em] outline-none placeholder:text-current ${isFilledIn ? '' : 'placeholder:opacity-45'}`}
           />
         </div>
       </div>

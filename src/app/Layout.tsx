@@ -91,7 +91,11 @@ export function Layout() {
                     <ErrorReference error={account.error} />
                   </Notice>
                 )}
-                <Outlet />
+                {/* Pages lay themselves out by its width. Not on a phone, where
+                    it could hold what is fixed to the window. */}
+                <div className="flex min-w-0 flex-1 flex-col md:@container/page">
+                  <Outlet />
+                </div>
               </main>
             </ViewTransition>
           )}

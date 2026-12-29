@@ -103,19 +103,35 @@
   }
 }
 
-/* On a large screen the content keeps to the middle. The room beside it counts
-   from the whole window, scrollbar included, so that nothing moves sideways
-   from a page without one to a page with one. */
+/* The content fills what the sidebars leave, and keeps to the middle once that
+   is wider. The room beside it counts from the whole window, scrollbar included,
+   so that nothing moves sideways from a page without one to a page with one. */
 :root {
-  --page-width: 90rem;
-  --page-side: max(0px, (100vw - var(--page-width)) / 2);
+  /* What the sidebars take. The app sets both, and index.html before it. */
+  --left: 0px;
+  --right: 0px;
+  --page-width: 110rem;
+  --page-room: calc(100vw - var(--left) - var(--right));
+  --page-side: max(0px, (var(--page-room) - var(--page-width)) / 2);
   /* What is left at the other side, for what is as wide as the window. */
-  --page-rest: max(0px, 100% - var(--page-side) - var(--page-width));
+  --page-rest: max(
+    0px,
+    100% - var(--left) - var(--right) - var(--page-side) - var(--page-width)
+  );
+  /* A hundredth of the content's width, for sizes that grow with it: `vw`
+     doesn't know about the sidebars. */
+  --page-part: calc(min(var(--page-room), var(--page-width)) / 100);
 }
-/* Around the content. As wide as the window itself, so that all of it moves
-   from page to page, with the bands that run across. */
+/* Between the sidebars. */
+@utility page-between {
+  margin-right: var(--right);
+  margin-left: var(--left);
+}
+/* Around the content. As wide as the room itself, so that all of it moves from
+   page to page, with the bands that run across. */
 @utility page-content {
-  @media (width > 90rem) {
+  @apply page-between;
+  @media (width > 110rem) {
     padding-right: var(--page-rest);
     padding-left: var(--page-side);
     /* Bands go below the scrollbar. */

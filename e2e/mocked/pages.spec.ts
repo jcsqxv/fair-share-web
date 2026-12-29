@@ -70,8 +70,8 @@ async function open(page: Page, path: string) {
 
 /** A window wider than the content, with the width that the content may have. */
 const large = [
-  [2560, 90 * 18],
-  [1920, 90 * 16],
+  [2560, 110 * 18],
+  [1920, 110 * 16],
 ] as const
 
 /** Nothing scrolls sideways, and the content keeps to the middle. */

@@ -38,11 +38,11 @@ export function PeoplePage() {
     <div key={id} className="px-5 pt-7.5 pb-12 md:px-10">
       <h2 className="sr-only">People</h2>
       {isAdmin && <RequestsToJoin groupId={id} />}
-      <div className="grid items-start grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid items-start grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 @5xl/page:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <MemberList group={group.data} />
         {isAdmin ? (
           // Room around it, or scrolling would cut off the focus rings.
-          <div className="[scrollbar-width:thin] lg:sticky lg:top-29 lg:-m-2 lg:max-h-[calc(100svh-8.25rem)] lg:overflow-y-auto lg:p-2">
+          <div className="[scrollbar-width:thin] @5xl/page:sticky @5xl/page:top-29 @5xl/page:-m-2 @5xl/page:max-h-[calc(100svh-8.25rem)] @5xl/page:overflow-y-auto @5xl/page:p-2">
             <InvitePeople groupId={id} />
           </div>
         ) : (
