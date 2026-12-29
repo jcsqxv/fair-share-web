@@ -61,7 +61,7 @@ const kinds = {
     block: 'block-problem',
   },
   SETTLEMENT_TO_CONFIRM: {
-    says: 'says it’s paid',
+    says: 'says they paid you',
     action: 'Check',
     tone: 'waiting',
     block: 'block-waiting',

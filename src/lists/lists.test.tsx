@@ -124,7 +124,7 @@ it('says when no payment matches, with a way back', async () => {
   ).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
   expect(
-    await screen.findByRole('link', { name: /Kofi paid you/ }),
+    await screen.findByRole('link', { name: /Kofi says they paid you/ }),
   ).toBeVisible()
 })
 

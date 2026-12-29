@@ -302,6 +302,16 @@ it('leads to a payment that didn’t arrive instead of recording another', async
   expect(screen.queryByLabelText('You paid Kofi')).not.toBeInTheDocument()
 })
 
+it('has the form when a payment that didn’t arrive is closed', async () => {
+  mockGet(
+    url,
+    pageOf([payment(ama, kofi, { status: 'DISPUTED', open: false })]),
+  )
+  await openApp(form)
+  expect(await amount()).toHaveValue('62.40')
+  expect(screen.getByRole('main')).not.toHaveTextContent(/arrive[^d]/)
+})
+
 it('asks who was paid when it isn’t known', async () => {
   mockGet(
     '/api/v1/groups/{groupId}/balances',

@@ -155,7 +155,7 @@ it('says everything that keeps someone in the group', async () => {
   const reasons = await screen.findByText(/^You can’t leave yet/)
   await waitFor(() =>
     expect(text(reasons)).toBe(
-      'You can’t leave yet: you are owed GHS 140.00, a payment is still waiting and you’re the only admin.',
+      'You can’t leave yet: you are owed GHS 140.00, Kofi’s payment of GHS 50.00 to you isn’t confirmed yet and you’re the only admin.',
     ),
   )
   const href = (name: string) =>

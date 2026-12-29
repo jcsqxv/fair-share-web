@@ -52,49 +52,23 @@ export function netBalances(raw: readonly RawBalance[]): Map<string, number> {
   return net
 }
 
-/**
- * The payment that is still open from one person to another: waiting, or it
- * didn't arrive. Only the last one counts, so give the newest first, without
- * cancelled ones.
- */
-export function openPayment(
+/** The payment from one person to another that is still open, if any. */
+export const openPayment = (
   payments: readonly Settlement[],
   payerId: string,
   recipientId: string,
-): Settlement | undefined {
-  const last = payments.find(
-    ({ payer, recipient }) =>
-      payer.id === payerId && recipient.id === recipientId,
+): Settlement | undefined =>
+  payments.find(
+    ({ open, payer, recipient }) =>
+      open && payer.id === payerId && recipient.id === recipientId,
   )
-  return last?.status === 'CONFIRMED' ? undefined : last
-}
 
 /**
- * The payments a person has to do something about: check that one arrived, or
- * send one again that didn't. The latter only while there is something to pay.
+ * Whether the person has to do something about a payment: check that it
+ * arrived, or send new proof of one that didn't.
  */
-export function needsAnswer(
-  payments: readonly Settlement[],
-  raw: readonly RawBalance[],
-  userId: string,
-): Settlement[] {
-  const net = netBalances(raw)
-  const onTheWay = payments
-    .filter(({ payer, status }) => payer.id === userId && status === 'PENDING')
-    .reduce((sum, { amount }) => sum + amount, 0)
-  const owes = -(net.get(userId) ?? 0) - onTheWay
-  return payments.filter((payment) => {
-    const { payer, recipient, status } = payment
-    if (recipient.id === userId) return status === 'PENDING'
-    return (
-      payer.id === userId &&
-      status === 'DISPUTED' &&
-      openPayment(payments, payer.id, recipient.id) === payment &&
-      owes > 0 &&
-      (net.get(recipient.id) ?? 0) > 0
-    )
-  })
-}
+export const needsAnswer = ({ status, canConfirm, canSendProof }: Settlement) =>
+  canSendProof || (canConfirm && status === 'PENDING')
 
 /**
  * The most the API lets one person pay another now: no more than the one owes
@@ -132,7 +106,7 @@ export type PlannedPayment = {
 
 /**
  * The plan's payments, the person's own first, and among those and the rest
- * the ones with a payment to look at. Give the payments newest first.
+ * the ones with a payment to look at.
  */
 export function withPayments(
   plan: readonly Payment[],

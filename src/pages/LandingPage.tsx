@@ -226,7 +226,7 @@ const Payment = () => (
       tone="waiting"
       shape="circle"
       shapeClassName="h-[72%]"
-      title="Kofi says it’s paid"
+      title="Kofi says they paid you"
     >
       <Amount className="text-[min(3.5rem,90px)] md:text-[3.75rem]">60</Amount>
     </Block>

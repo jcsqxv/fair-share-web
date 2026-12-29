@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { ama, debt, esi, kofi, pays, settlement, yaw } from '@/test/data'
-import { mostToPay, plannedWith, withPayments } from './standing'
+import { ama, debt, esi, kofi, payment, pays, yaw } from '@/test/data'
+import { mostToPay, needsAnswer, plannedWith, withPayments } from './standing'
 
 describe('what the plan has for the person', () => {
   it('counts what others owe as positive, largest first', () => {
@@ -23,10 +23,15 @@ describe('what the plan has for the person', () => {
 })
 
 describe('the plan with the payments made for it', () => {
-  const between = (payer: typeof ama, recipient: typeof ama) => ({
-    ...settlement,
-    payer: { id: payer.userId, displayName: payer.displayName },
-    recipient: { id: recipient.userId, displayName: recipient.displayName },
+  it('never shows a closed dispute with a balance, only the open one', () => {
+    const plan = [pays(kofi, ama, 5000)]
+    const closed = payment(kofi, ama, { status: 'DISPUTED', open: false })
+    const [alone] = withPayments(plan, [closed], ama.userId)
+    expect(alone?.payment).toBeUndefined()
+    // Even when it's the newer one.
+    const open = payment(kofi, ama, { id: 'open', status: 'DISPUTED' })
+    const [both] = withPayments(plan, [closed, open], ama.userId)
+    expect(both?.payment).toBe(open)
   })
 
   it('puts the person’s own first, and those with a payment before others', () => {
@@ -36,8 +41,8 @@ describe('the plan with the payments made for it', () => {
       pays(esi, ama, 7000),
       pays(kofi, ama, 5000),
     ]
-    const claim = between(kofi, ama)
-    const other = between(esi, yaw)
+    const claim = payment(kofi, ama)
+    const other = payment(esi, yaw)
     expect(
       withPayments(plan, [claim, other], ama.userId).map(
         ({ payerName, recipientName, payment }) => [
@@ -65,11 +70,20 @@ it('lets nobody pay more than they owe or the other is owed', () => {
   expect(mostToPay([], raw, ama.userId, esi.userId)).toBe(3000)
   expect(mostToPay([], raw, kofi.userId, ama.userId)).toBe(0)
   // What waits for an answer is taken off, whoever sent it.
-  const waiting = {
-    ...settlement,
-    payer: { id: yaw.userId, displayName: yaw.displayName },
-    recipient: { id: kofi.userId, displayName: kofi.displayName },
-    amount: 1000,
-  }
+  const waiting = payment(yaw, kofi, { amount: 1000 })
   expect(mostToPay([waiting], raw, ama.userId, kofi.userId)).toBe(5000)
+})
+
+it.each([
+  ['one to check', payment(kofi, ama), true],
+  ['one that waits for somebody else', payment(ama, kofi), false],
+  ['one to send again', payment(ama, kofi, { status: 'DISPUTED' }), true],
+  ['one they disputed', payment(kofi, ama, { status: 'DISPUTED' }), false],
+  [
+    'a closed one',
+    payment(ama, kofi, { status: 'DISPUTED', open: false }),
+    false,
+  ],
+])('knows whether %s needs the person', (_, one, needs) => {
+  expect(needsAnswer(one)).toBe(needs)
 })

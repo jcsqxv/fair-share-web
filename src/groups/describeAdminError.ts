@@ -10,7 +10,7 @@ export function describeAdminError(error: Error): string {
     case 'UNSETTLED_BALANCE':
       return 'They can’t be removed until they’re square.'
     case 'PENDING_SETTLEMENTS':
-      return 'They can’t be removed while a payment is still waiting.'
+      return 'They can’t be removed while a payment from or to them isn’t confirmed.'
     case 'ACCESS_DENIED':
       return 'Only admins can do that, and you aren’t one any more.'
     default:
