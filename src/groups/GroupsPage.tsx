@@ -23,8 +23,8 @@ import { ToDoList } from './ToDoList'
 import { useGroups } from './useGroups'
 import { useToDo } from './useToDo'
 
-const MOST_BLOCKS = 8
-const STEP = 12
+const MOST_BLOCKS = 4
+const STEP = 6
 
 const filters = [
   {

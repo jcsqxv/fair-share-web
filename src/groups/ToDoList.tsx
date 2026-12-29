@@ -13,8 +13,7 @@ import { useHidden } from '@/money/hidden'
 
 type ToDo = components['schemas']['ToDoDTO']
 
-const MOST = 4
-const FEW = 3
+const FEW = 2
 
 /** A block for each thing that needs the person, leading to it. */
 export function ToDoList({ items }: { items: readonly ToDo[] }) {
@@ -30,7 +29,7 @@ export function ToDoList({ items }: { items: readonly ToDo[] }) {
     const isShared = firsts.indexOf(first) !== firsts.lastIndexOf(first)
     return isShared ? person.displayName : first
   }
-  const shown = isAll || items.length <= MOST ? items : items.slice(0, FEW)
+  const shown = isAll ? items : items.slice(0, FEW)
   return (
     <section aria-label="Needs you">
       <ul className="grid gap-1">
@@ -40,7 +39,7 @@ export function ToDoList({ items }: { items: readonly ToDo[] }) {
           </li>
         ))}
       </ul>
-      {items.length > MOST && (
+      {items.length > FEW && (
         <div className="px-5 pt-3 md:px-10">
           <Button
             variant="outline"
