@@ -5,6 +5,8 @@ import { useAccount } from '@/account/useAccount'
 import type { components } from '@/api/schema'
 import { ShapeArt } from '@/components/ShapeArt'
 import { BlockAmount } from '@/money/BlockAmount'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
 import { formatAmount, formatMoney } from '@/money/money'
 import type { Person } from './draft'
 
@@ -42,7 +44,9 @@ export function ExpenseTotal({
   const { groupAmount, groupCurrency, payers } = expense
   const you = people.find(({ isYou }) => isYou)?.userId
   const own = payers.find(({ userId }) => userId === you)?.groupAmount ?? 0
-  const isShared = !isQuiet && own > 0 && own < groupAmount
+  // The division of the colours would show how much.
+  const isHidden = useHidden()
+  const isShared = !isHidden && !isQuiet && own > 0 && own < groupAmount
   const [block, art] = isQuiet
     ? ['bg-settled', 'fill-settled-shape']
     : own > 0
@@ -75,7 +79,7 @@ export function ExpenseTotal({
             size="total"
           />
           <p className="mt-3.5 leading-snug font-medium wrap-anywhere">
-            {note}
+            {heard(note)}
           </p>
         </div>
         {hasShare && <YourShare expense={expense} you={you} />}
@@ -91,6 +95,7 @@ function YourShare({
   expense: Expense
   you: string | undefined
 }) {
+  useHidden()
   const currency = useAccount().data?.defaultCurrency
   const share = splits.find(({ userId }) => userId === you)
   if (!share) return <p>Not split with you</p>
@@ -100,13 +105,15 @@ function YourShare({
     <p className="leading-[1.35] md:text-right">
       Your share{' '}
       <b className="block text-[1.375rem] font-bold">
-        {isOther
-          ? formatMoney(groupAmount, groupCurrency)
-          : formatAmount(groupAmount, groupCurrency)}
+        {heard(
+          isOther
+            ? formatMoney(groupAmount, groupCurrency)
+            : formatAmount(groupAmount, groupCurrency),
+        )}
       </b>{' '}
       {isOther && (
         <span>
-          {formatMoney(targetAmount, targetCurrency)}
+          {heard(formatMoney(targetAmount, targetCurrency))}
           {/* It keeps the one they had when it was saved. */}
           {targetCurrency === currency && ', in your currency'}
         </span>

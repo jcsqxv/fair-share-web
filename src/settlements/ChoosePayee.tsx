@@ -4,6 +4,8 @@ import type { Shape } from '@/account/shapes'
 import { PageTitle } from '@/components/PageTitle'
 import { Avatar } from '@/components/ui/avatar'
 import { formatMoney } from '@/money/money'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
 import type { Payee } from './usePayee'
 
 type ChoosePayeeProps = {
@@ -14,6 +16,7 @@ type ChoosePayeeProps = {
 
 /** Whom the payment went to, for when no block or payment led here. */
 export function ChoosePayee({ everyone, shapes, currency }: ChoosePayeeProps) {
+  useHidden()
   return (
     <>
       <PageTitle>Who did you pay?</PageTitle>
@@ -32,9 +35,11 @@ export function ChoosePayee({ everyone, shapes, currency }: ChoosePayeeProps) {
               <span className="text-right">
                 {planned > 0 ? 'You owe' : 'Up to'}{' '}
                 <span className="font-medium">
-                  {formatMoney(
-                    planned > 0 ? Math.min(planned, most) : most,
-                    currency,
+                  {heard(
+                    formatMoney(
+                      planned > 0 ? Math.min(planned, most) : most,
+                      currency,
+                    ),
                   )}
                 </span>
               </span>

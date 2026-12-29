@@ -14,13 +14,17 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
 import { useGroupShapes } from '@/groups/groupAvatar'
 import { useGroups } from '@/groups/useGroups'
-import { formatMoney } from '@/money/money'
+import { formatMoney, shownAmount } from '@/money/money'
+import { heard } from '@/money/heard'
+import { hideIn, useHidden } from '@/money/hidden'
+import { isLongAmount } from '@/money/isLongAmount'
 import { useUnsettledGroups } from './useUnsettledGroups'
 
 export function DeleteSection() {
   const queryClient = useQueryClient()
   const groups = useGroups()
   const shapes = useGroupShapes()
+  useHidden()
   const unsettled = useUnsettledGroups()
   const remove = useMutation({
     mutationFn: () => unwrap(api.DELETE('/api/v1/account')),
@@ -66,6 +70,9 @@ export function DeleteSection() {
               title={name}
               detail={yourBalance > 0 ? 'You are owed' : 'You owe'}
               amount={formatMoney(Math.abs(yourBalance), currency)}
+              isLong={isLongAmount(
+                shownAmount(Math.abs(yourBalance), currency),
+              )}
             />
           ))}
         </ul>
@@ -85,7 +92,7 @@ export function DeleteSection() {
         <div role="alert" className="mb-6">
           {blockers.length === 0 ? (
             <Notice tone="problem" className="md:px-5">
-              {describeFailure(error)}
+              {heard(hideIn(describeFailure(error)))}
               <ErrorReference error={error} />
             </Notice>
           ) : (
@@ -101,7 +108,7 @@ export function DeleteSection() {
                       className="flex min-h-16 pressable items-center gap-4 py-2.5"
                     >
                       <span className="min-w-0 flex-1 wrap-anywhere">
-                        {message}
+                        {heard(hideIn(message))}
                       </span>
                       <ChevronRightIcon
                         aria-hidden="true"

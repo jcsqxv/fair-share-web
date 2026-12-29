@@ -13,6 +13,7 @@ import { useRecurring } from '@/recurring/useRecurring'
 import { PayTitle } from '@/settlements/PayTitle'
 import { usePaymentName } from '@/settlements/usePayment'
 import { GroupsButton, SideButton } from '@/sidebars/SidebarButtons'
+import { EyeButton } from './EyeButton'
 import { useBarMenus } from './useBarMenus'
 import { usePlace } from './place'
 import { useHasScrolled } from './useHasScrolled'
@@ -150,6 +151,7 @@ function Account() {
   const unseen = account.isFetched ? '' : 'opacity-0 focus-visible:opacity-100'
   return (
     <>
+      <EyeButton />
       <Bell {...menu('bell')} className={unseen} />
       <AccountMenu {...menu('account')} className={unseen} />
     </>
@@ -165,14 +167,17 @@ function TourBar({ isLast }: { isLast: boolean }) {
         <Logo />
         <span className="sr-only">, home</span>
       </Link>
-      <Link
-        to="/"
-        replace
-        onClick={leave}
-        className="inline-flex min-h-12 shrink-0 items-center px-1 text-[min(var(--text-md),6vw)] font-medium underline underline-offset-4 hover:no-underline"
-      >
-        {isLast ? 'Close' : 'Skip'}
-      </Link>
+      <div className="flex items-center gap-1.5 md:gap-3">
+        <EyeButton />
+        <Link
+          to="/"
+          replace
+          onClick={leave}
+          className="inline-flex min-h-12 shrink-0 items-center px-1 text-[min(var(--text-md),6vw)] font-medium underline underline-offset-4 hover:no-underline"
+        >
+          {isLast ? 'Close' : 'Skip'}
+        </Link>
+      </div>
     </header>
   )
 }
@@ -231,6 +236,7 @@ function FormBar({ place, group = '', expense = 'expense' }: FormBarProps) {
           (place.barTitle?.(group, expense) ?? place.title)
         )}
       </span>
+      <EyeButton />
       <Link
         to={place.up ?? '/'}
         replace

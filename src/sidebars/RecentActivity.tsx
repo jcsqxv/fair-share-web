@@ -8,6 +8,8 @@ import { usePeople } from '@/balances/usePeople'
 import { Avatar } from '@/components/ui/avatar'
 import { useGroup } from '@/groups/useGroup'
 import { useMembers } from '@/groups/useMembers'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
 import { SideError, SideLoading } from './SideState'
 
 /** The page's own list may have loaded more. */
@@ -66,6 +68,7 @@ type ActivityRowProps = { entry: Activity; groupId: string; currency: string }
 
 function ActivityRow({ entry, groupId, currency }: ActivityRowProps) {
   const { you, shapes, nameOf } = usePeople(groupId)
+  useHidden()
   const { title, details } = describeActivity(entry, { you, currency, nameOf })
   const to = linkTo(entry, groupId)
   const content = (
@@ -76,9 +79,11 @@ function ActivityRow({ entry, groupId, currency }: ActivityRowProps) {
         className="size-8"
       />
       <span className="min-w-0 flex-1 wrap-anywhere">
-        <span className="line-clamp-2 leading-snug font-medium">{title}</span>{' '}
+        <span className="line-clamp-2 leading-snug font-medium">
+          {heard(title)}
+        </span>{' '}
         <span className="line-clamp-2 text-[0.9375rem] leading-snug text-muted-foreground">
-          {[nameDay(entry.timestamp), ...details.slice(0, 1)].join('. ')}
+          {heard([nameDay(entry.timestamp), ...details.slice(0, 1)].join('. '))}
         </span>
       </span>
     </>

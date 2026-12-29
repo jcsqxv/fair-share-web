@@ -10,7 +10,9 @@ import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
 import { usePeople } from './usePeople'
 import { BlockAmount } from '@/money/BlockAmount'
-import { formatBalance } from '@/money/money'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
+import { shownBalance } from '@/money/money'
 import { ActionWord } from './ActionWord'
 import { art, block, groupBlock, ownSize, pressed, row } from './blocks'
 import { OwnBlock } from './OwnBlock'
@@ -27,6 +29,7 @@ const personSize =
 /** Where the person stands in a group, and with each of the others. */
 export function GroupStanding({ groupId }: { groupId: string }) {
   const account = useAccount()
+  useHidden()
   const balances = useBalances(groupId)
   const payments = useOwnPayments(groupId)
   const { canChange } = useGroup(groupId)
@@ -84,7 +87,7 @@ export function GroupStanding({ groupId }: { groupId: string }) {
 
   const beside = [total, ...everyone.map(({ amount }) => amount)]
   const alike = [...shown.map(({ amount }) => amount), restAmount].map(
-    (amount) => formatBalance(Math.abs(amount), currency, beside),
+    (amount) => shownBalance(Math.abs(amount), currency, beside),
   )
   const amountOf = (amount: number) => (
     <BlockAmount
@@ -219,7 +222,7 @@ function PersonBlock({
           </span>{' '}
           {action && <ActionWord>{action}</ActionWord>}
         </span>{' '}
-        {label}
+        {heard(label)}
       </span>{' '}
       <span className="relative">{children}</span>
     </Link>

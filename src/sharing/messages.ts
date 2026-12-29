@@ -1,7 +1,7 @@
 import type { components } from '@/api/schema'
 import { whoPaid } from '@/expenses/whoPaid'
 import { decimalsOf } from '@/money/decimals'
-import { formatMoney } from '@/money/money'
+import { shownMoney } from '@/money/money'
 
 type Expense = components['schemas']['ExpenseDetailDTO']
 
@@ -14,7 +14,7 @@ export const wholeText = ({ text, link }: Message) => `${text} ${link}`
 const money = (amount: number, currency: string) =>
   decimalsOf(currency) === undefined
     ? undefined
-    : formatMoney(amount, currency).replaceAll('\u00A0', ' ')
+    : shownMoney(amount, currency).replaceAll('\u00A0', ' ')
 
 /**
  * Only what these fields say goes out. It must never tell anyone's share, as

@@ -25,7 +25,7 @@ import { Segmented } from '@/components/ui/segmented'
 import { Textarea } from '@/components/ui/textarea'
 import { AmountBlock } from '@/money/AmountBlock'
 import { CurrencySelect } from '@/money/CurrencySelect'
-import { formatAmount, formatMoney, MAX_AMOUNT } from '@/money/money'
+import { MAX_AMOUNT, shownAmount, shownMoney } from '@/money/money'
 import { refuseTooLarge } from '@/money/refuseTooLarge'
 import type { Repeat } from '@/recurring/requests'
 import {
@@ -208,7 +208,7 @@ export function ExpenseForm({
   const label = ({ short, left }: Person) => (left ? `${short} (left)` : short)
   const payers = paidBy === 'one' ? on(new Set([draft.payer])) : on(sums.paid)
   const included = on(new Set(draft.included))
-  const most = formatMoney(MAX_AMOUNT, currency)
+  const most = shownMoney(MAX_AMOUNT, currency)
   const photoCount = savedPhotos + photos.length
 
   function repeat(value: Draft['repeats']) {
@@ -248,7 +248,7 @@ export function ExpenseForm({
           setHasLeftAmount(false)
         }}
         onBlur={() => setHasLeftAmount(true)}
-        placeholder={formatAmount(sums.total, currency)}
+        placeholder={shownAmount(sums.total, currency)}
         isFilledIn={sums.addedUpFrom !== undefined}
         currency={
           <CurrencySelect

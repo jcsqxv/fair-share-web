@@ -8,6 +8,8 @@ import { ShapeArt } from '@/components/ShapeArt'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { formatAmount } from '@/money/money'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
 import type { Person } from './draft'
 import {
   describeAccepting,
@@ -33,6 +35,7 @@ type ObjectionsProps = {
 
 /** What is on hold in an expense: a block for each person who objects. */
 export function Objections(props: ObjectionsProps) {
+  useHidden()
   const { expense, drafts } = props
   const { deleted, groupAmountOnHold, groupCurrency } = expense
   const shown = expense.objections.filter(
@@ -82,7 +85,7 @@ function WaitingBlock({ title, shape, children }: WaitingBlockProps) {
           id={id}
           className="text-2xl leading-tight wrap-anywhere md:text-[1.75rem]"
         >
-          {title}
+          {heard(title)}
         </h2>
         {children}
       </div>
@@ -100,6 +103,7 @@ function ObjectionBlock({
   drafts,
 }: ObjectionsProps & { objection: Objection }) {
   const { id, canAnswer, canAccept, canInsist } = objection
+  useHidden()
   const tell = useTell()
   const { title, quote, text, by } = describeObjection(
     objection,
@@ -160,7 +164,7 @@ function ObjectionBlock({
         <>
           {text && (
             <p className="max-w-2xl leading-normal wrap-anywhere whitespace-pre-line">
-              {text}
+              {heard(text)}
             </p>
           )}
           {problem && (

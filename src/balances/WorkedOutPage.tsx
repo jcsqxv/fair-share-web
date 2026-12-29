@@ -18,6 +18,8 @@ import { useChoices } from '@/lists/useChoices'
 import { useMost } from '@/lists/useMost'
 import { describeFound, hasWords, LONG } from '@/lists/words'
 import { formatAmount } from '@/money/money'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
 import { useSeeing } from '@/tour/useSeen'
 import { useBalances, useTotals } from './useBalances'
 import { usePeople } from './usePeople'
@@ -178,6 +180,7 @@ type MemberRowProps = {
 }
 
 function MemberRow({ member, currency, isYou, children }: MemberRowProps) {
+  useHidden()
   const { balance, paid, share, sent, received, paidOnHold, shareOnHold } =
     member
   const back = sent - received
@@ -216,7 +219,7 @@ function MemberRow({ member, currency, isYou, children }: MemberRowProps) {
             <dd
               className={`text-lg wrap-anywhere ${index === 3 ? 'font-bold' : ''}`}
             >
-              {formatAmount(Math.abs(amount), currency)}
+              {heard(formatAmount(Math.abs(amount), currency))}
             </dd>
           </div>
         ))}
@@ -224,13 +227,16 @@ function MemberRow({ member, currency, isYou, children }: MemberRowProps) {
           <div className="col-span-full min-w-0">
             <dt className="text-muted-foreground">On hold, not counted</dt>
             <dd className="text-lg wrap-anywhere">
-              {[
-                paidOnHold > 0 && `${formatAmount(paidOnHold, currency)} paid`,
-                shareOnHold > 0 &&
-                  `${formatAmount(shareOnHold, currency)} of ${isYou ? 'your' : 'their'} part`,
-              ]
-                .filter(Boolean)
-                .join(', ')}
+              {heard(
+                [
+                  paidOnHold > 0 &&
+                    `${formatAmount(paidOnHold, currency)} paid`,
+                  shareOnHold > 0 &&
+                    `${formatAmount(shareOnHold, currency)} of ${isYou ? 'your' : 'their'} part`,
+                ]
+                  .filter(Boolean)
+                  .join(', '),
+              )}
             </dd>
           </div>
         )}
@@ -248,6 +254,7 @@ type FewestPaymentsProps = {
 function FewestPayments({ groupId, plan, currency }: FewestPaymentsProps) {
   const { you, shapes, sentence } = usePeople(groupId)
   const [most, setMost] = useState(STEP)
+  useHidden()
   const shown = plan.slice(0, most)
   return (
     <Section title="Fewest payments">
@@ -278,7 +285,7 @@ function FewestPayments({ groupId, plan, currency }: FewestPaymentsProps) {
                   )}
                 </span>{' '}
                 <span className="ml-auto text-xl font-medium">
-                  {formatAmount(one.amount, currency)}
+                  {heard(formatAmount(one.amount, currency))}
                 </span>
               </li>
             ))}

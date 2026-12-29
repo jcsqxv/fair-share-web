@@ -21,6 +21,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
 import { formatMoney } from '@/money/money'
+import { useHidden } from '@/money/hidden'
 import { expenseMessage } from '@/sharing/messages'
 import { SendMessage } from '@/sharing/SendMessage'
 import { describePaid } from './describePaid'
@@ -49,6 +50,7 @@ const COMMENT = 'comment'
 const rate = new Intl.NumberFormat('en-GB', { maximumSignificantDigits: 6 })
 
 export function ExpensePage() {
+  useHidden()
   const { expenseId } = useParams()
   // Nothing written about one expense may end up at another.
   return <OneExpense key={expenseId} />
@@ -301,6 +303,7 @@ function Origin({ expense, by, limits }: OriginProps) {
 }
 
 function Conversion({ expense }: { expense: Expense }) {
+  useHidden()
   const { originalCurrency, groupCurrency } = expense
   if (originalCurrency === groupCurrency) return null
   return (

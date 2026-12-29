@@ -18,6 +18,8 @@ import { useChoices } from '@/lists/useChoices'
 import { useKept } from '@/lists/useKept'
 import { describeFound } from '@/lists/words'
 import { formatAmount } from '@/money/money'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
 import { usePaymentList } from './useBalances'
 import { usePeople } from './usePeople'
 
@@ -157,6 +159,7 @@ export function PaymentList({ groupId }: { groupId: string }) {
 
 function PaymentRow({ payment }: { payment: Settlement }) {
   const { you, shapes, sentence } = usePeople(payment.groupId)
+  useHidden()
   const { payer, recipient } = payment
   const isClosed = payment.status === 'DISPUTED' && !payment.open
   const { label, tone } = states[payment.status]
@@ -189,7 +192,7 @@ function PaymentRow({ payment }: { payment: Settlement }) {
         </span>{' '}
         <span className="ml-auto max-w-full shrink-0 text-right wrap-anywhere">
           <span className="block text-xl leading-[1.3] font-medium">
-            {formatAmount(payment.amount, payment.currency)}
+            {heard(formatAmount(payment.amount, payment.currency))}
           </span>{' '}
           <span className="block text-muted-foreground">
             {label}

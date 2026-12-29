@@ -9,7 +9,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Field } from '@/components/ui/field'
 import { Notice } from '@/components/ui/notice'
 import { Textarea } from '@/components/ui/textarea'
-import { formatMoney } from '@/money/money'
+import { shownMoney } from '@/money/money'
 import { describeAnswerError } from './describeAnswerError'
 import { useAnswer, type Answer } from './usePayment'
 
@@ -58,7 +58,7 @@ export function PaymentActions({
     dispute: canDispute,
     cancel: canCancel,
   }
-  const amount = formatMoney(payment.amount, payment.currency)
+  const amount = shownMoney(payment.amount, payment.currency)
   const { general, reason } = describeAnswerError(
     answer.error,
     answer.variables !== undefined && can[answer.variables.kind],

@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { Textarea } from '@/components/ui/textarea'
 import { BlockAmount } from '@/money/BlockAmount'
-import { formatAmount, parseAmount, toAmountText } from '@/money/money'
+import { parseAmount, shownAmount, toAmountText } from '@/money/money'
 import { PayAmount } from './PayAmount'
 import { PayProof } from './PayProof'
 import { describePayError } from './payError'
@@ -95,7 +95,7 @@ export function PayForm({
     setChanged((before) => new Set([...before, ...Object.keys(changes)]))
   }
 
-  const money = (amount: number) => formatAmount(amount, currency)
+  const money = (amount: number) => shownAmount(amount, currency)
   const failure = describePayError(error, name)
   const isTooMuch = again !== undefined && failure.maximum !== undefined
   const maximum = again || changed.has('amount') ? undefined : failure.maximum
@@ -187,6 +187,7 @@ export function PayForm({
         <div className="block-other px-5 pt-6 pb-6.5 md:px-10">
           <p className="mb-4 font-medium">You paid {name}</p>
           <BlockAmount
+            isShown
             minorUnits={again.amount}
             currency={currency}
             isExact

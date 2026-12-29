@@ -6,9 +6,10 @@ import { art, groupBlock, pressed } from '@/balances/blocks'
 import { EntryRow } from '@/components/EntryRow'
 import { ShapeArt } from '@/components/ShapeArt'
 import { BlockAmount } from '@/money/BlockAmount'
+import { useHidden } from '@/money/hidden'
 import { isLongAmount } from '@/money/isLongAmount'
 import { groupAvatar, useGroupShapes } from './groupAvatar'
-import { formatAmount, formatBalance, formatMoney } from '@/money/money'
+import { formatMoney, shownAmount, shownBalance } from '@/money/money'
 
 type Group = components['schemas']['GroupSummaryDTO']
 
@@ -26,7 +27,7 @@ export function GroupTiles({ groups }: { groups: readonly Group[] }) {
       .filter(({ currency }) => currency === group.currency)
       .map(({ yourBalance }) => yourBalance)
     const amount = Math.abs(group.yourBalance)
-    const text = formatBalance(amount, group.currency, beside)
+    const text = shownBalance(amount, group.currency, beside)
     return { group, beside, amount, text, isWide: text.length > HALF }
   })
   // All as large as the longest allows. On a phone, a wide one has its own row.
@@ -81,6 +82,7 @@ export function GroupTiles({ groups }: { groups: readonly Group[] }) {
 
 /** Any other group, on one line. */
 export function GroupRow({ group }: { group: Group }) {
+  useHidden()
   const { yourBalance, currency, activeMembers } = group
   const shapes = useGroupShapes()
   const isArchived = group.status === 'ARCHIVED'
@@ -98,7 +100,7 @@ export function GroupRow({ group }: { group: Group }) {
       amount={
         yourBalance === 0 ? 'You’re square' : formatMoney(amount, currency)
       }
-      isLong={yourBalance !== 0 && isLongAmount(formatAmount(amount, currency))}
+      isLong={yourBalance !== 0 && isLongAmount(shownAmount(amount, currency))}
     >
       {yourBalance !== 0 && (
         <span className="block text-muted-foreground">

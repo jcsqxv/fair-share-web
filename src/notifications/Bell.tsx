@@ -8,6 +8,8 @@ import { useIsWide } from '@/app/useIsWide'
 import { ErrorReference } from '@/components/ErrorReference'
 import { Button } from '@/components/ui/button'
 import { useGroups } from '@/groups/useGroups'
+import { heard } from '@/money/heard'
+import { hideIn, useHidden } from '@/money/hidden'
 import { KindIcon } from './KindIcon'
 import { targetOf } from './kinds'
 import {
@@ -112,6 +114,7 @@ function Row({ notification, onChoose }: RowProps) {
   const { id, title, groupId, createdAt } = notification
   const isWide = useIsWide()
   const markRead = useMarkRead()
+  useHidden()
   const group = useGroups().data?.find((one) => one.id === groupId)
   const chosen = `/notifications/${id}`
   return (
@@ -127,7 +130,9 @@ function Row({ notification, onChoose }: RowProps) {
       >
         <KindIcon notification={notification} />
         <span className="min-w-0 flex-1 wrap-anywhere">
-          <span className="block leading-snug font-medium">{title}</span>{' '}
+          <span className="block leading-snug font-medium">
+            {heard(hideIn(title))}
+          </span>{' '}
           <span className="block text-[0.9375rem] leading-snug text-muted-foreground">
             {group ? `${group.name}, ` : ''}
             {dayInList(createdAt, !group)}

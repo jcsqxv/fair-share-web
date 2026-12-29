@@ -2,7 +2,9 @@ import type { CSSProperties } from 'react'
 
 import { decimalsOf } from './decimals'
 import { describeCurrency } from './describeCurrency'
-import { formatAmount, formatBalance, formatMoney } from './money'
+import { Stars } from './Stars'
+import { useHidden } from './hidden'
+import { formatMoney, shownAmount, shownBalance } from './money'
 import { widthOf } from './widthOf'
 
 type BlockAmountProps = {
@@ -26,6 +28,8 @@ type BlockAmountProps = {
   hideCurrency?: boolean
   /** For the list of groups, where currencies differ. */
   isCurrencyBold?: boolean
+  /** Shows it also while amounts are hidden, in a form. */
+  isShown?: boolean
 }
 
 const sizes = {
@@ -59,7 +63,9 @@ export function BlockAmount({
   size = 'medium',
   hideCurrency = false,
   isCurrencyBold = false,
+  isShown = false,
 }: BlockAmountProps) {
+  const isHidden = useHidden() && !isShown
   if (decimalsOf(currency) === undefined) {
     return (
       <span className="block text-lg leading-tight font-medium">
@@ -69,7 +75,7 @@ export function BlockAmount({
   }
 
   const format = (one: number) =>
-    isExact ? formatAmount(one, currency) : formatBalance(one, currency, beside)
+    isExact ? shownAmount(one, currency) : shownBalance(one, currency, beside)
   const amount = format(minorUnits)
   // Roughly how wide the text is, in its own font size.
   const widest = (others: readonly string[]) =>
@@ -102,7 +108,8 @@ export function BlockAmount({
             {sign}
           </span>
         )}
-        {format(shown)}
+        {/* As large as the number would be, so that nothing jumps. */}
+        {isHidden ? <Stars /> : format(shown)}
       </span>
     </span>
   )

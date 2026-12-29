@@ -18,6 +18,8 @@ import { useToDo } from '@/groups/useToDo'
 import { SearchBox } from '@/lists/SearchBox'
 import { hasWords } from '@/lists/words'
 import { decimalsOf, decimalsVersion, onDecimalsChange } from '@/money/decimals'
+import { heard } from '@/money/heard'
+import { spoken, useHidden } from '@/money/hidden'
 import { formatAmount, formatMoney } from '@/money/money'
 import { useCurrencies } from '@/money/useCurrencies'
 import { Count } from './Count'
@@ -194,12 +196,13 @@ function GroupLink({
 }: GroupLinkProps) {
   const { pathname } = useLocation()
   const shapes = useGroupShapes()
+  const isHidden = useHidden()
   const { name, yourBalance, currency } = group
   const to = `/groups/${group.id}${tab}`
   const isKnown = yourBalance === 0 || decimalsOf(currency) !== undefined
   const isPhone = look === 'phone'
   const isCollapsed = look === 'collapsed'
-  const spoken = [
+  const said = [
     needs > 0 && describeNeeds(needs),
     isKnown &&
       (yourBalance === 0
@@ -252,14 +255,16 @@ function GroupLink({
               <span className="min-w-0 text-[0.9375rem] wrap-anywhere text-muted-foreground">
                 {yourBalance === 0
                   ? 'Square'
-                  : `${yourBalance > 0 ? '+' : ''}${formatAmount(yourBalance, currency)}`}
+                  : heard(
+                      `${yourBalance > 0 && !isHidden ? '+' : ''}${formatAmount(yourBalance, currency)}`,
+                    )}
               </span>
             )}
           </span>
         </span>
       )}
       <span className="sr-only">
-        {spoken.map((words) => `, ${words}`).join('')}
+        {spoken(said.map((words) => `, ${words}`).join(''))}
       </span>
     </Link>
   )

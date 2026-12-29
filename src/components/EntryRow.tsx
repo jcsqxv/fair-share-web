@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { Avatar } from '@/components/ui/avatar'
 import { isLongAmount } from '@/money/isLongAmount'
+import { heard } from '@/money/heard'
 
 type EntryRowProps = {
   to: string
@@ -38,15 +39,15 @@ export function EntryRow({
         <Avatar {...avatar} className="size-11" />
         <span className="min-w-0 flex-1 wrap-anywhere basis-[3.5rem]">
           <span className="block text-lg leading-[1.3] font-medium">
-            {title}
+            {heard(title)}
           </span>{' '}
-          <span className="block text-muted-foreground">{detail}</span>
+          <span className="block text-muted-foreground">{heard(detail)}</span>
         </span>{' '}
         <span
           className={`ml-auto max-w-full shrink-0 text-right wrap-anywhere ${isLong ? 'max-md:basis-full max-md:pl-15 max-md:text-left' : ''}`}
         >
           <span className="block text-xl leading-[1.3] font-medium wrap-anywhere">
-            {amount}
+            {heard(amount)}
           </span>{' '}
           {children}
         </span>

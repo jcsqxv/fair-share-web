@@ -16,6 +16,8 @@ import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
 import { formatMoney } from '@/money/money'
+import { heard } from '@/money/heard'
+import { useHidden } from '@/money/hidden'
 import { Box } from './Box'
 import { describeAdminError } from './describeAdminError'
 import { useGroup } from './useGroup'
@@ -42,7 +44,8 @@ export function LeaveGroup({ group }: { group: Group }) {
       ) : reasons.length > 0 ? (
         <Box>
           <p>
-            You can’t leave yet: {all.format(reasons.map(({ why }) => why))}.
+            You can’t leave yet:{' '}
+            {heard(all.format(reasons.map(({ why }) => why)))}.
           </p>
           <p className="mt-1.5 flex flex-wrap gap-x-5 empty:hidden">
             {reasons.map(
@@ -133,6 +136,7 @@ function useReasonsToStay(group: Group) {
   const balances = useBalances(group.id)
   const payments = useOwnPayments(group.id)
   const { nameOf } = usePeople(group.id)
+  useHidden()
   const home = `/groups/${group.id}`
   const reasons: Reason[] = []
 

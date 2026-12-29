@@ -21,6 +21,7 @@ import { peopleFor } from '@/expenses/draft'
 import { ExpenseChanges } from '@/expenses/ExpenseChanges'
 import { ExpenseTotal } from '@/expenses/ExpenseTotal'
 import { useGroup } from '@/groups/useGroup'
+import { useHidden } from '@/money/hidden'
 import { asExpense } from './asExpense'
 import { whoLeft, without } from './requests'
 import { describeRepeats, nextDates } from './schedule'
@@ -38,6 +39,7 @@ const names = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 
 /** What repeats, shown like the expenses it adds. */
 export function RecurringPage() {
+  useHidden()
   const { id = '', recurringId = '' } = useParams()
   const recurring = useRecurring(id, recurringId)
   const group = useGroup(id).group.data

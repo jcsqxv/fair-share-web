@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import { hideAmounts } from '@/money/hidden'
 import { useCounted } from './useCounted'
 
 beforeEach(() => void vi.useFakeTimers())
@@ -51,6 +52,13 @@ it('doesn’t count when nothing should move', () => {
   vi.spyOn(window, 'matchMedia').mockReturnValue(
     Object.assign(query, { matches: true }),
   )
+  rerender({ total: 8000 })
+  expect(result.current).toBeUndefined()
+})
+
+it('doesn’t count while amounts are hidden', () => {
+  hideAmounts(true)
+  const { result, rerender } = count(5000)
   rerender({ total: 8000 })
   expect(result.current).toBeUndefined()
 })
