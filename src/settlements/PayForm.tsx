@@ -46,6 +46,8 @@ type PayFormProps = {
   /** Set once it's saved, so that leaving then isn't asked about. */
   saved: RefObject<boolean>
   onSave: (body: Schemas['SettlementRequest'], photo: File | undefined) => void
+  /** Where to send the money, above the proof. */
+  sendTo?: ReactNode
   /** Says that `again` is more than is owed by now, and what to do then. */
   renderTooMuch?: (maximum: number, typed: TypedPayment) => ReactNode
 }
@@ -64,6 +66,7 @@ export function PayForm({
   recorded,
   saved,
   onSave,
+  sendTo,
   renderTooMuch,
 }: PayFormProps) {
   const [start] = useState(() => ({
@@ -263,8 +266,9 @@ export function PayForm({
           <p className="text-md">
             {again
               ? `Send something ${name} can find the payment by. If the money came back to you, pay ${name} again first.`
-              : `Pay ${name} the way you normally do, then record it here. FairShare doesn’t move money.`}
+              : 'Send the money yourself, then record it here. FairShare doesn’t move money.'}
           </p>
+          {sendTo}
           <PayProof
             name={name}
             reference={draft.reference}
