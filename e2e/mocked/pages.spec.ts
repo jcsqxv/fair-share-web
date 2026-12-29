@@ -131,7 +131,8 @@ for (const [name, path] of [
       await page.emulateMedia({ colorScheme })
       await open(page, path)
       await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
-      await expectCentred(page)
+      // The landing page goes from edge to edge instead.
+      if (path !== '/') await expectCentred(page)
       for (const width of [1280, 640, 390, 320]) {
         await expectFits(page, [width])
         await expectAccessible(page)
