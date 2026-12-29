@@ -40,10 +40,42 @@ jobs:
           npm run api:types
           git diff --exit-code src/api/schema.d.ts
 
+  # The image of the browser tests has the browsers of one version of Playwright, so its name is read
+  # from the lock file.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      name: ${{ steps.lock.outputs.name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: package-lock.json
+          sparse-checkout-cone-mode: false
+
+      - name: Read the version of Playwright
+        id: lock
+        run: |
+          version=$(jq -r '.packages["node_modules/@playwright/test"].version' package-lock.json)
+          if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::package-lock.json names no version of @playwright/test, but \"$version\""
+            exit 1
+          fi
+          echo "name=mcr.microsoft.com/playwright:v$version-noble" >> "$GITHUB_OUTPUT"
+
   # The browser tests, spread over machines that run side by side. "e2e" below is the required check.
   browsers:
+    needs: image
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # It has the browsers and their system libraries, so nothing comes from a package mirror
+    container:
+      image: ${{ needs.image.outputs.name }}
+      # As the machine's own user, who owns HOME: Firefox doesn't start otherwise. Chromium needs
+      # more shared memory than a container has of its own.
+      options: --user 1001 --ipc=host --init
     strategy:
       # One failing part doesn't stop the others
       fail-fast: false
@@ -64,22 +96,14 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Install browsers
-        env:
-          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-        # Only those that this part's tests run in
+      - name: The image is of the installed Playwright
         run: |
-          browsers=$(npx playwright test --list --shard="$SHARD" | sed -n 's/^ *\[\([a-z]*\)\].*/\1/p' | sort -u)
-          # The package mirror sometimes stalls for good, so a slow try is stopped and repeated.
-          # As root, or the time limit can't stop apt.
-          for try in 1 2 3; do
-            sudo env "PATH=$PATH" timeout 2m npx playwright install-deps $browsers && break
-            [ "$try" != 3 ]
-            # What was being unpacked goes on by itself
-            while pgrep -x dpkg > /dev/null; do sleep 5; done
-            sudo dpkg --configure -a
-          done
-          npx playwright install $browsers
+          installed=$(node -p "require('@playwright/test/package.json').version")
+          image=$(node -p "require('/ms-playwright/.docker-info').driverVersion")
+          if [ "$installed" != "$image" ]; then
+            echo "::error::@playwright/test is $installed, but the image has the browsers of $image"
+            exit 1
+          fi
 
       # With a fake API, so nothing of the backend is needed.
       - name: Test in browsers
