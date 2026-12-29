@@ -343,6 +343,21 @@ it('says so when nothing is owed to them', async () => {
   ).toBeVisible()
 })
 
+// As when somebody else opens a link that asks one person to pay.
+it.each([
+  ['somebody who owes nothing', kofi.userId, 'You have nothing to pay Kofi'],
+  ['the one who sent it', ama.userId, 'There’s nobody to pay in this group'],
+])('has no form for %s', async (_, to, text) => {
+  mockGet(
+    '/api/v1/groups/{groupId}/balances',
+    balancesOf([debt(esi, kofi, 5000)]),
+  )
+  await openApp(`${home}/settle?to=${to}`)
+  expect(await screen.findByText(`${text} right now.`)).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Back to Balances' })).toBeVisible()
+  expect(screen.queryByRole('textbox')).toBeNull()
+})
+
 it('has no form in an archived group', async () => {
   mockGet('/api/v1/groups/{groupId}', { ...group, status: 'ARCHIVED' })
   await openApp(form)

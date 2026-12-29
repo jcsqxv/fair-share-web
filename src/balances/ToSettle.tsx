@@ -9,7 +9,10 @@ import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
+import { useMembers } from '@/groups/useMembers'
 import { formatBalance } from '@/money/money'
+import { askMessage } from '@/sharing/messages'
+import { SendMessage } from '@/sharing/SendMessage'
 import { Hint } from '@/tour/Hint'
 import { useGroupHint } from '@/tour/useNeedsTour'
 import { ActionWord } from './ActionWord'
@@ -121,13 +124,25 @@ type PlannedBlockProps = {
 
 function PlannedBlock({
   groupId,
-  planned: { payerId, payerName, recipientId, recipientName, amount, payment },
+  planned: {
+    payerId,
+    payerName,
+    recipientId,
+    recipientName,
+    amount,
+    payment,
+    isOpenBack,
+  },
   currency,
   amounts,
   knowsPaid,
 }: PlannedBlockProps) {
-  const { you, shapes, nameOf, sentence } = usePeople(groupId)
-  const { canChange } = useGroup(groupId)
+  const { you, shapes, nameOf, nameForAll, sentence } = usePeople(groupId)
+  const { group, canChange } = useGroup(groupId)
+  const { members } = useMembers(groupId)
+  const youReceive = recipientId === you
+  // Before it's known what was paid, it could be paid twice.
+  const canPay = canChange && knowsPaid
   const { label, tone, action } = paymentState({
     amount,
     currency,
@@ -135,14 +150,17 @@ function PlannedBlock({
     payer: nameOf(payerId, payerName),
     recipient: nameOf(recipientId, recipientName),
     youPay: payerId === you,
-    youReceive: recipientId === you,
-    // Before it's known what was paid, it could be paid twice.
-    canChange: canChange && knowsPaid,
+    youReceive,
+    canChange: canPay,
   })
   const to = payment
     ? `/groups/${groupId}/settlements/${payment.id}`
     : action === 'Pay'
       ? `/groups/${groupId}/settle?to=${recipientId}`
+      : undefined
+  const asked =
+    youReceive && canPay && !payment && !isOpenBack
+      ? nameForAll(payerId, payerName)
       : undefined
   const text = (one: number) => formatBalance(one, currency, amounts)
   // Beside the longest of them, a phone has no room left for the names.
@@ -170,14 +188,41 @@ function PlannedBlock({
         <span className="sr-only">{currency} </span>
         {text(amount)}
       </span>{' '}
-      {to && (
+      {(to || asked) && (
         <span className="max-md:col-start-2 md:justify-self-end">
-          <ActionWord>{action ?? 'See it'}</ActionWord>
+          <ActionWord spoken={asked && `${asked} to pay`}>
+            {asked ? 'Ask' : (action ?? 'See it')}
+          </ActionWord>
         </span>
       )}
     </>
   )
   const look = `grid min-h-19 grid-cols-[--spacing(11)_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1.5 px-4 py-3 md:grid-cols-[--spacing(11)_minmax(0,1fr)_auto_4.5rem] ${tones[tone]}`
+  if (asked && group.data) {
+    return (
+      <SendMessage
+        trigger={
+          <button
+            type="button"
+            className={`${look} pressable cursor-pointer text-left -outline-offset-6`}
+          >
+            {content}
+          </button>
+        }
+        title={`Ask ${asked} to pay`}
+        message={askMessage({
+          groupId,
+          groupName: group.data.name,
+          amount,
+          currency,
+          payerName: asked,
+          recipientId: you,
+        })}
+        hint="You send it yourself. FairShare doesn’t message anyone for you."
+        phone={members.data?.find((one) => one.userId === payerId)?.phoneNumber}
+      />
+    )
+  }
   if (!to) return <div className={look}>{content}</div>
   return (
     <Link to={to} className={`${look} pressable -outline-offset-6`}>

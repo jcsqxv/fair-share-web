@@ -102,6 +102,8 @@ export type PlannedPayment = {
   recipientName: string
   amount: number
   payment: Settlement | undefined
+  /** Whether one the other way is still open. */
+  isOpenBack: boolean
 }
 
 /**
@@ -123,6 +125,9 @@ export function withPayments(
       recipientName: one.recipientDisplayName,
       amount: one.amount,
       payment: openPayment(payments, one.payerUserId, one.recipientUserId),
+      isOpenBack:
+        openPayment(payments, one.recipientUserId, one.payerUserId) !==
+        undefined,
     }))
     .toSorted((a, b) => rank(a) - rank(b))
 }

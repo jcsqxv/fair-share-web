@@ -21,6 +21,8 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
 import { formatMoney } from '@/money/money'
+import { expenseMessage } from '@/sharing/messages'
+import { SendMessage } from '@/sharing/SendMessage'
 import { describePaid } from './describePaid'
 import { peopleFor } from './draft'
 import { ExpenseChanges } from './ExpenseChanges'
@@ -58,7 +60,7 @@ function OneExpense() {
   const you = useAccount().data?.id
   const { group: groupQuery, isAdmin } = useGroup(id)
   const group = groupQuery.data
-  const { shapes, nameOf } = usePeople(id)
+  const { shapes, nameOf, nameForAll } = usePeople(id)
   const canChange = useCanChange(id, expense.data)
   const canRestore = useCanRestore(id, expense.data)
   const navigate = useNavigate()
@@ -147,16 +149,30 @@ function OneExpense() {
               {restore.isPending ? 'Putting back…' : 'Put back'}
             </Button>
           ) : (
-            canChange && (
-              <ChangeExpense
-                title={title}
-                editRef={edit}
-                isDeleting={remove.isPending}
-                onDelete={() => {
-                  restore.reset()
-                  remove.mutate()
-                }}
-              />
+            !deleted && (
+              <div className="flex flex-wrap gap-2">
+                <SendMessage
+                  trigger={
+                    <Button variant="outline" className="px-3.5">
+                      Share
+                    </Button>
+                  }
+                  title={`Share “${title}”`}
+                  message={expenseMessage(expense.data, group.name, nameForAll)}
+                  hint={`Only members of ${group.name} can open the link. Shares of the others aren’t in the message.`}
+                />
+                {canChange && (
+                  <ChangeExpense
+                    title={title}
+                    editRef={edit}
+                    isDeleting={remove.isPending}
+                    onDelete={() => {
+                      restore.reset()
+                      remove.mutate()
+                    }}
+                  />
+                )}
+              </div>
             )
           )
         }
@@ -319,15 +335,19 @@ function ChangeExpense({
   onDelete,
 }: ChangeExpenseProps) {
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button asChild variant="outline">
+    <>
+      <Button asChild variant="outline" className="px-3.5">
         <Link ref={editRef} to="edit">
           Edit
         </Link>
       </Button>
       <ConfirmDialog
         trigger={
-          <Button variant="destructive" disabled={isDeleting}>
+          <Button
+            variant="destructive"
+            className="px-3.5"
+            disabled={isDeleting}
+          >
             {isDeleting ? 'Deleting…' : 'Delete'}
           </Button>
         }
@@ -338,6 +358,6 @@ function ChangeExpense({
         destructive
         onConfirm={onDelete}
       />
-    </div>
+    </>
   )
 }

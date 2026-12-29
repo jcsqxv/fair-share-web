@@ -1,16 +1,13 @@
 import { Button } from '@/components/ui/button'
+import { whatsAppUrl } from './whatsApp'
 
 type PhoneLinkProps = { number: string }
 
-/** Opens a chat with a number, which WhatsApp wants as digits alone. */
+/** Opens a chat with a number. */
 export function WhatsAppLink({ number }: PhoneLinkProps) {
   return (
     <Button asChild variant="outline" className="px-3.5">
-      <a
-        href={`https://wa.me/${number.replace(/\D/g, '')}`}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
+      <a href={whatsAppUrl(number)} target="_blank" rel="noopener noreferrer">
         <span>
           Message on WhatsApp
           <span className="sr-only">, opens a new tab</span>
