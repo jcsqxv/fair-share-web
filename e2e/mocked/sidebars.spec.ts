@@ -225,6 +225,34 @@ test('changes its size with the mouse and the keyboard', async ({ page }) => {
   await expect.poll(() => mainOf(page)).toEqual([220, 1410])
 })
 
+test('pressing the edge as a page starts to move opens nothing', async ({
+  page,
+}) => {
+  await page.setViewportSize(wide)
+  await open(page, g, { leftWidth: 400 })
+  const row = page.getByRole('main').getByRole('link', { name: /Groceries/ })
+  await expect(row).toBeVisible()
+  const { y, height } = (await row.boundingBox())!
+  // For a frame it counts as moving while presses still land.
+  await page.evaluate(() => {
+    const root = document.documentElement
+    const matches = root.matches.bind(root)
+    Object.assign(root, {
+      matches: (words: string) =>
+        words === ':active-view-transition' || matches(words),
+    })
+    setTimeout(() => Reflect.deleteProperty(root, 'matches'), 1000)
+  })
+  // The edge leaves the pointer, which is then above the row.
+  await page.mouse.dblclick(400, y + height / 2)
+  await expect(edge(page, /your groups/)).toHaveAttribute(
+    'aria-valuenow',
+    '270',
+  )
+  await page.waitForTimeout(1500)
+  await expect(page).toHaveURL(g)
+})
+
 test('lies over the page where there is no room beside it', async ({
   page,
 }) => {
