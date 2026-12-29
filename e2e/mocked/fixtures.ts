@@ -24,6 +24,7 @@ import {
   wantsToJoin,
   yaw,
 } from '../../src/test/data'
+import type { MockError } from '../../src/test/errors'
 import { mockEnv } from '../addresses'
 
 /** What the browser's clock says, a day after the newest of the shared data. */
@@ -34,6 +35,14 @@ const BLOCKED = 'Blocked by the content policy:'
 type Request = { url: URL; body: string | null }
 /** A body, or a function that makes one. `undefined` is an answer without one. */
 type Answer = object | undefined | ((request: Request) => object | undefined)
+
+/** An error in place of an answer, as the API sends it. */
+export class Refusal {
+  readonly error: MockError
+  constructor(error: MockError) {
+    this.error = error
+  }
+}
 
 /**
  * The API, as far as a test needs it. It answers what `answers` holds, by
@@ -104,6 +113,10 @@ export class FakeApi {
         typeof answer === 'function'
           ? answer({ url, body: request.postData() })
           : answer
+      if (body instanceof Refusal) {
+        const { status, ...error } = body.error
+        return route.fulfill({ status, headers, json: { error } })
+      }
       return body === undefined
         ? route.fulfill({ status: 204, headers })
         : route.fulfill({ status: 200, headers, json: body })
