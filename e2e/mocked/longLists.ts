@@ -3,13 +3,17 @@ import {
   activity,
   ama,
   balancesOf,
+  comment,
   debt,
+  deletedComment,
   expense,
   expenseDetail,
+  groceries,
   group,
   groups,
   notification,
   kofi,
+  kofisMomo,
   objection,
   pageOf,
   payment,
@@ -75,6 +79,14 @@ export const twice = payment(other, ama, {
 /** More of everything than fits on a page, with long names and large amounts. */
 export function fillUp(api: FakeApi) {
   const g = `/groups/${group.id}`
+  const longDetails = times(5, (index) => ({
+    ...kofisMomo,
+    id: `detail-${index}`,
+    service: `${oneWord} Bank`,
+    number: 'GH99 9999 9999 9999 9999 9999 99999',
+    accountName: `${longName} ${oneWord}`,
+    changedRecently: index % 2 === 0,
+  }))
   const debts = others.map((one) => debt(one, ama, 1_000_000_000_00))
   const page =
     <Item>(items: Item[]) =>
@@ -84,7 +96,38 @@ export function fillUp(api: FakeApi) {
         Number(url.searchParams.get('page') ?? 0),
         Number(url.searchParams.get('size') ?? 20),
       )
+  const longComments = page(
+    times(45, (index) =>
+      index % 5 === 4
+        ? {
+            ...deletedComment(others[index % 29]!, 'BY_ADMIN'),
+            id: `comment-${index}`,
+          }
+        : comment(
+            others[index % 29]!,
+            (index % 2 ? oneWord.repeat(20) : `${longName}\n`.repeat(20)).slice(
+              0,
+              500,
+            ),
+            { id: `comment-${index}` },
+          ),
+    ),
+  )
   api.set({
+    [`GET ${g}/expenses/${groceries.id}/comments`]: longComments,
+    [`GET ${g}/expenses/${taxi.id}/comments`]: longComments,
+    [`GET ${g}/settlements/${settlement.id}/comments`]: longComments,
+    [`GET ${g}/settlements/${twice.id}/comments`]: longComments,
+    'GET /account': {
+      ...account,
+      phoneNumber: '+233245550134',
+      phoneNumberShownIn: times(9, (index) => ({
+        id: `group-${index}`,
+        name: `${oneWord} ${longName} ${index}`,
+      })),
+    },
+    'GET /account/payment-details': longDetails,
+    [`GET ${g}/members/${kofi.userId}/payment-details`]: longDetails,
     'GET /groups': page(
       times(45, (index) => ({
         ...groups[index % 4]!,
@@ -103,7 +146,11 @@ export function fillUp(api: FakeApi) {
       name: `${oneWord} ${longName}`,
       activeMembers: people,
     },
-    [`GET ${g}/members`]: people,
+    [`GET ${g}/members`]: people.map((one, index) => ({
+      ...one,
+      phoneNumber: index ? '+233205550178' : null,
+      phoneNumberShown: index ? null : true,
+    })),
     [`GET ${g}/balances`]: {
       ...balancesOf(
         debts,
@@ -153,6 +200,7 @@ export function fillUp(api: FakeApi) {
       times(45, (index) =>
         expense(`${oneWord} ${longName} ${index}`, others.slice(0, 5), {
           groupAmount: 1_000_000_000_00,
+          commentCount: 120,
         }),
       ),
     ),

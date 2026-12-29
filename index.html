@@ -155,10 +155,18 @@
         color-scheme: light dark;
         background: light-dark(#ffffff, #18181c);
       }
+      @media (min-width: 2200px) {
+        :root {
+          font-size: 112.5%;
+        }
+      }
       body {
         margin: 0;
       }
       #opening {
+        --room: calc(var(--spacing) * 5);
+        --page-side: max(0px, (100vw - 90rem) / 2);
+        --page-rest: max(0px, 100% - var(--page-side) - 90rem);
         /* As in src/index.css. */
         --spacing: clamp(4px, 0.25rem, 5px);
         color: light-dark(#17171c, #f4f4f6);
@@ -172,13 +180,17 @@
         height: calc(var(--spacing) * 16);
         align-items: center;
         border-bottom: 1px solid light-dark(#dadae0, #3b3b44);
-        padding: 0 calc(var(--spacing) * 5);
+      }
+      #opening header,
+      #opening main {
+        padding-right: calc(var(--page-rest) + var(--room));
+        padding-left: calc(var(--page-side) + var(--room));
       }
       #opening svg {
         width: calc(var(--spacing) * 7);
       }
       #opening main {
-        padding: calc(var(--spacing) * 6) calc(var(--spacing) * 5);
+        padding-block: calc(var(--spacing) * 6);
       }
       #opening i {
         display: block;
@@ -239,9 +251,8 @@
         background: light-dark(#17171c, #f4f4f6);
       }
       @media (min-width: 48rem) {
-        #opening header,
-        #opening main {
-          padding-inline: calc(var(--spacing) * 10);
+        #opening {
+          --room: calc(var(--spacing) * 10);
         }
       }
     </style>

@@ -21,7 +21,7 @@ import { RequestsToJoin } from '@/invites/RequestsToJoin'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
 import { PaymentView } from '@/settlements/PaymentView'
 import { usePayment } from '@/settlements/usePayment'
-import { isAboutObjection, targetOf } from './kinds'
+import { bringsWords, targetOf } from './kinds'
 import type { Notification } from './useNotifications'
 
 type PaneProps = { notification: Notification }
@@ -96,6 +96,7 @@ function AboutPayment({
   paymentId,
 }: InGroupProps & { paymentId: string }) {
   const payment = usePayment(groupId, paymentId)
+  const group = useGroup(groupId).group.data
   if (payment.isLoadingError) {
     return (
       <Message notification={notification}>
@@ -110,6 +111,15 @@ function AboutPayment({
   if (!payment.data) return <Loading label="Loading the payment…" />
   return (
     <>
+      {bringsWords(notification) && (
+        <>
+          <p className="mb-3.5 wrap-anywhere text-muted-foreground">
+            {notification.title}
+            {group && `, in ${group.name}`}
+          </p>
+          <Words notification={notification} />
+        </>
+      )}
       <PaymentView
         payment={payment.data}
         onReload={async () => (await payment.refetch()).data}
@@ -151,11 +161,7 @@ function AboutExpense({
       <p className="-mt-2 mb-3.5 wrap-anywhere text-muted-foreground">
         {notification.title}, in {group.name}
       </p>
-      {isAboutObjection(notification) && notification.body && (
-        <p className="mb-3.5 text-md wrap-anywhere whitespace-pre-line">
-          {notification.body}
-        </p>
-      )}
+      <Words notification={notification} />
       <ExpenseTotal
         {...all}
         note={
@@ -171,6 +177,16 @@ function AboutExpense({
       </div>
       <OpenLink notification={notification} />
     </Section>
+  )
+}
+
+/** What someone wrote, when that is the news. */
+function Words({ notification }: PaneProps) {
+  if (!bringsWords(notification) || !notification.body) return null
+  return (
+    <p className="mb-3.5 text-md wrap-anywhere whitespace-pre-line">
+      {notification.body}
+    </p>
   )
 }
 

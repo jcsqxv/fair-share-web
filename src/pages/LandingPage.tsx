@@ -35,7 +35,7 @@ export function LandingPage({ opening, onOpen }: SignInProps) {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="sticky top-0 z-10 flex h-16 items-center gap-2.5 border-b bg-background px-5 md:gap-6 md:px-10">
+      <header className="sticky top-0 z-10 flex h-16 items-center gap-2.5 page-bar border-b bg-background md:gap-6">
         <span className="mr-auto inline-flex h-[max(--spacing(7),1.5em)] min-w-0 flex-wrap items-center gap-2.5 overflow-hidden text-[min(1.3125rem,6.6vw)] font-black tracking-tight">
           <LogoMark className="size-7" />
           {/* Gone where both buttons need its place. */}
@@ -99,7 +99,7 @@ export function LandingPage({ opening, onOpen }: SignInProps) {
             ))}
           </div>
         </section>
-        <section className="grid gap-x-18 gap-y-10 bg-muted px-5 py-10 md:grid-cols-2 md:px-10 md:py-14">
+        <section className="grid gap-x-18 gap-y-10 page-band bg-muted py-10 md:grid-cols-2 md:py-14">
           {promises.map(({ title, text }) => (
             <div key={title}>
               <h2 className="text-[min(1.625rem,9vw)] leading-[1.15] md:text-[1.75rem]">

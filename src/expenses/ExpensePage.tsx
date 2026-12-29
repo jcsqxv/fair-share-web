@@ -9,6 +9,7 @@ import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
 import { useVisited } from '@/app/visited'
 import { usePeople } from '@/balances/usePeople'
+import { Comments } from '@/comments/Comments'
 import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { ErrorReference } from '@/components/ErrorReference'
 import { ErrorState } from '@/components/ErrorState'
@@ -20,6 +21,8 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
 import { formatMoney } from '@/money/money'
+import { expenseMessage } from '@/sharing/messages'
+import { SendMessage } from '@/sharing/SendMessage'
 import { describePaid } from './describePaid'
 import { peopleFor } from './draft'
 import { ExpenseChanges } from './ExpenseChanges'
@@ -40,6 +43,9 @@ import {
 
 type Expense = components['schemas']['ExpenseDetailDTO']
 
+/** What a comment is kept under, beside what is written about objections. */
+const COMMENT = 'comment'
+
 const rate = new Intl.NumberFormat('en-GB', { maximumSignificantDigits: 6 })
 
 export function ExpensePage() {
@@ -54,7 +60,7 @@ function OneExpense() {
   const you = useAccount().data?.id
   const { group: groupQuery, isAdmin } = useGroup(id)
   const group = groupQuery.data
-  const { shapes, nameOf } = usePeople(id)
+  const { shapes, nameOf, nameForAll } = usePeople(id)
   const canChange = useCanChange(id, expense.data)
   const canRestore = useCanRestore(id, expense.data)
   const navigate = useNavigate()
@@ -143,16 +149,30 @@ function OneExpense() {
               {restore.isPending ? 'Putting back…' : 'Put back'}
             </Button>
           ) : (
-            canChange && (
-              <ChangeExpense
-                title={title}
-                editRef={edit}
-                isDeleting={remove.isPending}
-                onDelete={() => {
-                  restore.reset()
-                  remove.mutate()
-                }}
-              />
+            !deleted && (
+              <div className="flex flex-wrap gap-2">
+                <SendMessage
+                  trigger={
+                    <Button variant="outline" className="px-3.5">
+                      Share
+                    </Button>
+                  }
+                  title={`Share “${title}”`}
+                  message={expenseMessage(expense.data, group.name, nameForAll)}
+                  hint={`Only members of ${group.name} can open the link. Shares of the others aren’t in the message.`}
+                />
+                {canChange && (
+                  <ChangeExpense
+                    title={title}
+                    editRef={edit}
+                    isDeleting={remove.isPending}
+                    onDelete={() => {
+                      restore.reset()
+                      remove.mutate()
+                    }}
+                  />
+                )}
+              </div>
             )
           )
         }
@@ -178,7 +198,7 @@ function OneExpense() {
         canEdit={canChange}
         drafts={drafts}
       />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 px-5 pt-7.5 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 px-5 pt-7.5 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr] lg:items-start">
         <div className="flex min-w-0 flex-col gap-7">
           <ExpenseChanges {...all} />
           <ObjectToExpense
@@ -189,7 +209,7 @@ function OneExpense() {
             drafts={drafts}
           />
         </div>
-        <div className="flex min-w-0 flex-col gap-10">
+        <div className="flex min-w-0 flex-col gap-10 lg:row-span-2">
           <Conversion expense={expense.data} />
           {notes && (
             <Section title="Note">
@@ -211,6 +231,20 @@ function OneExpense() {
             onReload={onReload}
           />
         </div>
+        <Comments
+          subject={{ kind: 'expense', groupId: id, id: expenseId }}
+          count={expense.data.commentCount}
+          canComment={expense.data.canComment}
+          hint={
+            expense.data.canObject
+              ? 'A comment doesn’t change what you owe. If your part is wrong, use “This isn’t right”.'
+              : undefined
+          }
+          text={drafts.get(COMMENT)?.text ?? ''}
+          onTextChange={(text) =>
+            drafts.set(COMMENT, { text, version: expense.data.version })
+          }
+        />
       </div>
     </>
   )
@@ -301,15 +335,19 @@ function ChangeExpense({
   onDelete,
 }: ChangeExpenseProps) {
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button asChild variant="outline">
+    <>
+      <Button asChild variant="outline" className="px-3.5">
         <Link ref={editRef} to="edit">
           Edit
         </Link>
       </Button>
       <ConfirmDialog
         trigger={
-          <Button variant="destructive" disabled={isDeleting}>
+          <Button
+            variant="destructive"
+            className="px-3.5"
+            disabled={isDeleting}
+          >
             {isDeleting ? 'Deleting…' : 'Delete'}
           </Button>
         }
@@ -320,6 +358,6 @@ function ChangeExpense({
         destructive
         onConfirm={onDelete}
       />
-    </div>
+    </>
   )
 }

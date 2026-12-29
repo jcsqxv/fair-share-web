@@ -1,6 +1,13 @@
 import type { BrowserContext, Page } from '@playwright/test'
 
-import { group } from '../../src/test/data'
+import {
+  ama,
+  balancesOf,
+  debt,
+  groceries,
+  group,
+  kofi,
+} from '../../src/test/data'
 import { mockEnv } from '../addresses'
 import { expect, test, today } from './fixtures'
 
@@ -131,6 +138,30 @@ test('says once that the person signed out, then signs in to where they go', asy
   await page.getByRole('link', { name: /home$/ }).click()
   await showsLanding(page)
 })
+
+for (const [name, path, heading] of [
+  ['an expense', `${g}/expenses/${groceries.id}`, 'Groceries'],
+  ['paying someone', `${g}/settle?to=${kofi.userId}`, 'Pay Kofi'],
+] as const)
+  for (const form of ['Sign in', 'Create account'] as const)
+    test(`a link to ${name} leads there after “${form}”`, async ({
+      page,
+      context,
+      api,
+    }) => {
+      api.set({ [`GET ${g}/balances`]: balancesOf([debt(ama, kofi, 6240)]) })
+      const asked = await mockKeycloak(context)
+      await page.addInitScript(() =>
+        sessionStorage.setItem('sessionChecked', 'yes'),
+      )
+      await page.goto(path)
+      await page.getByRole('button', { name: form }).first().click()
+      await says(page, heading)
+      await expect(page).toHaveURL(path)
+      expect(asked.map((url) => url.searchParams.get('prompt'))).toEqual([
+        form === 'Create account' ? 'create' : null,
+      ])
+    })
 
 test('says when Keycloak couldn’t be reached, once', async ({
   page,

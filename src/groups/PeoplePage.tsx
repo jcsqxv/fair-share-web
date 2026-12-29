@@ -23,6 +23,7 @@ export function PeoplePage() {
   if (account.isLoadingError) {
     return (
       <ErrorState
+        isInside
         error={account.error}
         what="the people"
         onRetry={() => void account.refetch()}

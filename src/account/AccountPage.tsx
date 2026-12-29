@@ -8,6 +8,7 @@ import { moves } from '@/app/movement'
 import { useIsWide } from '@/app/useIsWide'
 import { usePageTitle } from '@/app/usePageTitle'
 import { signOut } from '@/auth/signOut'
+import { useNewEmail } from '@/auth/useNewEmail'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { PageTitle } from '@/components/PageTitle'
@@ -20,10 +21,12 @@ import { AppearanceSection } from './AppearanceSection'
 import { ColoursSection } from './ColoursSection'
 import { DeleteSection } from './DeleteSection'
 import { EmailsSection } from './EmailsSection'
+import { GettingPaidSection } from './GettingPaidSection'
 import { ProfileSection } from './ProfileSection'
 import { sections, type SectionId } from './sections'
 import { shapeOf } from './shapes'
 import { useAccount } from './useAccount'
+import { useOwnPaymentDetails } from './usePaymentDetails'
 import { useUnsettledGroups } from './useUnsettledGroups'
 
 type Account = components['schemas']['UserDetailDTO']
@@ -34,6 +37,7 @@ type Account = components['schemas']['UserDetailDTO']
  */
 export function AccountPage({ section }: { section?: SectionId }) {
   const account = useAccount()
+  useNewEmail()
   const open = section ?? 'appearance'
   const { title } = sections.find(({ id }) => id === open)!
   usePageTitle(section ? `${title}, Your account` : 'Your account')
@@ -54,6 +58,7 @@ export function AccountPage({ section }: { section?: SectionId }) {
       </div>
       {account.isLoadingError ? (
         <ErrorState
+          isInside
           error={account.error}
           what="your account"
           onRetry={() => void account.refetch()}
@@ -70,13 +75,18 @@ export function AccountPage({ section }: { section?: SectionId }) {
           </nav>
           <ViewTransition default="none" update={moves({ tab: 'tab' })}>
             <div className="min-w-0">
-              <Section
-                key={open}
-                title={title}
-                className={section ? 'max-md:pt-7.5' : 'max-md:hidden'}
-              >
-                <SectionBody section={open} account={account.data} />
-              </Section>
+              {open === 'getting-paid' ? (
+                // Its title changes with what is open in it.
+                <GettingPaidSection title={title} className="max-md:pt-7.5" />
+              ) : (
+                <Section
+                  key={open}
+                  title={title}
+                  className={section ? 'max-md:pt-7.5' : 'max-md:hidden'}
+                >
+                  <SectionBody section={open} account={account.data} />
+                </Section>
+              )}
             </div>
           </ViewTransition>
         </div>
@@ -89,7 +99,7 @@ function SectionBody({
   section,
   account,
 }: {
-  section: SectionId
+  section: Exclude<SectionId, 'getting-paid'>
   account: Account
 }) {
   switch (section) {
@@ -114,10 +124,16 @@ function SectionList({ account, open }: { account: Account; open: SectionId }) {
   const isWide = useIsWide()
   const appearance = useAppearance()
   const unsettled = useUnsettledGroups()?.length ?? 0
+  const paid = useOwnPaymentDetails().data
   const { activityEmails, reminderEmails } = account
   const details: Record<SectionId, string> = {
     appearance: appearances.find(({ value }) => value === appearance)!.label,
     profile: `${account.displayName}, ${account.defaultCurrency}`,
+    'getting-paid': !paid
+      ? 'Where people send it'
+      : paid.length === 0
+        ? 'Not added yet'
+        : [...new Set(paid.map(({ service }) => service))].join(', '),
     colours: 'What they mean',
     emails:
       activityEmails && reminderEmails

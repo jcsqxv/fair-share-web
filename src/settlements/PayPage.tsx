@@ -17,6 +17,7 @@ import { ChoosePayee } from './ChoosePayee'
 import { NothingToPay } from './NothingToPay'
 import { PayForm, type TypedPayment } from './PayForm'
 import { payTitle } from './payTitleText'
+import { SendTo } from './SendTo'
 import { usePay } from './usePay'
 import { usePayee } from './usePayee'
 
@@ -140,6 +141,7 @@ function Pay({ groupId, recipient }: { groupId: string; recipient: string }) {
         isSaving={pay.isPending || pay.isSuccess}
         error={pay.error}
         recorded={toBalances}
+        sendTo={<SendTo groupId={groupId} userId={to.userId} name={to.name} />}
         saved={saved}
         onSave={(body, photo) => {
           key.current ||= crypto.randomUUID()

@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { formatDate, formatDateTime, formatDay, nameDate, today } from './dates'
+import {
+  formatDate,
+  formatDateTime,
+  formatDay,
+  nameDate,
+  timeAgo,
+  today,
+} from './dates'
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -50,4 +57,17 @@ it('names yesterday across a new year', () => {
   vi.stubEnv('TZ', 'UTC')
   vi.useFakeTimers({ now: new Date('2027-01-01T11:30:00Z') })
   expect(nameDate('2026-12-31')).toBe('Yesterday')
+})
+
+it.each([
+  ['2026-12-26T11:29:40Z', 'just now'],
+  // A clock that is a little behind.
+  ['2026-12-26T11:31:00Z', 'just now'],
+  ['2026-12-26T11:29:00Z', '1 minute ago'],
+  ['2026-12-26T09:00:00Z', '2 hours ago'],
+  ['2026-12-25T11:30:00Z', '1 day ago'],
+  ['2026-12-20T09:00:00Z', '6 days ago'],
+])('says how long %s is past: %s', (instant, text) => {
+  vi.useFakeTimers({ now: new Date('2026-12-26T11:30:00Z') })
+  expect(timeAgo(instant)).toBe(text)
 })

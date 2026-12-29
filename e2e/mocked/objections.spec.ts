@@ -3,17 +3,21 @@ import {
   ama,
   esi,
   flatBalances,
-  groceries,
+  groceries as withComments,
   group,
   kofi,
   objection,
-  taxi,
+  taxi as taxiWithComments,
   withObjections,
 } from '../../src/test/data'
 import { errors } from '../../src/test/errors'
 import { expect, Refusal, signIn, test } from './fixtures'
 
 type Expense = components['schemas']['ExpenseDetailDTO']
+
+// Without the field for comments, so that the only one is about the objection.
+const groceries = { ...withComments, canComment: false }
+const taxi = { ...taxiWithComments, canComment: false }
 
 const url = `/groups/${group.id}/expenses/${taxi.id}`
 const steps = `${url}/objections/objection-of-${ama.userId}`

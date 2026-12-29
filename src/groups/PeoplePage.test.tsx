@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it } from 'vitest'
 
 import {
+  account,
+  ama,
   balancesOf,
   esi,
   flatBalances,
@@ -20,6 +22,7 @@ import {
   mockGetError,
   mockPatch,
   mockPost,
+  mockPutAction,
 } from '@/test/mockApi'
 import { mockGroup } from '@/test/mockGroup'
 import { openApp } from '@/test/openApp'
@@ -106,7 +109,8 @@ it('lets nobody but admins manage people, and says who can invite', async () => 
   expect(
     await screen.findByText('Only admins can invite people. Ask Kofi.'),
   ).toBeInTheDocument()
-  expect(list.queryByRole('button')).not.toBeInTheDocument()
+  // Their own row opens, for their phone number.
+  expect(list.getAllByRole('button').map(text)).toEqual(['You Member Square'])
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
@@ -269,4 +273,144 @@ it('changes nothing in an archived group, except to decline', async () => {
   ).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^(Let|Kofi|Make)/ })).toBeNull()
   expect(screen.queryByRole('heading', { name: /^Invite/ })).toBeNull()
+})
+
+const phoneUrl = `${url}/members/me/phone-number` as const
+const withPhone = { ...account, phoneNumber: '+233245550134' }
+const showing = (shown: boolean) => [
+  { ...ama, phoneNumberShown: shown },
+  kofi,
+  esi,
+  yaw,
+]
+const openOwn = async () => {
+  await openApp(people, () => mockGet('/api/v1/account', withPhone))
+  await press(/^You/)
+  return screen.findByRole('checkbox', {
+    name: 'Show my phone number in this group',
+  })
+}
+
+it('shows the own number in the group, and hides it again', async () => {
+  mockGet(`${url}/members`, showing(false))
+  const sent = mockPutAction(phoneUrl, 'done')
+  const box = await openOwn()
+  expect(box).not.toBeChecked()
+  expect(box).toHaveAccessibleDescription(
+    '+233 24 555 0134. Kofi and Esi could then call you or message you on WhatsApp.',
+  )
+  mockGet(`${url}/members`, showing(true))
+  await userEvent.click(box)
+  expect(box).toBeChecked()
+  await waitFor(() =>
+    expect(box).toHaveAccessibleDescription(
+      '+233 24 555 0134. Kofi and Esi can call you or message you on WhatsApp.',
+    ),
+  )
+  await waitFor(() => expect(sent).toHaveLength(1))
+  mockGet(`${url}/members`, showing(false))
+  await waitFor(async () => {
+    if (sent.length < 2) await userEvent.click(box)
+    expect(sent).toHaveLength(2)
+  })
+  expect(sent.map(({ path, body }) => [path, body])).toEqual([
+    [`/api/v1/groups/${group.id}/members/me/phone-number`, { shown: true }],
+    [`/api/v1/groups/${group.id}/members/me/phone-number`, { shown: false }],
+  ])
+  await waitFor(() => expect(box).not.toBeChecked())
+})
+
+it('puts the choice back when it can’t be saved', async () => {
+  mockGet(`${url}/members`, showing(false))
+  mockPutAction(phoneUrl, 'no connection')
+  const box = await openOwn()
+  await userEvent.click(box)
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Couldn’t reach FairShare.',
+  )
+  expect(box).not.toBeChecked()
+})
+
+it('leads to the profile once the number is gone from the account', async () => {
+  mockGet(`${url}/members`, showing(false))
+  mockPutAction(phoneUrl, errors.phoneNumberRequired)
+  const box = await openOwn()
+  mockGet('/api/v1/account', account)
+  await userEvent.click(box)
+  expect(
+    await screen.findByRole('link', { name: /^Add a phone number/ }),
+  ).toHaveAttribute('href', '/account/profile')
+  expect(screen.queryByRole('checkbox', { name: /^Show my/ })).toBeNull()
+})
+
+it('counts who will see it in a larger group', async () => {
+  mockGet(url, {
+    ...group,
+    activeMembers: [
+      ...group.activeMembers,
+      ...Array.from({ length: 5 }, (_, i) => ({
+        ...esi,
+        userId: `more-${i}`,
+        displayName: `Person ${i}`,
+      })),
+    ],
+  })
+  mockGet(`${url}/members`, showing(true))
+  expect(await openOwn()).toHaveAccessibleDescription(
+    '+233 24 555 0134. The other 7 members can call you or message you on WhatsApp.',
+  )
+})
+
+it('has a link to the profile in place of the switch without a number', async () => {
+  await openApp(people)
+  await press(/^You/)
+  expect(
+    screen.getByRole('link', {
+      name: 'Add a phone number to show it in this group',
+    }),
+  ).toHaveAttribute('href', '/account/profile')
+})
+
+it('lets any member call and message someone who shows their number', async () => {
+  mockGet(url, asMember)
+  mockGetError(`${url}/join-requests`, errors.accessDenied)
+  mockGetError(`${url}/invites`, errors.accessDenied)
+  mockGet(`${url}/members`, [
+    ama,
+    { ...kofi, phoneNumber: '+233205550178' },
+    esi,
+  ])
+  await openApp(people)
+  await press(/^Kofi Mensah/)
+  expect(screen.getByText('+233 20 555 0178')).toBeVisible()
+  const chat = screen.getByRole('link', { name: /^Message on WhatsApp/ })
+  expect(chat).toHaveAttribute('href', 'https://wa.me/233205550178')
+  expect(chat).toHaveAttribute('target', '_blank')
+  expect(chat).toHaveAttribute('rel', 'noopener noreferrer')
+  expect(screen.getByRole('link', { name: 'Call' })).toHaveAttribute(
+    'href',
+    'tel:+233205550178',
+  )
+  expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
+  // Esi shows nothing, so there is nothing to open.
+  expect(screen.queryByRole('button', { name: /^Esi/ })).toBeNull()
+})
+
+it('has the number above what an admin can do, and nothing without one', async () => {
+  mockGet(`${url}/members`, [
+    ama,
+    { ...kofi, phoneNumber: '+233205550178' },
+    esi,
+  ])
+  await openApp(people)
+  await press(/^Kofi Mensah/)
+  const call = await screen.findByRole('link', { name: 'Call' })
+  const admin = screen.getByRole('button', { name: 'Make admin' })
+  expect(call.compareDocumentPosition(admin)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  )
+  await press(/^Esi Boateng/)
+  expect(screen.getByRole('button', { name: 'Make admin' })).toBeVisible()
+  expect(screen.queryByRole('link', { name: 'Call' })).toBeNull()
+  expect(screen.getByRole('main')).not.toHaveTextContent(/phone|number/i)
 })

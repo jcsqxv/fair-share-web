@@ -18,6 +18,7 @@ export function BalancesPage() {
   if (balances.isLoadingError) {
     return (
       <ErrorState
+        isInside
         error={balances.error}
         what="the balances"
         onRetry={() => void balances.refetch()}

@@ -7,14 +7,24 @@ import { ErrorState } from './ErrorState'
 
 afterEach(() => vi.useRealTimers())
 
-const show = (error: Error, onRetry = vi.fn<() => void>()) => {
+const show = (error: Error, { isInside = false } = {}) => {
+  const onRetry = vi.fn<() => void>()
   const ui = (shown: Error) => (
     <MemoryRouter>
-      <ErrorState error={shown} what="your groups" onRetry={onRetry} />
+      <ErrorState
+        error={shown}
+        what="your groups"
+        onRetry={onRetry}
+        isInside={isInside}
+      />
     </MemoryRouter>
   )
-  const { rerender } = render(ui(error))
-  return { onRetry, change: (next: Error) => rerender(ui(next)) }
+  const { rerender, container } = render(ui(error))
+  return {
+    onRetry,
+    change: (next: Error) => rerender(ui(next)),
+    blocks: () => container.querySelector('[aria-hidden="true"].grid'),
+  }
 }
 
 it('offers another try when the network fails', () => {
@@ -79,4 +89,18 @@ it('gives the reference of the API’s own failure, and of each new one', () => 
 
   change(new TypeError('Failed to fetch'))
   expect(screen.queryByText(/Reference/)).not.toBeInTheDocument()
+})
+
+it.each([
+  ['a lost connection', new TypeError('Failed to fetch'), 'bg-problem'],
+  ['a group one isn’t in', apiError(errors.accessDenied), 'bg-you'],
+])('puts blocks beside %s, unseen by screen readers', (_, error, fill) => {
+  const { blocks } = show(error)
+  expect(blocks()).toHaveAttribute('aria-hidden', 'true')
+  expect(blocks()!.querySelector(`.${fill}`)).not.toBeNull()
+})
+
+it('has no blocks inside a page', () => {
+  const { blocks } = show(new TypeError('Failed to fetch'), { isInside: true })
+  expect(blocks()).toBeNull()
 })

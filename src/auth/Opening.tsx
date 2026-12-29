@@ -9,7 +9,9 @@ export function Opening() {
   return (
     <div className="min-h-svh">
       <LogoBar />
-      <Loading label="Opening FairShare…" />
+      <div className="page-content">
+        <Loading label="Opening FairShare…" />
+      </div>
     </div>
   )
 }

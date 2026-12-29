@@ -1,3 +1,4 @@
+import { COMMENTS } from '@/comments/place'
 import type { Notification } from './useNotifications'
 
 /** Coloured by what it means, like everywhere else. */
@@ -18,8 +19,9 @@ export function toneOf({ type }: Notification) {
   }
 }
 
-/** Whether it brings someone's own words about an expense, or how it ended. */
-export const isAboutObjection = ({ type }: Notification) =>
+/** Whether it brings someone's own words, or how their objection ended. */
+export const bringsWords = ({ type }: Notification) =>
+  type === 'COMMENT_ADDED' ||
   type === 'EXPENSE_OBJECTED' ||
   type === 'EXPENSE_OBJECTION_ANSWERED' ||
   type === 'EXPENSE_OBJECTION_INSISTED' ||
@@ -37,11 +39,18 @@ export function targetOf(notification: Notification): Target | undefined {
   }
   if (type === 'MEMBER_LEFT')
     return { to: `${group}/people`, label: 'See people' }
+  const part = type === 'COMMENT_ADDED' ? `#${COMMENTS}` : ''
   switch (resourceId ? resourceType : undefined) {
     case 'EXPENSE':
-      return { to: `${group}/expenses/${resourceId}`, label: 'Open expense' }
+      return {
+        to: `${group}/expenses/${resourceId}${part}`,
+        label: 'Open expense',
+      }
     case 'SETTLEMENT':
-      return { to: `${group}/settlements/${resourceId}`, label: 'Open payment' }
+      return {
+        to: `${group}/settlements/${resourceId}${part}`,
+        label: 'Open payment',
+      }
     case 'RECURRING_EXPENSE':
       return {
         to: `${group}/recurring-expenses/${resourceId}`,

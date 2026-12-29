@@ -124,7 +124,11 @@ export function useOpened(id: string, isEnabled: boolean) {
     enabled: isEnabled,
     queryKey: ['notifications', 'opened', id],
     queryFn: () => markRead(queryClient, id),
-    staleTime: Infinity,
+    // It stays unread when more was added to it at that moment. Then it's only
+    // marked again once the person opens it again.
+    staleTime: ({ state }) => (state.data?.read === false ? 0 : Infinity),
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   })
 }
 
