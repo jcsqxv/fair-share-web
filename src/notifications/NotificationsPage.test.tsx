@@ -341,3 +341,36 @@ it('waits as long as the API asks before the next try', async () => {
   await later(20)
   await waitFor(() => expect(asks()).toBe(2))
 })
+
+it('shows what someone said about an expense', async () => {
+  mockGet(
+    url,
+    pageOf([
+      notification('EXPENSE_OBJECTED', 'Kofi objected to Groceries', {
+        body: 'I was away that week.',
+        resourceType: 'EXPENSE',
+        resourceId: groceries.id,
+      }),
+    ]),
+  )
+  await openApp('/notifications')
+  expect(await screen.findByText('I was away that week.')).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Open expense' })).toHaveAttribute(
+    'href',
+    `/groups/${group.id}/expenses/${groceries.id}`,
+  )
+})
+
+it('shows a kind it doesn’t know', async () => {
+  mockGet(
+    url,
+    pageOf([
+      notification('SOMETHING_NEW' as 'EXPENSE_ADDED', 'Something new', {
+        resourceType: 'SOMETHING' as 'EXPENSE',
+      }),
+    ]),
+  )
+  await openApp('/notifications')
+  expect(await row(/^Something new/)).toBeVisible()
+  expect(await screen.findByRole('link', { name: 'Open group' })).toBeVisible()
+})
