@@ -24,7 +24,7 @@ const fields = {
   },
   'a share': async (page: Page) => {
     await page.goto(`${g}/expenses/new`)
-    await page.getByRole('button', { name: /^Split / }).click()
+    await page.getByRole('button', { name: /^Shared by / }).click()
     await page.getByText('Exact amounts').click()
     return page.getByRole('textbox', { name: 'Kofi' })
   },

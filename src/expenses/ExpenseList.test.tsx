@@ -94,7 +94,7 @@ it('tells a share of nothing from no share', async () => {
   )
   await openApp(home)
   expect(await row('One pesewa')).toHaveTextContent('0.01 Your share 0.00')
-  expect(await row('Taxi')).toHaveTextContent('Not split with you')
+  expect(await row('Taxi')).toHaveTextContent('You have no share')
 })
 
 it('makes each row one stop for the keyboard', async () => {

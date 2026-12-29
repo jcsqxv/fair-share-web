@@ -22,13 +22,26 @@ type RowsProps = {
 type PayerRowsProps = RowsProps & {
   payer: string
   onChange: (payer: string) => void
+  /** The id of what explains the question. */
+  describedBy: string
 }
 
 /** Who paid, out of more people than there is room for buttons. */
-export function PayerRows({ people, shapes, payer, onChange }: PayerRowsProps) {
+export function PayerRows({
+  people,
+  shapes,
+  payer,
+  onChange,
+  describedBy,
+}: PayerRowsProps) {
   const name = useId()
   return (
-    <Rows legend="Who paid" people={people} isSearchable>
+    <Rows
+      legend="Who paid"
+      describedBy={describedBy}
+      people={people}
+      isSearchable
+    >
       {(person) => (
         <label className="flex min-h-15 cursor-pointer items-center gap-3.5 text-lg">
           <input
@@ -51,6 +64,8 @@ type EqualRowsProps = RowsProps & {
   onChange: (included: string[]) => void
   shares: ReadonlyMap<string, number>
   problem: string | undefined
+  /** The id of what explains the question. */
+  describedBy: string
 }
 
 /** Who shares it equally, with what that comes to. */
@@ -62,12 +77,14 @@ export function EqualRows({
   onChange,
   shares,
   problem,
+  describedBy,
 }: EqualRowsProps) {
   const isMany = people.length > FEW
   return (
     <>
       <Rows
-        legend="Split between"
+        legend="Shared by"
+        describedBy={describedBy}
         people={people}
         isSearchable={isMany}
         actions={
@@ -141,6 +158,8 @@ type ExactRowsProps = RowsProps & {
   rest: readonly string[]
   total: number
   problem: Sums['problems']['shares']
+  /** The id of what explains the question. */
+  describedBy: string
 }
 
 const names = new Intl.ListFormat('en-GB', { type: 'conjunction' })
@@ -159,6 +178,7 @@ export function ExactRows({
   rest,
   total,
   problem,
+  describedBy,
 }: ExactRowsProps) {
   const id = useId()
   const isMany = people.length > FEW
@@ -170,7 +190,12 @@ export function ExactRows({
   const verb = takers.length > 1 ? 'share' : takers[0]?.isYou ? 'take' : 'takes'
   return (
     <>
-      <Rows legend={legend} people={people} isSearchable={isMany}>
+      <Rows
+        legend={legend}
+        describedBy={describedBy}
+        people={people}
+        isSearchable={isMany}
+      >
         {(person) => {
           const { userId } = person
           const text = texts[userId] ?? ''
@@ -251,20 +276,28 @@ type ListProps = {
   legend: string
   people: readonly Person[]
   isSearchable: boolean
+  describedBy?: string
   /** Buttons beside the search. */
   actions?: ReactNode
   children: (person: Person) => ReactNode
 }
 
 /** A row for each person. Many of them scroll, with a search above. */
-function Rows({ legend, people, isSearchable, actions, children }: ListProps) {
+function Rows({
+  legend,
+  people,
+  isSearchable,
+  describedBy,
+  actions,
+  children,
+}: ListProps) {
   const [search, setSearch] = useState('')
   const wanted = search.trim().toLowerCase()
   const shown = isSearchable
     ? people.filter(({ name }) => name.toLowerCase().includes(wanted))
     : people
   return (
-    <fieldset className="mt-2.5 min-w-0">
+    <fieldset aria-describedby={describedBy} className="mt-2.5 min-w-0">
       <legend className="sr-only">{legend}</legend>
       {isSearchable && (
         <div className="mb-2.5 flex flex-wrap gap-2 md:flex-nowrap">

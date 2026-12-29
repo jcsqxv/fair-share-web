@@ -40,9 +40,9 @@ const Expense = () => (
           </>,
         ],
         [
-          'Split',
+          'Shared by',
           <>
-            <span className="mr-2">Equally, all 3</span>
+            <span className="mr-2">All 3, equally</span>
             <You />
             <Avatar shape={shapeNamed('circle')} className="size-7" />
             <Avatar shape={shapeNamed('domes')} className="size-7" />
