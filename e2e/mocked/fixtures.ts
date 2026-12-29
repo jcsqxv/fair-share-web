@@ -64,7 +64,13 @@ export class FakeApi {
       'GET /account/join-requests': [joinRequest],
       'GET /currencies/supported': currencies,
       'GET /notifications/unread-count': { count: 2 },
-      'GET /notifications': ({ url }) => page(notifications, url),
+      'GET /notifications': ({ url }) =>
+        page(
+          notifications.filter(
+            ({ read }) => !read || url.searchParams.get('read') !== 'false',
+          ),
+          url,
+        ),
       'PATCH /notifications/read-all': undefined,
       'GET /groups': ({ url }) => page(groups, url),
       'GET /invites/aB3_x-9': invite,
