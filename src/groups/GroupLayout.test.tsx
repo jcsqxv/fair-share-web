@@ -18,7 +18,7 @@ const answer = (changes: Partial<typeof group> = {}) =>
   mockGet(url, { ...group, ...changes })
 
 const tabNames = async () => {
-  await screen.findByRole('link', { name: /Ama Owusu/ })
+  await screen.findByRole('button', { name: /Ama Owusu/ })
   const tabs = await screen.findByRole('navigation', { name: 'Flat 4B' })
   return within(tabs)
     .getAllByRole('link')

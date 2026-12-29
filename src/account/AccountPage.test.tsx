@@ -73,7 +73,10 @@ it('lists the sections, with the first one open', async () => {
 
 it('counts as one page to go back from on a computer', async () => {
   const router = await openApp('/')
-  await userEvent.click(await screen.findByRole('link', { name: /Ama Owusu/ }))
+  await userEvent.click(
+    await screen.findByRole('button', { name: /Ama Owusu/ }),
+  )
+  await userEvent.click(screen.getByRole('link', { name: 'Your account' }))
   const nav = await list()
   await userEvent.click(nav.getByRole('link', { name: /^Colours/ }))
   await screen.findByRole('heading', { name: 'Colours' })
@@ -139,7 +142,7 @@ it('saves a new name, which shows at once', async () => {
   expect(sent.map(({ body }) => body)).toEqual([{ displayName: 'Ama Mensah' }])
   expect(screen.getByText('Ama Mensah, GHS')).toBeInTheDocument()
   expect(
-    within(screen.getByRole('banner')).getByRole('link', {
+    within(screen.getByRole('banner')).getByRole('button', {
       name: 'Ama Mensah, your account',
     }),
   ).toBeInTheDocument()
@@ -255,6 +258,7 @@ it('signs out after asking, and signs in again from there', async () => {
     .mockImplementation(() => userManager.removeUser())
   const enter = vi.spyOn(userManager, 'signinRedirect').mockResolvedValue()
   await openApp('/account/profile')
+  await press('Ama Owusu, your account')
   await press('Sign out')
   expect(leave).not.toHaveBeenCalled()
   await confirm('Sign out')
@@ -270,6 +274,7 @@ it('ends the session here when Keycloak can’t be reached', async () => {
   vi.spyOn(userManager, 'signoutRedirect').mockRejectedValue(new Error('down'))
   chooseAppearance('light')
   await openApp('/account')
+  await press('Ama Owusu, your account')
   await press('Sign out')
   await confirm('Sign out')
   expect(

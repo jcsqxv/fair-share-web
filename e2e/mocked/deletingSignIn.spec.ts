@@ -135,7 +135,9 @@ test('signs out the other tabs too', async ({ page, context, api }) => {
   await api.listen(other)
   await signIn(other)
   await other.goto('/account/emails')
-  await expect(other.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  await expect(
+    other.getByRole('button', { name: /your account$/ }),
+  ).toBeVisible()
   await deleteAccount(page, api)
   await says(page, 'Delete your sign-in')
   await says(other, 'Your account is deleted')

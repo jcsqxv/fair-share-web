@@ -285,7 +285,7 @@ const showing = (shown: boolean) => [
 ]
 const openOwn = async () => {
   await openApp(people, () => mockGet('/api/v1/account', withPhone))
-  await press(/^You/)
+  await press(/^You /)
   return screen.findByRole('checkbox', {
     name: 'Show my phone number in this group',
   })
@@ -363,7 +363,7 @@ it('counts who will see it in a larger group', async () => {
 
 it('has a link to the profile in place of the switch without a number', async () => {
   await openApp(people)
-  await press(/^You/)
+  await press(/^You /)
   expect(
     screen.getByRole('link', {
       name: 'Add a phone number to show it in this group',

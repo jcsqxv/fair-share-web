@@ -20,7 +20,10 @@ it('names the page and moves focus to it on navigation', async () => {
   )
   expect(screen.getByRole('main')).toHaveFocus()
 
-  await userEvent.click(screen.getByRole('link', { name: 'Notifications' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+  await userEvent.click(
+    screen.getByRole('link', { name: 'Show all notifications' }),
+  )
   await waitFor(() => expect(document.title).toBe('Notifications - FairShare'))
   expect(screen.getByRole('main')).toHaveFocus()
 })
