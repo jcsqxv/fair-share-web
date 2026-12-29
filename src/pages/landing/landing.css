@@ -290,7 +290,7 @@
     min-height: 0;
   }
   .lp-text {
-    padding: 3.25rem 1.25rem 2rem;
+    padding: 3.25rem var(--side) 2rem;
   }
   .lp-picture {
     min-height: 27.5rem;
