@@ -46,6 +46,18 @@ export function describePayError(
         ? say('', { maximum })
         : say('That’s more than you can pay now.')
     }
+    case 'EDIT_CONFLICT':
+      return say(
+        'This payment changed in the meantime. Here is how it stands now, and nothing you typed is lost.',
+        { canRetry: true },
+      )
+    case 'INVALID_STATE_TRANSITION':
+      return say(
+        `${name} has just confirmed your earlier payment. If this is another one, record it again.`,
+        { canRetry: true },
+      )
+    case 'FORMER_MEMBER_BALANCE':
+      return say(`${name} has left the group, so this can’t count any more.`)
     case 'PENDING_SETTLEMENT':
       return say(
         `You already have a payment to ${name} waiting for an answer.`,

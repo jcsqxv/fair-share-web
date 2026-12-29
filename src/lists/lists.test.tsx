@@ -124,7 +124,7 @@ it('says when no payment matches, with a way back', async () => {
   ).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
   expect(
-    await screen.findByRole('link', { name: /Kofi paid you/ }),
+    await screen.findByRole('link', { name: /Kofi says they paid you/ }),
   ).toBeVisible()
 })
 
@@ -141,16 +141,20 @@ it('filters notifications, and keeps that while opening one', async () => {
   // They have no other order.
   expect(await screen.findByRole('button', { name: 'Filter' })).toBeVisible()
   await openFilters()
-  await choose('Show', 'Unread')
+  await userEvent.click(screen.getByRole('button', { name: 'Show read' }))
   await screen.findByRole('button', { name: 'Flat 4B' })
   await choose('Group', 'Flat 4B')
-  await type('Search notifications', 'esi')
+  await waitFor(() => expect(asked.at(-1)).toBe(`groupId=${group.id}`))
+  // Without the read ones again, the search still looks in them.
+  await userEvent.click(screen.getByRole('button', { name: 'Hide read' }))
   await waitFor(() =>
-    expect(asked.at(-1)).toBe(`q=esi&read=false&groupId=${group.id}`),
+    expect(asked.at(-1)).toBe(`read=false&groupId=${group.id}`),
   )
+  await type('Search notifications', 'esi')
+  await waitFor(() => expect(asked.at(-1)).toBe(`q=esi&groupId=${group.id}`))
   await userEvent.click(screen.getByRole('link', { name: /^Esi joined/ }))
   expect(router.state.location.pathname).toBe(`/notifications/${one.id}`)
-  expect(router.state.location.search).toContain('show=unread')
+  expect(router.state.location.search).toContain(`group=${group.id}`)
   expect(
     screen.getByRole('searchbox', { name: 'Search notifications' }),
   ).toHaveValue('esi')

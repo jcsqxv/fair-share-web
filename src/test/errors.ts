@@ -86,6 +86,13 @@ export const errors = {
       'This expense has changed since you opened it. Open it again before editing it.',
     details: [],
   },
+  paymentChanged: {
+    status: 409,
+    code: 'EDIT_CONFLICT',
+    message:
+      'This payment has changed since you opened it. Open it again before confirming it.',
+    details: [],
+  },
   recurringEnded: {
     status: 400,
     code: 'INVALID_STATE_TRANSITION',

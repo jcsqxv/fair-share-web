@@ -17,6 +17,7 @@ export function asExpense(recurring: Recurring) {
     displayName: user.displayName,
     originalAmount: own,
     groupAmount: own,
+    groupAmountOnHold: 0,
   })
   const splits = recurring.splits.map(({ user, amount: own }, index) => ({
     ...part(user, own ?? shares?.[index] ?? 0),

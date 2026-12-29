@@ -9,6 +9,7 @@ import { useTell } from '@/app/messages'
 import { usePageTitle } from '@/app/usePageTitle'
 import { useVisited } from '@/app/visited'
 import { usePeople } from '@/balances/usePeople'
+import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { ErrorReference } from '@/components/ErrorReference'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
@@ -24,7 +25,10 @@ import { peopleFor } from './draft'
 import { ExpenseChanges } from './ExpenseChanges'
 import { ExpensePhotos } from './ExpensePhotos'
 import { ExpenseTotal } from './ExpenseTotal'
+import { Objections } from './Objections'
+import { ObjectToExpense } from './ObjectToExpense'
 import { PhotoNotice } from './PhotoNotice'
+import { useDrafts } from './useDrafts'
 import {
   useCanChange,
   useCanRestore,
@@ -39,6 +43,12 @@ type Expense = components['schemas']['ExpenseDetailDTO']
 const rate = new Intl.NumberFormat('en-GB', { maximumSignificantDigits: 6 })
 
 export function ExpensePage() {
+  const { expenseId } = useParams()
+  // Nothing written about one expense may end up at another.
+  return <OneExpense key={expenseId} />
+}
+
+function OneExpense() {
   const { id = '', expenseId = '' } = useParams()
   const expense = useExpense(id, expenseId)
   const you = useAccount().data?.id
@@ -53,7 +63,10 @@ export function ExpensePage() {
   const undo = useUndoExpense(id)
   const name = expense.data?.title ?? 'The expense'
   const edit = useRef<HTMLAnchorElement>(null)
+  const drafts = useDrafts()
+  const isGone = useRef(false)
   const remove = useDeleteExpense(id, expenseId, () => {
+    isGone.current = true
     forget(`/groups/${id}/expenses/${expenseId}`)
     tell(`${name} deleted`, { undo: () => undo.deleted(expenseId) })
     void navigate(`/groups/${id}`, { replace: true })
@@ -97,6 +110,7 @@ export function ExpensePage() {
     )
   return (
     <>
+      <AskBeforeLeaving isChanged={drafts.isChanged} saved={isGone} />
       {problem && (
         <Notice role="alert" tone="problem">
           {problem}
@@ -158,8 +172,23 @@ export function ExpensePage() {
         isQuiet={deleted}
         hasShare={!deleted}
       />
+      <Objections
+        {...all}
+        groupName={group.name}
+        canEdit={canChange}
+        drafts={drafts}
+      />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 px-5 pt-7.5 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
-        <ExpenseChanges {...all} />
+        <div className="flex min-w-0 flex-col gap-7">
+          <ExpenseChanges {...all} />
+          <ObjectToExpense
+            expense={expense.data}
+            people={people}
+            you={you}
+            groupName={group.name}
+            drafts={drafts}
+          />
+        </div>
         <div className="flex min-w-0 flex-col gap-10">
           <Conversion expense={expense.data} />
           {notes && (

@@ -127,7 +127,7 @@ it('greets the person by their first name, and leads to what needs them', async 
       '/groups/lisbon/settlements/to-fix',
     ],
     [
-      'Kofi says it’s paid GHS 50.00, Flat 4B Check',
+      'Kofi says they paid you GHS 50.00, Flat 4B Check',
       `/groups/${group.id}/settlements/to-check`,
     ],
     ['Jude wants to join Flat 4B Answer', `/groups/${group.id}/people`],
@@ -140,7 +140,9 @@ it('says the full names of two who share a first one', async () => {
   mockGet(toDoUrl, [toDo[0]!, { ...toDo[2]!, person: other }])
   await openApp('/')
   expect(
-    await screen.findByRole('link', { name: /^Kofi Mensah says it’s paid/ }),
+    await screen.findByRole('link', {
+      name: /^Kofi Mensah says they paid you/,
+    }),
   ).toBeInTheDocument()
   expect(
     screen.getByRole('link', { name: /^Kofi Boateng says your payment/ }),
@@ -155,7 +157,8 @@ it('shows three of more than four things, and the rest on request', async () => 
   )
   await openApp('/')
   const more = await screen.findByRole('button', { name: 'Show 2 more' })
-  const items = () => screen.getAllByRole('link', { name: /says it’s paid/ })
+  const items = () =>
+    screen.getAllByRole('link', { name: /says they paid you/ })
   expect(items()).toHaveLength(3)
   await userEvent.click(more)
   expect(items()).toHaveLength(5)

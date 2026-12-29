@@ -8,9 +8,10 @@ import {
   group,
   kofi,
   settlement,
+  taxi,
 } from '../../src/test/data'
 import { expect, signIn, test } from './fixtures'
-import { fillUp } from './longLists'
+import { fillUp, refused, twice } from './longLists'
 
 const g = `/groups/${group.id}`
 
@@ -25,8 +26,11 @@ const pages = {
   People: `${g}/people`,
   Settings: `${g}/settings`,
   'An expense': `${g}/expenses/${groceries.id}`,
+  'An expense on hold': `${g}/expenses/${taxi.id}`,
   'Add an expense': `${g}/expenses/new`,
   'A payment': `${g}/settlements/${settlement.id}`,
+  'A payment sent twice': `${g}/settlements/${twice.id}`,
+  'New proof': `${g}/settlements/${refused.id}/proof`,
   'Paying someone': `${g}/settle?to=${kofi.userId}`,
 }
 

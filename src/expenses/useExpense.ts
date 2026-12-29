@@ -22,7 +22,7 @@ export const detailKey = (groupId: string, expenseId: string) => [
   expenseId,
 ]
 
-const load = (groupId: string, expenseId: string) =>
+export const load = (groupId: string, expenseId: string) =>
   unwrap(
     api.GET('/api/v1/groups/{groupId}/expenses/{expenseId}', {
       params: { path: { groupId, expenseId } },

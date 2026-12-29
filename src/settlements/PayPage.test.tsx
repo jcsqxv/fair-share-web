@@ -10,8 +10,8 @@ import {
   group,
   kofi,
   pageOf,
+  payment,
   pays,
-  settlement,
 } from '@/test/data'
 import { errors } from '@/test/errors'
 import { mockGet, mockPost } from '@/test/mockApi'
@@ -22,20 +22,7 @@ const url = '/api/v1/groups/{groupId}/settlements'
 const home = `/groups/${group.id}`
 const form = `${home}/settle?to=${kofi.userId}`
 
-const toKofi = {
-  ...settlement,
-  payer: settlement.recipient,
-  recipient: settlement.payer,
-}
-const didntArrive = {
-  ...toKofi,
-  id: 'refused',
-  amount: 4000,
-  settledAt: '2026-12-22',
-  note: 'MoMo',
-  status: 'DISPUTED' as const,
-  disputeReason: 'Nothing came in.\nWas it my old number?',
-}
+const toKofi = payment(ama, kofi)
 
 beforeEach(() => {
   vi.useFakeTimers({
@@ -62,7 +49,7 @@ it('records a payment of all that is owed, with a reference', async () => {
   const sent = mockPost(url, toKofi)
   const router = await openApp(form)
   expect(await amount()).toHaveValue('62.40')
-  expect(await amount()).toHaveAccessibleDescription('You owe 62.40')
+  expect(await amount()).toHaveAccessibleDescription('You owe Kofi 62.40')
   expect(screen.getByRole('banner')).toHaveTextContent('Pay Kofi')
   expect(
     screen.getByRole('region', { name: 'What happens next' }),
@@ -204,7 +191,7 @@ it('offers what is owed in place of more', async () => {
   await userEvent.type(reference(), 'MP1')
   await userEvent.click(record())
   expect(await amount()).toHaveAccessibleDescription(
-    'That’s more than you owe, 62.40',
+    'That’s more than you owe Kofi, 62.40',
   )
   expect(await amount()).toHaveFocus()
   expect(sent).toHaveLength(0)
@@ -289,7 +276,7 @@ it('leads to the payment still waiting when there is one already', async () => {
     await screen.findByRole('link', { name: 'See the payment' }),
   ).toHaveAttribute('href', `${home}/settlements/${toKofi.id}`)
   expect(screen.getByRole('alert')).toHaveTextContent(
-    'to Kofi is waiting for an answer',
+    'to Kofi is waiting for them to confirm it',
   )
 })
 
@@ -302,28 +289,27 @@ it('has no form while a payment to them waits', async () => {
   expect(screen.queryByLabelText('You paid Kofi')).not.toBeInTheDocument()
 })
 
-it('sends new proof for a payment that didn’t arrive', async () => {
-  const sent = mockPost(url, toKofi)
-  mockGet(url, pageOf([didntArrive]))
+it('leads to a payment that didn’t arrive instead of recording another', async () => {
+  mockGet(url, pageOf([payment(ama, kofi, { status: 'DISPUTED' })]))
   await openApp(form)
-  expect(await amount()).toHaveValue('40.00')
-  expect(screen.getByRole('banner')).toHaveTextContent('New proof for Kofi')
   expect(
-    screen.getByText(/Nothing came in\.\s+Was it my old number\?/),
+    await screen.findByText(/^Kofi says your payment of GHS\s50\.00 didn’t/),
   ).toBeVisible()
-  expect(
-    screen.getByRole('button', { name: 'Paid on 22 December' }),
-  ).toBeVisible()
-  await userEvent.type(reference(), 'MP2')
-  await userEvent.click(screen.getByRole('button', { name: 'Send new proof' }))
-  await waitFor(() => expect(sent).toHaveLength(1))
-  expect(sent[0]?.body).toEqual({
-    recipientId: kofi.userId,
-    amount: 4000,
-    settledAt: '2026-12-22',
-    note: 'MoMo',
-    proofReference: 'MP2',
-  })
+  expect(screen.getByRole('link', { name: 'See the payment' })).toHaveAttribute(
+    'href',
+    `${home}/settlements/${toKofi.id}`,
+  )
+  expect(screen.queryByLabelText('You paid Kofi')).not.toBeInTheDocument()
+})
+
+it('has the form when a payment that didn’t arrive is closed', async () => {
+  mockGet(
+    url,
+    pageOf([payment(ama, kofi, { status: 'DISPUTED', open: false })]),
+  )
+  await openApp(form)
+  expect(await amount()).toHaveValue('62.40')
+  expect(screen.getByRole('main')).not.toHaveTextContent(/arrive[^d]/)
 })
 
 it('asks who was paid when it isn’t known', async () => {

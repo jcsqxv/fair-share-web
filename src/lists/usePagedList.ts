@@ -19,6 +19,7 @@ type PagedListOptions<Row> = {
   /** Pass the signal on, as it ends a search that another one overtakes. */
   load: (page: number, signal: AbortSignal) => Promise<Page<Row>>
   staleTime?: number
+  isEnabled?: boolean
 }
 
 /** A list that the API gives a page at a time. */
@@ -26,9 +27,11 @@ export function usePagedList<Row extends { id: string }>({
   queryKey,
   load,
   staleTime,
+  isEnabled = true,
 }: PagedListOptions<Row>) {
   const queryClient = useQueryClient()
   const list = useInfiniteQuery({
+    enabled: isEnabled,
     queryKey,
     queryFn: ({ pageParam, signal }) => load(pageParam, signal),
     ...(staleTime !== undefined && { staleTime }),

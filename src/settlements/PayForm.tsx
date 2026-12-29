@@ -2,6 +2,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type ReactNode,
   type RefObject,
   type SubmitEvent,
 } from 'react'
@@ -19,6 +20,7 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { Textarea } from '@/components/ui/textarea'
+import { BlockAmount } from '@/money/BlockAmount'
 import { formatAmount, parseAmount, toAmountText } from '@/money/money'
 import { PayAmount } from './PayAmount'
 import { PayProof } from './PayProof'
@@ -33,8 +35,10 @@ type PayFormProps = {
   to: Payee
   currency: string
   shape: Shape | undefined
-  /** The payment that didn't arrive, which this one makes up for. */
-  again: Schemas['SettlementDTO'] | undefined
+  /** The payment that didn't arrive, when this is new proof of it. */
+  again?: Schemas['SettlementDTO']
+  /** What was typed for another payment to them, to start with. */
+  typed?: TypedPayment | undefined
   isSaving: boolean
   error: Error | null
   /** Where to look at what was recorded before, when `error` is about that. */
@@ -42,22 +46,29 @@ type PayFormProps = {
   /** Set once it's saved, so that leaving then isn't asked about. */
   saved: RefObject<boolean>
   onSave: (body: Schemas['SettlementRequest'], photo: File | undefined) => void
+  /** Says that `again` is more than is owed by now, and what to do then. */
+  renderTooMuch?: (maximum: number, typed: TypedPayment) => ReactNode
 }
+
+/** What still holds for another payment to the same person. */
+export type TypedPayment = { reference: string; date: string; note: string }
 
 export function PayForm({
   to: { userId, name, planned, most },
   currency,
   shape,
   again,
+  typed,
   isSaving,
   error,
   recorded,
   saved,
   onSave,
+  renderTooMuch,
 }: PayFormProps) {
   const [start] = useState(() => ({
     amount: toAmountText(
-      Math.min(again?.amount ?? (planned || most), most),
+      again?.amount ?? Math.min(planned || most, most),
       currency,
     ),
     reference: '',
@@ -65,7 +76,7 @@ export function PayForm({
     date: again?.settledAt ?? today(),
     note: again?.note ?? '',
   }))
-  const [draft, setDraft] = useState(start)
+  const [draft, setDraft] = useState({ ...start, ...typed })
   const isChanged =
     draft.amount.trim() !== start.amount ||
     draft.reference.trim() !== '' ||
@@ -83,19 +94,20 @@ export function PayForm({
 
   const money = (amount: number) => formatAmount(amount, currency)
   const failure = describePayError(error, name)
-  const maximum = changed.has('amount') ? undefined : failure.maximum
+  const isTooMuch = again !== undefined && failure.maximum !== undefined
+  const maximum = again || changed.has('amount') ? undefined : failure.maximum
   const { minorUnits = 0, error: unreadable } = parseAmount(
     draft.amount,
     currency,
   )
   const reference = draft.reference.trim()
   const note = draft.note.trim()
-  const isOver = minorUnits > most
+  const isOver = !again && minorUnits > most
   const found = {
     amount:
       unreadable ??
       (isOver
-        ? `That’s more than you ${most === planned ? 'owe' : 'can pay now'}, ${money(most)}`
+        ? `That’s more than you ${most === planned ? 'owe' : 'can pay'} ${name}${most === planned ? '' : ' now'}, ${money(most)}`
         : undefined),
     proof:
       reference && draft.photo
@@ -165,24 +177,42 @@ export function PayForm({
       // Our own checks explain more than the browser's.
       noValidate
       onSubmit={submit}
+      className="wrap-anywhere"
     >
       <AskBeforeLeaving isChanged={isChanged} saved={saved} />
-      <PayAmount
-        label={`You paid ${name}`}
-        value={draft.amount}
-        onValueChange={(amount) => change({ amount })}
-        currency={currency}
-        help={
-          most === planned
-            ? `You owe ${money(planned)}`
-            : planned > 0 && planned < most
-              ? `You owe ${money(planned)}, and can pay up to ${money(most)}`
-              : `You can pay up to ${money(most)}`
-        }
-        error={wrong.amount}
-        offer={offer || undefined}
-        onOffer={(amount) => change({ amount: toAmountText(amount, currency) })}
-      />
+      {again ? (
+        <div className="block-other px-5 pt-6 pb-6.5 md:px-10">
+          <p className="mb-4 font-medium">You paid {name}</p>
+          <BlockAmount
+            minorUnits={again.amount}
+            currency={currency}
+            isExact
+            size="payment"
+          />
+          <p className="mt-4">
+            This is new proof of the same payment, so the amount stays.
+          </p>
+        </div>
+      ) : (
+        <PayAmount
+          label={`You paid ${name}`}
+          value={draft.amount}
+          onValueChange={(amount) => change({ amount })}
+          currency={currency}
+          help={
+            most === planned
+              ? `You owe ${name} ${money(planned)}`
+              : planned > 0 && planned < most
+                ? `You owe ${name} ${money(planned)}, and can pay up to ${money(most)}`
+                : `You can pay ${name} up to ${money(most)}`
+          }
+          error={wrong.amount}
+          offer={offer || undefined}
+          onOffer={(amount) =>
+            change({ amount: toAmountText(amount, currency) })
+          }
+        />
+      )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-9 px-5 pt-7.5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start md:px-10 md:pb-12">
         <div className="flex min-w-0 flex-col gap-6.5">
           {failure.general && (
@@ -209,9 +239,15 @@ export function PayForm({
               <ErrorReference error={error} />
             </Notice>
           )}
-          {again && (
+          {isTooMuch &&
+            renderTooMuch?.(failure.maximum ?? 0, {
+              reference,
+              date: draft.date,
+              note,
+            })}
+          {again && !isTooMuch && (
             <Notice tone="problem" className="md:px-5">
-              {name} said your last payment didn’t arrive
+              {name} says this payment didn’t arrive
               {again.disputeReason ? (
                 <>
                   :
@@ -225,8 +261,9 @@ export function PayForm({
             </Notice>
           )}
           <p className="text-md">
-            Pay {name} the way you normally do, then record it here. FairShare
-            doesn’t move money.
+            {again
+              ? `Send something ${name} can find the payment by. If the money came back to you, pay ${name} again first.`
+              : `Pay ${name} the way you normally do, then record it here. FairShare doesn’t move money.`}
           </p>
           <PayProof
             name={name}

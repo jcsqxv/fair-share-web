@@ -8,6 +8,8 @@ import type { components } from '@/api/schema'
 import { useTell } from '@/app/messages'
 import { useVisited } from '@/app/visited'
 import { useBalances, useOwnPayments } from '@/balances/useBalances'
+import { usePeople } from '@/balances/usePeople'
+import { describeWaiting } from '@/settlements/describePayment'
 import { ErrorReference } from '@/components/ErrorReference'
 import { Section } from '@/components/Section'
 import { Button } from '@/components/ui/button'
@@ -130,6 +132,7 @@ function useReasonsToStay(group: Group) {
   const { isAdmin } = useGroup(group.id)
   const balances = useBalances(group.id)
   const payments = useOwnPayments(group.id)
+  const { nameOf } = usePeople(group.id)
   const home = `/groups/${group.id}`
   const reasons: Reason[] = []
 
@@ -145,7 +148,7 @@ function useReasonsToStay(group: Group) {
   const waiting = payments.data?.find(({ status }) => status === 'PENDING')
   if (waiting) {
     reasons.push({
-      why: 'a payment is still waiting',
+      why: describeWaiting(waiting, you, nameOf),
       to: `${home}/settlements/${waiting.id}`,
       link: 'See the payment',
     })
@@ -179,7 +182,7 @@ function describeLeaveError(error: Error): string {
       case 'UNSETTLED_BALANCE':
         return 'You can’t leave until you’re square.'
       case 'PENDING_SETTLEMENTS':
-        return 'You can’t leave while a payment is still waiting.'
+        return 'You can’t leave while a payment from or to you isn’t confirmed.'
       case 'BUSINESS_RULE_VIOLATION':
         return 'You can’t leave while you’re the only admin.'
       case 'ACCESS_DENIED':

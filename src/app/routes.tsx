@@ -159,6 +159,19 @@ const inLayout: RouteObject[] = [
         handle: { title: 'Payment', up: `${group}/balances` },
       },
       {
+        path: `${group}/settlements/:settlementId/proof`,
+        lazy: lazyPage(
+          () => import('@/settlements/ProofPage'),
+          ({ ProofPage }) => <ProofPage />,
+        ),
+        handle: {
+          title: 'New proof',
+          up: `${group}/settlements/:settlementId`,
+          task: true,
+          isPayment: true,
+        } satisfies Place,
+      },
+      {
         path: `${group}/recurring-expenses/:recurringId`,
         lazy: lazyPage(
           () => import('@/recurring/RecurringPage'),

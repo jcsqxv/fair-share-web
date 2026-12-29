@@ -6,6 +6,7 @@ import type { components } from '@/api/schema'
 import { useTell } from '@/app/messages'
 import { netBalances } from '@/balances/standing'
 import { useAllPayments, useBalances } from '@/balances/useBalances'
+import { describeWaiting } from '@/settlements/describePayment'
 import { usePeople } from '@/balances/usePeople'
 import { ErrorReference } from '@/components/ErrorReference'
 import { Section } from '@/components/Section'
@@ -331,6 +332,7 @@ function useBlocker(
   name: string,
   balance: number | undefined,
 ): ReactNode {
+  const { you, nameOf } = usePeople(group.id)
   const waiting = useAllPayments(group.id).data?.find(
     ({ status, payer, recipient }) =>
       status === 'PENDING' && (payer.id === userId || recipient.id === userId),
@@ -349,7 +351,7 @@ function useBlocker(
       <Blocker
         to={`/groups/${group.id}/settlements/${waiting.id}`}
         link="See the payment"
-        reason="a payment is still waiting"
+        reason={describeWaiting(waiting, you, nameOf)}
       />
     )
   }

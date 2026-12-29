@@ -44,7 +44,7 @@ export function usePayee(groupId: string, userId: string) {
     payments,
     /** Undefined when `userId` is nobody the person could pay. */
     to: known.name && userId !== you ? known : undefined,
-    /** The last payment to them, while it waits or when it didn't arrive. */
+    /** The payment to them that waits, or that didn't arrive. */
     open: openPayment(made, you, userId),
     everyone: [...names.keys()]
       .map(payee)

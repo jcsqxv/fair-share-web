@@ -126,12 +126,14 @@ function PlannedBlock({
   amounts,
   knowsPaid,
 }: PlannedBlockProps) {
-  const { you, shapes, sentence } = usePeople(groupId)
+  const { you, shapes, nameOf, sentence } = usePeople(groupId)
   const { canChange } = useGroup(groupId)
   const { label, tone, action } = paymentState({
     amount,
     currency,
     payment,
+    payer: nameOf(payerId, payerName),
+    recipient: nameOf(recipientId, recipientName),
     youPay: payerId === you,
     youReceive: recipientId === you,
     // Before it's known what was paid, it could be paid twice.
@@ -155,12 +157,12 @@ function PlannedBlock({
       />{' '}
       <span className="min-w-0 wrap-anywhere">
         <span className="block text-[min(1.1875rem,8.5vw)] leading-snug font-medium">
-          {sentence({ id: payerId, name: payerName }, ['pay', 'pays'], {
+          {sentence({ id: payerId, name: payerName }, ['owe', 'owes'], {
             id: recipientId,
             name: recipientName,
           })}
         </span>{' '}
-        {knowsPaid && label}
+        {label}
       </span>{' '}
       <span
         className={`text-[min(2rem,10vw)] leading-none font-black tracking-[-0.03em] wrap-anywhere md:text-right md:whitespace-nowrap ${isLong ? 'max-md:col-start-2 max-md:text-[min(1.5rem,7.5vw)]' : ''}`}

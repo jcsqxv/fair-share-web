@@ -332,3 +332,18 @@ it('starts again in another group', async () => {
   ).toBeVisible()
   expect(screen.queryByRole('link', { name: /^Groceries / })).toBeNull()
 })
+
+it('marks those with something on hold', async () => {
+  mockGet(
+    url,
+    pageOf([
+      expense('Groceries', [ama], { groupAmountOnHold: 10000 }),
+      expense('Rent', [kofi], { groupAmountOnHold: 30000 }),
+      expense('Gas', [ama], { groupAmountOnHold: 10000, deleted: true }),
+    ]),
+  )
+  await openApp(home)
+  expect(await row('Groceries')).toHaveTextContent('You paid, 100.00 on hold')
+  expect(await row('Rent')).toHaveTextContent('Kofi paid, on hold')
+  expect(await row('Gas')).not.toHaveTextContent('on hold')
+})

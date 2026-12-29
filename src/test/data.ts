@@ -121,6 +121,7 @@ export function balancesOf(
     simplified,
     totalOwed: Math.max(net, 0),
     totalOwing: Math.max(-net, 0),
+    onHold: [],
   }
 }
 
@@ -146,6 +147,8 @@ const totalsOf = (
     sent,
     received,
     balance: paid - share + sent - received,
+    paidOnHold: 0,
+    shareOnHold: 0,
     ...figures,
   }
 }
@@ -161,30 +164,71 @@ export const flatTotals: Schemas['BalanceTotalsDTO'] = {
   ],
 }
 
-/** A payment from Kofi to `account`, waiting for an answer. */
-export const settlement: Schemas['SettlementDTO'] = {
-  id: '77777777-7777-4777-8777-777777777777',
-  groupId: group.id,
-  payer: { id: kofi.userId, displayName: kofi.displayName },
-  recipient: { id: account.id, displayName: account.displayName },
-  amount: 5000,
-  currency: 'GHS',
-  settledAt: '2026-12-26',
-  note: null,
-  proofType: 'TRANSACTION_REFERENCE',
-  proofReference: 'MP261226',
-  proofImageUrl: null,
-  disputeReason: null,
-  status: 'PENDING',
-  createdAt: '2026-12-26T09:00:00Z',
-  resolvedAt: null,
+/** A payment as the API sends it to `account`, waiting unless told otherwise. */
+export function payment(
+  from: Person,
+  to: Person,
+  changes: Partial<Schemas['SettlementDTO']> = {},
+): Schemas['SettlementDTO'] {
+  const { status = 'PENDING' } = changes
+  const { open = status === 'PENDING' || status === 'DISPUTED' } = changes
+  const [isPayer, isRecipient] = [from, to].map(
+    ({ userId }) => userId === account.id,
+  ) as [boolean, boolean]
+  return {
+    id: '77777777-7777-4777-8777-777777777777',
+    groupId: group.id,
+    payer: { id: from.userId, displayName: from.displayName },
+    recipient: { id: to.userId, displayName: to.displayName },
+    amount: 5000,
+    currency: 'GHS',
+    settledAt: '2026-12-26',
+    note: null,
+    proofType: 'TRANSACTION_REFERENCE',
+    proofReference: 'MP261226',
+    proofImageUrl: null,
+    disputeReason: null,
+    status,
+    open,
+    canConfirm: open && isRecipient,
+    canDispute: open && isRecipient && status === 'PENDING',
+    canSendProof: open && isPayer && status === 'DISPUTED',
+    canCancel: open && isPayer,
+    history: null,
+    createdAt: '2026-12-26T09:00:00Z',
+    resolvedAt: null,
+    ...changes,
+  }
 }
+
+/** A step of a payment's history: proof from `person`, or their reason. */
+export const step = (
+  person: Person,
+  type: Schemas['SettlementHistoryDTO']['type'],
+  at: string,
+  changes: Partial<Schemas['SettlementHistoryDTO']> = {},
+): Schemas['SettlementHistoryDTO'] => ({
+  type,
+  person: { id: person.userId, displayName: person.displayName },
+  at,
+  proofType: type === 'PROOF' ? 'TRANSACTION_REFERENCE' : null,
+  proofReference: null,
+  proofImageUrl: null,
+  note: null,
+  settledAt: type === 'PROOF' ? at.slice(0, 10) : null,
+  disputeReason: null,
+  ...changes,
+})
+
+/** A payment from Kofi to `account`, waiting for an answer. */
+export const settlement = payment(kofi, ama)
 
 const paid = (person: Person, amount: number): Schemas['ExpensePayerDTO'] => ({
   userId: person.userId,
   displayName: person.displayName,
   originalAmount: amount,
   groupAmount: amount,
+  groupAmountOnHold: 0,
 })
 
 /** Something `payers` paid for in equal parts, with a third for `account`. */
@@ -204,6 +248,7 @@ export function expense(
     originalAmount: groupAmount,
     originalCurrency: 'GHS',
     groupAmount,
+    groupAmountOnHold: 0,
     groupCurrency: 'GHS',
     splitType: 'EQUAL',
     payers: payers.map((person) => paid(person, groupAmount / payers.length)),
@@ -252,6 +297,7 @@ export function expenseDetail(
     originalAmount: amount,
     originalCurrency: currency,
     groupAmount: sum(shares),
+    groupAmountOnHold: 0,
     groupCurrency: 'GHS',
     exchangeRate: 1,
     rateDate: '2026-12-26',
@@ -261,6 +307,7 @@ export function expenseDetail(
       displayName: person.displayName,
       originalAmount: own,
       groupAmount: inGroup,
+      groupAmountOnHold: 0,
     })),
     splits: byName(shares).map(([person, own, inGroup = own]) => ({
       id: `share-of-${person.userId}`,
@@ -268,12 +315,15 @@ export function expenseDetail(
       displayName: person.displayName,
       originalAmount: own,
       groupAmount: inGroup,
+      groupAmountOnHold: 0,
       targetAmount: own,
       targetCurrency: currency,
       exchangeRate: 1,
     })),
     recurringExpenseId: null,
     photos: [],
+    canObject: false,
+    objections: [],
     deleted: false,
     createdBy: { id: account.id, displayName: account.displayName },
     createdAt: '2026-12-26T09:00:00Z',
@@ -310,6 +360,73 @@ export const groceries = expenseDetail('Groceries', {
 })
 
 const user = ({ userId, displayName }: Person) => ({ id: userId, displayName })
+
+/** Paid for by Kofi, who also added it, so `account` can object to it. */
+export const taxi = expenseDetail('Taxi home', {
+  amount: 9000,
+  category: 'Transport',
+  createdBy: user(kofi),
+  canObject: true,
+  paid: [[kofi, 9000]],
+  shares: [
+    [ama, 3000],
+    [esi, 3000],
+    [kofi, 3000],
+  ],
+})
+
+/** What `person` said about an expense, not answered yet. */
+export const objection = (
+  person: Person,
+  reason: string,
+  changes: Partial<Schemas['ExpenseObjectionDTO']> = {},
+): Schemas['ExpenseObjectionDTO'] => ({
+  id: `objection-of-${person.userId}`,
+  person: user(person),
+  reason,
+  createdAt: '2026-12-26T10:00:00Z',
+  status: 'OPEN',
+  answer: null,
+  answeredBy: null,
+  answeredAt: null,
+  insistedAt: null,
+  endedAt: null,
+  canAnswer: false,
+  canAccept: person === ama,
+  canInsist: false,
+  ...changes,
+})
+
+/**
+ * An expense that one person paid, with objections, and what the API puts on
+ * hold for them: their shares, or all of it when the payer is one of them.
+ */
+export function withObjections(
+  expense: Schemas['ExpenseDetailDTO'],
+  ...objections: Schemas['ExpenseObjectionDTO'][]
+): Schemas['ExpenseDetailDTO'] {
+  const open = objections
+    .filter(({ endedAt }) => !endedAt)
+    .map(({ person }) => person.id)
+  const isAll = expense.payers.some(({ userId }) => open.includes(userId))
+  const splits = expense.splits.map((split) => ({
+    ...split,
+    groupAmountOnHold:
+      isAll || open.includes(split.userId) ? split.groupAmount : 0,
+  }))
+  const onHold = splits.reduce((sum, one) => sum + one.groupAmountOnHold, 0)
+  return {
+    ...expense,
+    canObject: expense.canObject && !open.includes(account.id),
+    objections,
+    splits,
+    payers: expense.payers.map((payer) => ({
+      ...payer,
+      groupAmountOnHold: onHold,
+    })),
+    groupAmountOnHold: onHold,
+  }
+}
 
 /** The rent, which `account` pays on the 1st and everyone shares. */
 export const recurring: Schemas['RecurringExpenseDTO'] = {

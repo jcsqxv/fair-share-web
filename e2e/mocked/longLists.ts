@@ -5,14 +5,21 @@ import {
   balancesOf,
   debt,
   expense,
+  expenseDetail,
   group,
   groups,
   notification,
+  kofi,
+  objection,
   pageOf,
+  payment,
   pays,
   recurring,
   settlement,
+  step,
+  taxi,
   wantsToJoin,
+  withObjections,
 } from '../../src/test/data'
 import type { FakeApi } from './fixtures'
 
@@ -32,6 +39,38 @@ const people = [
   })),
 ]
 const others = people.slice(1)
+
+const longPayment = {
+  amount: 1_000_000_000_00,
+  disputeReason: `${oneWord} ${longName}`,
+}
+const other = { ...kofi, displayName: `${oneWord} ${longName}` }
+const reason = { disputeReason: `${oneWord} ${longName}` }
+
+/** It didn't arrive, says someone with a long name. */
+export const refused = payment(ama, other, {
+  ...longPayment,
+  id: 'refused',
+  status: 'DISPUTED',
+  history: [
+    step(ama, 'PROOF', '2026-12-20T09:00:00Z', { proofReference: oneWord }),
+    step(other, 'DISPUTE', '2026-12-21T09:00:00Z', reason),
+  ],
+})
+
+/** That one after new proof, seen by its recipient. */
+export const twice = payment(other, ama, {
+  ...longPayment,
+  id: 'twice',
+  history: [
+    step(other, 'PROOF', '2026-12-20T09:00:00Z', {
+      proofReference: `${oneWord}${oneWord}`,
+      note: longName,
+    }),
+    step(ama, 'DISPUTE', '2026-12-21T09:00:00Z', reason),
+    step(other, 'PROOF', '2026-12-22T09:00:00Z', { proofReference: 'MP2' }),
+  ],
+})
 
 /** More of everything than fits on a page, with long names and large amounts. */
 export function fillUp(api: FakeApi) {
@@ -65,19 +104,51 @@ export function fillUp(api: FakeApi) {
       activeMembers: people,
     },
     [`GET ${g}/members`]: people,
-    [`GET ${g}/balances`]: balancesOf(
-      debts,
-      others.map((one) => pays(one, ama, 1_000_000_000_00)),
+    [`GET ${g}/balances`]: {
+      ...balancesOf(
+        debts,
+        others.map((one) => pays(one, ama, 1_000_000_000_00)),
+      ),
+      onHold: times(9, (index) => ({
+        expenseId: taxi.id,
+        title: `${oneWord} ${longName} ${index}`,
+        expenseDate: '2026-12-26',
+        amount: 1_000_000_000_00,
+        yourPaid: 0,
+        yourShare: 0,
+        objectedBy: others
+          .slice(0, (index % 3) + 1)
+          .map(({ userId, displayName }) => ({ userId, displayName })),
+      })),
+    },
+    [`GET ${g}/expenses/${taxi.id}`]: withObjections(
+      expenseDetail(`${oneWord} ${longName}`, {
+        id: taxi.id,
+        amount: 3_000_000_000_00,
+        paid: [[others[1]!, 3_000_000_000_00]],
+        shares: people.slice(0, 3).map((one) => [one, 1_000_000_000_00]),
+      }),
+      objection(ama, `${oneWord} ${longName}`, {
+        status: 'ANSWERED',
+        answer: `${oneWord} ${longName}`,
+        answeredBy: { id: others[1]!.userId, displayName: longName },
+        canInsist: true,
+      }),
+      objection(others[0]!, `${longName} ${oneWord}`, { canAnswer: true }),
     ),
     [`GET ${g}/settlements`]: page(
       times(45, (index) => ({
         ...settlement,
         id: `settlement-${index}`,
+        // One for each thing a balance can say.
+        ...(index % 3 === 2 && { status: 'DISPUTED' as const }),
         payer: { id: `person-${index % 29}`, displayName: longName },
         recipient: { id: account.id, displayName: account.displayName },
-        amount: 1_000_000_000_00,
+        amount: index % 3 ? 999_999_999_99 : 1_000_000_000_00,
       })),
     ),
+    [`GET ${g}/settlements/${twice.id}`]: twice,
+    [`GET ${g}/settlements/${refused.id}`]: refused,
     [`GET ${g}/expenses`]: page(
       times(45, (index) =>
         expense(`${oneWord} ${longName} ${index}`, others.slice(0, 5), {

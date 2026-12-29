@@ -206,7 +206,7 @@ test('sends the amounts without the commas', async ({ page, api }) => {
 test('an amount typed back isn’t unsaved work', async ({ page, api }) => {
   api.set({ [`GET ${g}/balances`]: balancesOf([debt(ama, kofi, 123450)]) })
   await page.goto(`${g}/balances`)
-  await page.getByRole('link', { name: /^You pay Kofi/ }).click()
+  await page.getByRole('link', { name: /^You owe Kofi/ }).click()
   const field = page.getByLabel('You paid Kofi')
   await expect(field).toHaveValue('1,234.50')
   await select(field, '1,234.50'.length)

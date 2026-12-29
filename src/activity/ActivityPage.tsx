@@ -44,6 +44,14 @@ const showFilter = {
   ],
 }
 
+/** Without what the API only shows to admins. */
+const memberFilter = {
+  ...showFilter,
+  options: showFilter.options.filter(
+    ({ value }) => value !== 'JOIN_REQUEST' && value !== 'INVITE',
+  ),
+}
+
 const orderFilter = {
   name: 'sort',
   label: 'Order',
@@ -53,7 +61,7 @@ const orderFilter = {
   ],
 }
 
-/** Everything that changed in a group, for its admins. */
+/** Everything that changed in a group, for its members. */
 export function ActivityPage() {
   const { id = '' } = useParams()
   const { group, isAdmin } = useGroup(id)
@@ -77,27 +85,19 @@ export function ActivityPage() {
     <>
       <PageTitle>Activity</PageTitle>
       <div key={id} className="px-5 pt-1.5 pb-12 md:px-10">
-        {isAdmin ? (
-          <Feed groupId={id} currency={group.data.currency} />
-        ) : (
-          <AdminsOnly />
-        )}
+        <Feed groupId={id} currency={group.data.currency} isAdmin={isAdmin} />
       </div>
     </>
   )
 }
 
-const AdminsOnly = () => (
-  <EmptyState title="Only admins can see this">
-    Ask an admin of the group if you want to know what changed.
-  </EmptyState>
-)
+type FeedProps = { groupId: string; currency: string; isAdmin: boolean }
 
-function Feed({ groupId, currency }: { groupId: string; currency: string }) {
+function Feed({ groupId, currency, isAdmin }: FeedProps) {
   const { you, shapes, nameOf } = usePeople(groupId)
   const { members } = useMembers(groupId)
   const { query, values, tools } = useChoices([
-    showFilter,
+    isAdmin ? showFilter : memberFilter,
     {
       name: 'person',
       label: 'Done by',
@@ -114,9 +114,13 @@ function Feed({ groupId, currency }: { groupId: string; currency: string }) {
   })
   const data = useKept(list.data)
 
-  // They were an admin when the group was loaded.
+  // They were in the group when it was loaded.
   if (list.error instanceof ApiError && list.error.code === 'ACCESS_DENIED') {
-    return <AdminsOnly />
+    return (
+      <EmptyState title="Only members can see this">
+        You’re not in this group any more.
+      </EmptyState>
+    )
   }
   return (
     <>
