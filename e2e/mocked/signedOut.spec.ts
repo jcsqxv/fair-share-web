@@ -157,7 +157,7 @@ test('nothing on the landing page hides behind its bar', async ({ page }) => {
   const last = page.getByRole('button', { name: 'Create account' }).last()
   await last.focus()
   await expect(last).toBeInViewport({ ratio: 1 })
-  const heading = page.getByRole('heading', { name: 'How it works' })
+  const heading = page.getByRole('heading', { name: 'Make a group' })
   await heading.evaluate((element) => element.scrollIntoView())
   const bar = (await page.getByRole('banner').boundingBox())!
   expect(bar.y).toBe(0)

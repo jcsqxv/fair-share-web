@@ -131,7 +131,7 @@ it('mentions the invite only to someone who opened one', async () => {
 it('shows the landing page to nobody who opened an invite', async () => {
   open('/join/abc')
   await screen.findByRole('heading', { name: 'You’ve been invited to a group' })
-  expect(screen.queryByText('How it works')).not.toBeInTheDocument()
+  expect(screen.queryByText('Make a group')).not.toBeInTheDocument()
   expect(screen.getAllByRole('button')).toHaveLength(2)
 })
 
@@ -240,7 +240,10 @@ it('stays on the screen, busy, until Keycloak’s form opens', async () => {
   await click('Create account')
   expect(screen.getByRole('heading', heading)).toBeInTheDocument()
   const button = screen.getByRole('button', { name: 'Opening…' })
-  for (const one of screen.getAllByRole('button')) expect(one).toBeDisabled()
+  // The landing page's arrows also are buttons, which only scroll it.
+  const forms = { name: /^(Sign in|Create account|Opening…)$/ }
+  for (const one of screen.getAllByRole('button', forms))
+    expect(one).toBeDisabled()
   await userEvent.click(button)
   await click('Sign in')
   expect(signIn).toHaveBeenCalledTimes(1)
