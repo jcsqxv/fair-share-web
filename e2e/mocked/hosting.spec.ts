@@ -21,6 +21,8 @@ for (const path of [
   '/groups/check',
   '/join/aB3_x-9',
   '/auth/callback?code=a',
+  '/privacy',
+  '/terms',
   '/nowhere',
 ])
   test(`answers ${path} with the app and its headers`, async ({ request }) => {

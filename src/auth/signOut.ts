@@ -6,9 +6,17 @@ import { skipSessionCheck } from './sessionCheck'
 
 /**
  * How the session ended. "here-only": Keycloak still knows the person.
- * "expired": the API or Keycloak refused it.
+ * "expired": the API or Keycloak refused it. "leaving": the account is deleted,
+ * and Keycloak's page for deleting the sign-in is about to open.
+ * "sign-in-kept": the same, without having deleted the sign-in.
  */
-type Ending = 'signed-out' | 'here-only' | 'deleted' | 'expired'
+type Ending =
+  | 'signed-out'
+  | 'here-only'
+  | 'expired'
+  | 'leaving'
+  | 'deleted'
+  | 'sign-in-kept'
 
 // Signing out leads through Keycloak, so the tab has to remember it.
 const KEY = 'signedOut'
@@ -29,18 +37,24 @@ function set(ending: Ending | undefined) {
   listeners.forEach((listener) => listener())
 }
 
-/** Signs out here and at Keycloak, also after the account was deleted. */
-export async function signOut(ending: 'signed-out' | 'deleted') {
+/** Says how the session ended, once the account is deleted. */
+export function endAs(ending: 'leaving' | 'deleted' | 'sign-in-kept') {
+  isLeaving = ending === 'leaving'
+  set(ending)
+}
+
+/** Signs out here and at Keycloak. */
+export async function signOut() {
   // The next person here may not want it, and Keycloak follows the device.
   chooseAppearance('device')
   isLeaving = true
-  set(ending)
+  set('signed-out')
   // Or the tab would ask Keycloak at once whether they are signed in there.
   skipSessionCheck()
   try {
     await userManager.signoutRedirect()
   } catch {
-    if (ending === 'signed-out') set('here-only')
+    set('here-only')
     await endSession()
   } finally {
     // Only when the page is still here, or was brought back by the browser.

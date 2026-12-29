@@ -57,6 +57,8 @@ const pages = {
   'A recurring expense': `${g}/recurring-expenses/${recurring.id}`,
   'Edit a recurring expense': `${g}/recurring-expenses/${recurring.id}/edit`,
   Unsubscribed: '/unsubscribe?token=token',
+  'Privacy policy': '/privacy',
+  Terms: '/terms',
   'Not found': '/nowhere',
 }
 

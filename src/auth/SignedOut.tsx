@@ -1,10 +1,16 @@
+import type { ReactNode } from 'react'
+import { Link } from 'react-router'
+
 import { usePageTitle } from '@/app/usePageTitle'
 import { LogoBar } from '@/components/Logo'
 import { PlainPage } from '@/components/PlainPage'
 import { Button } from '@/components/ui/button'
 import { useSeeingSignedOut, useSignedOut } from './signOut'
 
-const words = {
+const words: Record<
+  NonNullable<ReturnType<typeof useSignedOut>>,
+  { title: string; message: ReactNode }
+> = {
   'signed-out': { title: 'You’re signed out', message: 'See you next time.' },
   'here-only': {
     title: 'You’re signed out here',
@@ -15,17 +21,38 @@ const words = {
     title: 'You were signed out',
     message: 'Sign in again to carry on.',
   },
+  leaving: {
+    title: 'Your account is deleted',
+    message: 'Next, delete your sign-in. Opening that page…',
+  },
   deleted: {
     title: 'Your account is deleted',
     message:
-      'Your sign-in still exists. If you use it again, you start with a new, empty account.',
+      'You’re signed out, and nothing about you is left in this browser.',
+  },
+  'sign-in-kept': {
+    title: 'Your account is deleted',
+    message: (
+      <>
+        Your sign-in still exists. If you use it again, you start with a new,
+        empty account. To have it deleted, write to the address in the{' '}
+        <Link
+          to="/privacy#who-is-responsible"
+          className="underline underline-offset-4 hover:no-underline"
+        >
+          privacy policy
+        </Link>
+        .
+      </>
+    ),
   },
 }
 
 type SignedOutProps = { isOpening: boolean; onSignIn: () => void }
 
 export function SignedOut({ isOpening, onSignIn }: SignedOutProps) {
-  const { title, message } = words[useSignedOut() ?? 'signed-out']
+  const ending = useSignedOut() ?? 'signed-out'
+  const { title, message } = words[ending]
   usePageTitle(title)
   useSeeingSignedOut()
   return (
@@ -33,14 +60,16 @@ export function SignedOut({ isOpening, onSignIn }: SignedOutProps) {
       <LogoBar isLink />
       <main className="flex flex-1 flex-col">
         <PlainPage title={title} message={message}>
-          <Button
-            size="lg"
-            className="max-md:w-full"
-            disabled={isOpening}
-            onClick={onSignIn}
-          >
-            {isOpening ? 'Opening…' : 'Sign in'}
-          </Button>
+          {ending !== 'leaving' && (
+            <Button
+              size="lg"
+              className="max-md:w-full"
+              disabled={isOpening}
+              onClick={onSignIn}
+            >
+              {isOpening ? 'Opening…' : 'Sign in'}
+            </Button>
+          )}
         </PlainPage>
       </main>
     </div>

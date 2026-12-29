@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/ui/avatar'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RequireCurrencies } from '@/money/RequireCurrencies'
+import { LegalLinks } from '@/legal/LegalLinks'
 import { AppearanceSection } from './AppearanceSection'
 import { ColoursSection } from './ColoursSection'
 import { DeleteSection } from './DeleteSection'
@@ -67,12 +68,16 @@ export function AccountPage({ section }: { section?: SectionId }) {
         <Loading label="Loading your account…" />
       ) : (
         <div className="grid items-start gap-x-[clamp(1.75rem,5vw,4rem)] px-5 pb-12 md:grid-cols-[minmax(280px,5fr)_minmax(0,7fr)] md:px-10 md:pt-3">
-          <nav
-            aria-label="Your account"
+          <div
             className={`[scrollbar-width:thin] md:sticky md:top-34 md:max-h-[calc(100svh-9.25rem)] md:overflow-y-auto ${section ? 'max-md:hidden' : ''}`}
           >
-            <SectionList account={account.data} open={open} />
-          </nav>
+            <nav aria-label="Your account">
+              <SectionList account={account.data} open={open} />
+            </nav>
+            <div className="mt-4 md:px-4">
+              <LegalLinks />
+            </div>
+          </div>
           <ViewTransition default="none" update={moves({ tab: 'tab' })}>
             <div className="min-w-0">
               {open === 'getting-paid' ? (
@@ -216,7 +221,7 @@ function SignOut() {
       description="You’ll need to sign in again to see your groups."
       confirmLabel="Sign out"
       dismissLabel="Stay signed in"
-      onConfirm={() => void signOut('signed-out')}
+      onConfirm={() => void signOut()}
     />
   )
 }

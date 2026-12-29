@@ -6,7 +6,7 @@ import { api, unwrap } from '@/api/client'
 import { describeFailure } from '@/api/describeFailure'
 import { ApiError } from '@/api/errors'
 import type { components } from '@/api/schema'
-import { signOut } from '@/auth/signOut'
+import { deleteSignIn } from '@/auth/deleteSignIn'
 import { ErrorReference } from '@/components/ErrorReference'
 import { EntryRow } from '@/components/EntryRow'
 import { Loading } from '@/components/Loading'
@@ -26,7 +26,7 @@ export function DeleteSection({ account }: DeleteSectionProps) {
   const unsettled = useUnsettledGroups()
   const remove = useMutation({
     mutationFn: () => unwrap(api.DELETE('/api/v1/account')),
-    onSuccess: () => signOut('deleted'),
+    onSuccess: () => deleteSignIn(),
     // A balance may have changed since the page loaded.
     onError: () =>
       queryClient.invalidateQueries({ queryKey: ['groups', 'list'] }),
@@ -119,9 +119,15 @@ export function DeleteSection({ account }: DeleteSectionProps) {
       )}
       <p className="mb-4 max-w-[60ch] text-pretty">
         This happens at once and can’t be undone. Your phone number and where
-        you get paid are deleted too. Past expenses stay, under the name
-        “Deleted user”. Your sign-in itself stays too, so with it you could
-        start a new account.
+        you get paid are deleted too, and in a second step your email and
+        password. Past expenses stay, under the name “Deleted user”. The{' '}
+        <Link
+          to="/privacy#deleting-your-account"
+          className="underline underline-offset-4 hover:no-underline"
+        >
+          privacy policy
+        </Link>{' '}
+        says what else stays.
       </p>
       <ConfirmDialog
         trigger={
@@ -130,7 +136,7 @@ export function DeleteSection({ account }: DeleteSectionProps) {
           </Button>
         }
         title="Delete your account?"
-        description="This can’t be undone."
+        description="This can’t be undone. Your email and password go too, in a second step: you give your password once more, then confirm."
         confirmLabel="Delete account"
         dismissLabel="Keep my account"
         destructive

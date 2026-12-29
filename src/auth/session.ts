@@ -6,6 +6,7 @@ import {
 } from 'oidc-client-ts'
 
 import { env } from '@/config/env'
+import { isAccountDeleted } from './accountDeleted'
 import { skipSessionCheck } from './sessionCheck'
 import { expireSession, forgetSignedOut } from './signOut'
 
@@ -23,7 +24,11 @@ export const userManager = new UserManager({
 
 // A sign-in or a renewal, not the reading of a stored session, which can come
 // after that session was refused.
-userManager.events.addUserLoaded(() => forgetSignedOut())
+userManager.events.addUserLoaded(() => {
+  // A renewal that was on its way when the account was deleted.
+  if (isAccountDeleted()) void endSession()
+  else forgetSignedOut()
+})
 
 let renewal: Promise<User | null> | undefined
 
@@ -56,6 +61,8 @@ const isRefusal = (error: unknown) =>
  * Throws when Keycloak couldn't be asked, which leaves the session as it is.
  */
 export async function getSession(): Promise<User | null> {
+  // A new token would make the API start a new account.
+  if (isAccountDeleted()) return null
   const user = await userManager.getUser()
   return user?.expired ? renew() : user
 }
