@@ -2,7 +2,14 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it } from 'vitest'
 
-import { group, groups, invite, joinRequest, pageOf } from '@/test/data'
+import {
+  account,
+  group,
+  groups,
+  invite,
+  joinRequest,
+  pageOf,
+} from '@/test/data'
 import { errors } from '@/test/errors'
 import { mockGet, mockGetError, mockPost } from '@/test/mockApi'
 import { mockGroup } from '@/test/mockGroup'
@@ -86,7 +93,7 @@ it('does so too when they joined a moment ago', async () => {
 })
 
 it('has no button to join a full group', async () => {
-  mockGet(url, { ...invite, groupFull: true })
+  mockGet(url, { ...invite, groupFull: true, memberLimit: 30 })
   await openApp(`/join/${code}`)
   const alert = await screen.findByRole('alert')
   expect(alert).toHaveTextContent('This group is full')
@@ -94,6 +101,14 @@ it('has no button to join a full group', async () => {
     'A group can have up to 30 people. Ask an admin to make room.',
   )
   expect(screen.queryByRole('button', { name: /join/i })).toBeNull()
+})
+
+it('names no number for a full group without one', async () => {
+  mockGet(url, { ...invite, groupFull: true, memberLimit: null })
+  await openApp(`/join/${code}`)
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'This group has no room. Ask an admin to make some.',
+  )
 })
 
 it('takes a member to a full group all the same', async () => {
@@ -137,4 +152,21 @@ it.each([
   const alert = await screen.findByRole('alert')
   expect(alert).toHaveTextContent(text)
   expect(alert).not.toHaveTextContent(/ID|aB3_x-9/)
+})
+
+it('has no button to join for someone at the limit on groups', async () => {
+  const active = groups.filter(({ status }) => status !== 'ARCHIVED').length
+  mockGet(url, invite)
+  await openApp(`/join/${code}`, () =>
+    mockGet('/api/v1/account', { ...account, groupLimit: active }),
+  )
+  expect(await screen.findByText(/that’s the most/)).toHaveTextContent(
+    'Leave one, or archive one you run, to join another.',
+  )
+  expect(screen.queryByRole('button', { name: 'Ask to join' })).toBeNull()
+  expect(screen.getByRole('link', { name: 'See your groups' })).toHaveAttribute(
+    'href',
+    '/',
+  )
+  expect(screen.getByRole('link', { name: 'Not now' })).toBeInTheDocument()
 })

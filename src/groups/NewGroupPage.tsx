@@ -20,8 +20,11 @@ import { CurrencySelect } from '@/money/CurrencySelect'
 import { currencyInWords } from '@/money/describeCurrency'
 import { checkDetails, type Details } from './details'
 import { DetailsFields } from './DetailsFields'
+import { GroupsLeft } from './GroupRoom'
 import { saveFirstCurrency } from './saveFirstCurrency'
+import { mostGroups } from './room'
 import { useFirstCurrency } from './useFirstCurrency'
+import { useGroupRoom } from './useGroupRoom'
 
 const fields = ['name', 'description', 'currency'] as const
 type Problems = Partial<Record<(typeof fields)[number], string>>
@@ -32,6 +35,14 @@ export function NewGroupPage() {
   const tell = useTell()
   const queryClient = useQueryClient()
   const account = useAccount()
+  const places = useGroupRoom()
+  // A group of the person's says how many can be in one, if one is loaded.
+  const memberLimit = queryClient
+    .getQueriesData<components['schemas']['GroupDetailDTO']>({
+      predicate: ({ queryKey }) =>
+        queryKey[0] === 'groups' && queryKey[2] === 'detail',
+    })
+    .find(([, group]) => group)?.[1]?.memberLimit
 
   const [details, setDetails] = useState<Details>({ name: '', description: '' })
   const [chosenCurrency, setCurrency] = useState<string>()
@@ -115,6 +126,27 @@ export function NewGroupPage() {
     )
   }
 
+  // Not after a try: what was typed stays, beside what the API answered.
+  if (places?.isFull && create.isIdle) {
+    return (
+      <>
+        <PageTitle>New group</PageTitle>
+        <div className="max-w-180 px-5 pb-10 md:px-10 md:pb-16">
+          <h2 className="text-xl leading-snug font-medium">
+            {mostGroups(places)}
+          </h2>
+          <p className="mt-2 mb-6 text-pretty">
+            Leave one, or archive one you run, to make a new one. Archived
+            groups don’t count.
+          </p>
+          <Button asChild size="lg">
+            <Link to="/">See your groups</Link>
+          </Button>
+        </div>
+      </>
+    )
+  }
+
   return (
     <div className="grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div>
@@ -167,6 +199,11 @@ export function NewGroupPage() {
                 ' This becomes your own currency too. You can change yours later.'}
             </p>
           </div>
+          {places && (
+            <p className="text-pretty text-muted-foreground">
+              <GroupsLeft {...places} />
+            </p>
+          )}
           <Button type="submit" size="lg" disabled={create.isPending}>
             {create.isPending ? 'Creating…' : 'Create group'}
           </Button>
@@ -176,6 +213,7 @@ export function NewGroupPage() {
         name={details.name.trim()}
         currency={currency}
         userId={account.data?.id}
+        memberLimit={memberLimit}
       />
     </div>
   )
@@ -186,11 +224,14 @@ function Preview({
   name,
   currency,
   userId,
+  memberLimit,
 }: {
   name: string
   currency: string
   /** Missing while the account is loading. */
   userId: string | undefined
+  /** Null or missing where no number is known. */
+  memberLimit: number | null | undefined
 }) {
   return (
     <div className="relative mx-5 mb-10 min-h-60 overflow-hidden block-you p-6 md:mt-8 md:mr-10 md:mb-0 md:ml-0">
@@ -211,7 +252,8 @@ function Preview({
           </p>
         </div>
         <p className="mt-10">
-          You’re the first member and the admin. Next, invite people.
+          You’re the first member and the admin. Next, invite people
+          {memberLimit == null ? '' : `: up to ${memberLimit} can be in it`}.
         </p>
       </div>
     </div>

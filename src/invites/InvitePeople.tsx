@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
 import { Segmented } from '@/components/ui/segmented'
 import { describeAdminError } from '@/groups/describeAdminError'
+import { room } from '@/groups/room'
 import { useGroup } from '@/groups/useGroup'
 import { useUpdateGroup } from '@/groups/useManageGroup'
 import { Hint } from '@/tour/Hint'
@@ -39,7 +40,9 @@ const durationOf = (value: Duration) =>
  * they can only be turned off.
  */
 export function InvitePeople({ groupId }: { groupId: string }) {
-  const { canChange } = useGroup(groupId)
+  const { group, canChange } = useGroup(groupId)
+  const places =
+    group.data && room(group.data.activeMembers.length, group.data.memberLimit)
   const links = useInviteLinks(groupId)
   const [duration, setDuration] = useState<Duration>('SEVEN_DAYS')
   const tell = useTell()
@@ -66,8 +69,27 @@ export function InvitePeople({ groupId }: { groupId: string }) {
   }
 
   if (!canChange && !links.data?.length) return null
+  if (canChange && places?.isFull) {
+    return (
+      <Section title="Invite people">
+        <div className="mb-6.5 bg-muted px-4.5 py-4">
+          <h3 className="text-lg leading-snug font-medium">
+            This group is full
+          </h3>
+          <p className="mt-1">
+            A group can have up to {places.limit} people. Remove someone to make
+            room. Your invite links work again after that.
+          </p>
+        </div>
+        <ApproveFirst groupId={groupId} />
+      </Section>
+    )
+  }
   return (
     <Section title={canChange ? 'Invite people' : 'Invite links'}>
+      {canChange && places?.isNear && (
+        <p className="mb-1 font-bold">Room for {places.left} more</p>
+      )}
       {canChange ? (
         <p className="mb-4">
           Make a link and send it to whoever you want in the group.

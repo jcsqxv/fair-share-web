@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { shapeOf } from '@/account/shapes'
 import { ApiError } from '@/api/errors'
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { firstName } from '@/expenses/draft'
 import { describeAdminError } from '@/groups/describeAdminError'
+import { room } from '@/groups/room'
 import { useGroup } from '@/groups/useGroup'
 import { ListTools } from '@/lists/ListTools'
 import { useChoices } from '@/lists/useChoices'
@@ -30,6 +31,9 @@ type RequestsToJoinProps = {
 /** The people waiting to be let into a group, for its admins. */
 export function RequestsToJoin({ groupId, only }: RequestsToJoinProps) {
   const { group, isAdmin, canChange } = useGroup(groupId)
+  const isFull =
+    group.data &&
+    room(group.data.activeMembers.length, group.data.memberLimit)?.isFull
   const requests = useRequestsToJoin(groupId)
   const { query, tools } = useChoices([], 'asked')
   const hasTools = !only && (requests.data?.length ?? 0) >= LONG
@@ -119,6 +123,7 @@ export function RequestsToJoin({ groupId, only }: RequestsToJoinProps) {
             request={request}
             // Nobody can come into an archived group.
             canLetIn={canChange}
+            isFull={isFull ?? false}
             isBusy={answer.isPending}
             onLetIn={() => answer.mutate({ request, letIn: true })}
             onDecline={() => decline(request)}
@@ -151,6 +156,8 @@ function describeAnswerError(error: Error, answer: Answer) {
 type RequestBlockProps = {
   request: JoinRequest
   canLetIn: boolean
+  /** There is no room, so letting in waits for someone to be removed. */
+  isFull: boolean
   isBusy: boolean
   onLetIn: () => void
   onDecline: () => void
@@ -159,11 +166,14 @@ type RequestBlockProps = {
 function RequestBlock({
   request: { user, createdAt },
   canLetIn,
+  isFull,
   isBusy,
   onLetIn,
   onDecline,
 }: RequestBlockProps) {
   const first = firstName(user.displayName)
+  const reason = useId()
+  const noRoom = canLetIn && isFull
   return (
     <li className="flex block-waiting flex-wrap items-center gap-x-4 gap-y-3 px-4.5 py-3.5">
       <Avatar shape={shapeOf(user.id)} tone="waiting" className="size-11" />
@@ -171,16 +181,23 @@ function RequestBlock({
         <p className="text-[min(1.1875rem,8.5vw)] leading-snug font-medium">
           {user.displayName} wants to join
         </p>
-        <p>
-          Asked {dayInText(createdAt)}
-          {!canLetIn && '. Nobody can join an archived group'}
+        <p id={reason}>
+          {noRoom ? (
+            `The group is full. Remove someone to let ${first} in.`
+          ) : (
+            <>
+              Asked {dayInText(createdAt)}
+              {!canLetIn && '. Nobody can join an archived group'}
+            </>
+          )}
         </p>
       </div>
       <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-2 max-md:basis-full max-md:justify-between">
         {canLetIn && (
           <Button
             className="max-w-full whitespace-normal wrap-anywhere"
-            disabled={isBusy}
+            disabled={isBusy || noRoom}
+            aria-describedby={noRoom ? reason : undefined}
             onClick={onLetIn}
           >
             Let {first} in
