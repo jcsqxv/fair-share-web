@@ -258,3 +258,28 @@ it('ends the session here when Keycloak can’t be reached', async () => {
   expect(document.documentElement).not.toHaveAttribute('data-appearance')
   expect(localStorage.getItem('appearance')).toBeNull()
 })
+
+it('says what another currency changes, before it is saved', async () => {
+  mockGet('/api/v1/currencies/supported', currencies)
+  await openApp('/account/profile')
+  const field = await screen.findByRole('combobox', { name: 'Your currency' })
+  await within(field).findByRole('option', { name: /^USD/ })
+  const usual = /^New groups start with it/
+  const note = () =>
+    screen
+      .getAllByRole('status')
+      .map(({ textContent }) => textContent)
+      .find((words) => words.startsWith('Your groups keep'))
+  expect(screen.getByText(usual)).toBeVisible()
+  expect(note()).toBeUndefined()
+
+  await userEvent.selectOptions(field, 'USD')
+  expect(note()).toBe(
+    'Your groups keep their own currency. What you owe and what you’re owed doesn’t change. From now on, new expenses also show your share in USD, and new groups start with it.',
+  )
+  expect(screen.queryByText(usual)).toBeNull()
+
+  await userEvent.selectOptions(field, 'GHS')
+  expect(note()).toBeUndefined()
+  expect(screen.getByText(usual)).toBeVisible()
+})
