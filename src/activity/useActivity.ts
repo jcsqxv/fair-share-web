@@ -11,7 +11,7 @@ type Filters = {
   isOldestFirst: boolean
 }
 
-/** What happened in a group, a page at a time. The API refuses non-admins. */
+/** What happened in a group, a page at a time. */
 export function useActivity(
   groupId: string,
   { query, type, actorId, isOldestFirst }: Filters,

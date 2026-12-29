@@ -117,11 +117,14 @@ it('shows members only what they can use', async () => {
     await screen.findByRole('button', { name: 'Leave group' }),
   ).toBeInTheDocument()
   expect(screen.queryByRole('textbox')).toBeNull()
-  expect(screen.queryByRole('link', { name: /^Activity/ })).toBeNull()
+  expect(screen.getByRole('link', { name: /^Activity/ })).toHaveAttribute(
+    'href',
+    `${home}/activity`,
+  )
   expect(screen.queryByRole('heading', { name: 'Archive' })).toBeNull()
 })
 
-it('leads admins to the activity', async () => {
+it('leads to the activity', async () => {
   await openApp(settings)
   expect(
     await screen.findByRole('link', { name: /^Activity/ }),

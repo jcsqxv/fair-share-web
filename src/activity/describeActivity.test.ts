@@ -148,7 +148,7 @@ it.each<[string, string, Parameters<typeof say>[1]]>([
   ],
   [
     'SETTLEMENT_INITIATED',
-    'Kofi paid you GHS 50.00',
+    'Kofi said they paid you GHS 50.00',
     { after: { recipientId: ama.userId, amount: 5000 } },
   ],
   ['SETTLEMENT_PROOF_SENT', 'Kofi sent new proof of a payment', {}],
