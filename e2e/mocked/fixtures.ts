@@ -4,7 +4,9 @@ import {
   account,
   activity,
   ama,
+  comment,
   currencies,
+  deletedComment,
   esi,
   expense,
   flatBalances,
@@ -22,6 +24,7 @@ import {
   pageOf,
   recurring,
   settlement,
+  taxi,
   toDo,
   wantsToJoin,
   yaw,
@@ -84,9 +87,12 @@ export class FakeApi {
       [`GET ${g}/balances/totals`]: flatTotals,
       [`GET ${g}/settlements`]: ({ url }) => page([settlement], url),
       [`GET ${g}/settlements/${settlement.id}`]: settlement,
+      [`GET ${g}/settlements/${settlement.id}/comments`]: pageOf(comments),
       [`GET ${g}/expenses`]: ({ url }) => page(expenses, url),
       [`GET ${g}/expenses/categories`]: ['Food', 'Home'],
       [`GET ${g}/expenses/${groceries.id}`]: groceries,
+      [`GET ${g}/expenses/${groceries.id}/comments`]: pageOf(comments),
+      [`GET ${g}/expenses/${taxi.id}/comments`]: pageOf(comments),
       [`GET ${g}/recurring-expenses`]: ({ url }) => page([recurring], url),
       [`GET ${g}/recurring-expenses/${recurring.id}`]: recurring,
       [`GET ${g}/join-requests`]: [wantsToJoin],
@@ -145,6 +151,16 @@ export const expenses = [
   expense('Groceries', [ama]),
   expense('Electricity', [kofi], { groupAmount: 12000, category: 'Home' }),
   expense('Taxi', [ama, esi], { groupAmount: 6000, expenseDate: '2026-12-24' }),
+]
+
+/** Newest first, as the API lists them. */
+export const comments = [
+  comment(kofi, 'No, from Osu.\nYou two got out at the junction.'),
+  deletedComment(esi, 'BY_AUTHOR'),
+  deletedComment(yaw, 'BY_ADMIN'),
+  comment(ama, 'Was this the one from the airport?', {
+    createdAt: '2026-12-25T18:40:00Z',
+  }),
 ]
 
 const notifications = [

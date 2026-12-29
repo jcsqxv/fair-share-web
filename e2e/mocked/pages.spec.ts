@@ -12,11 +12,12 @@ import {
   kofi,
   recurring,
   objection,
+  pageOf,
   settlement,
   taxi,
   withObjections,
 } from '../../src/test/data'
-import { expect, signIn, test } from './fixtures'
+import { comments, expect, signIn, test } from './fixtures'
 import { fillUp, refused, twice } from './longLists'
 
 const g = `/groups/${group.id}`
@@ -83,6 +84,7 @@ test.beforeEach(({ api }) =>
   api.set({
     [`GET ${g}/settlements/${twice.id}`]: twice,
     [`GET ${g}/settlements/${refused.id}`]: refused,
+    [`GET ${g}/settlements/${twice.id}/comments`]: pageOf(comments),
     [`GET ${g}/balances`]: balancesOf([debt(ama, kofi, 6240)]),
     [`GET ${g}/expenses/${taxi.id}`]: withObjections(
       taxi,

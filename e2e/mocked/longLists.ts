@@ -3,9 +3,12 @@ import {
   activity,
   ama,
   balancesOf,
+  comment,
   debt,
+  deletedComment,
   expense,
   expenseDetail,
+  groceries,
   group,
   groups,
   notification,
@@ -93,7 +96,28 @@ export function fillUp(api: FakeApi) {
         Number(url.searchParams.get('page') ?? 0),
         Number(url.searchParams.get('size') ?? 20),
       )
+  const longComments = page(
+    times(45, (index) =>
+      index % 5 === 4
+        ? {
+            ...deletedComment(others[index % 29]!, 'BY_ADMIN'),
+            id: `comment-${index}`,
+          }
+        : comment(
+            others[index % 29]!,
+            (index % 2 ? oneWord.repeat(20) : `${longName}\n`.repeat(20)).slice(
+              0,
+              500,
+            ),
+            { id: `comment-${index}` },
+          ),
+    ),
+  )
   api.set({
+    [`GET ${g}/expenses/${groceries.id}/comments`]: longComments,
+    [`GET ${g}/expenses/${taxi.id}/comments`]: longComments,
+    [`GET ${g}/settlements/${settlement.id}/comments`]: longComments,
+    [`GET ${g}/settlements/${twice.id}/comments`]: longComments,
     'GET /account': {
       ...account,
       phoneNumber: '+233245550134',
@@ -176,6 +200,7 @@ export function fillUp(api: FakeApi) {
       times(45, (index) =>
         expense(`${oneWord} ${longName} ${index}`, others.slice(0, 5), {
           groupAmount: 1_000_000_000_00,
+          commentCount: 120,
         }),
       ),
     ),
