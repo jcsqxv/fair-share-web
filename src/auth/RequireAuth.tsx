@@ -4,6 +4,7 @@ import { Outlet, useLocation } from 'react-router'
 
 import { MissingPage } from '@/app/lazyPages'
 import { getDestination, rememberDestination } from './destination'
+import { isOpenToAll } from './openToAll'
 import { Opening } from './Opening'
 import {
   forgetFailedCheck,
@@ -14,13 +15,20 @@ import { SignedOut } from './SignedOut'
 import { useSignedOut } from './signOut'
 import { SignIn, type Form } from './SignIn'
 
-// Apart, so that nobody who is signed in waits for it.
+// Apart, so that nobody who is signed in waits for them.
+const missing = (cause: unknown) => {
+  throw new MissingPage('The page didn’t arrive', { cause })
+}
 const LandingPage = lazy(() =>
   import('@/pages/LandingPage').then(
     ({ LandingPage }) => ({ default: LandingPage }),
-    (cause: unknown) => {
-      throw new MissingPage('The landing page didn’t arrive', { cause })
-    },
+    missing,
+  ),
+)
+const SignedOutLegalPage = lazy(() =>
+  import('@/legal/SignedOutLegalPage').then(
+    ({ SignedOutLegalPage }) => ({ default: SignedOutLegalPage }),
+    missing,
   ),
 )
 
@@ -33,8 +41,13 @@ export function RequireAuth() {
   // Said until the person tries to sign in, or opens another page. Why signing
   // in failed comes first.
   const isExpired = ending === 'expired' && !error?.source.startsWith('signin')
+  const isOpen = isOpenToAll(pathname)
   const isDue =
-    !isExpired && !isAuthenticated && !isLoading && isSessionCheckDue(error)
+    !isOpen &&
+    !isExpired &&
+    !isAuthenticated &&
+    !isLoading &&
+    isSessionCheckDue(error)
 
   // Without a form, so the person sees nothing of it. Never after the API
   // refused a token: Keycloak would issue the same one again, forever.
@@ -57,6 +70,14 @@ export function RequireAuth() {
   if (isAuthenticated) return <Outlet />
   // Pressing a button there counts as loading too, but must not empty the page.
   if (isDue || (isLoading && !opening)) return <Opening />
+
+  if (isOpen) {
+    return (
+      <Suspense fallback={<Opening />}>
+        <SignedOutLegalPage />
+      </Suspense>
+    )
+  }
 
   const open = (form: Form, to = returnTo) => {
     setOpening(form)

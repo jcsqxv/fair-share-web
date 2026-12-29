@@ -10,13 +10,18 @@ import { withMovement } from '@/app/movement'
 import { passPresses } from '@/app/passPresses'
 import { routes } from '@/app/routes'
 import { keepOutcome } from '@/auth/keycloakPage'
+import { isOpenToAll } from '@/auth/openToAll'
 import { getSession, returnPath, userManager } from '@/auth/session'
 import './index.css'
 
 // Renew a token that ran out while the tab was closed or asleep before the
 // first render, so the sign-in screen doesn't show to someone signed in.
 // Without an answer from Keycloak the app starts all the same.
-await getSession().catch(() => null)
+const session = getSession().catch(() => null)
+// These open to everyone, so a Keycloak that doesn't answer can't hold them up.
+await (isOpenToAll(window.location.pathname)
+  ? Promise.race([session, new Promise((go) => setTimeout(go, 2000))])
+  : session)
 
 passPresses()
 const router = withMovement(createBrowserRouter(routes))
