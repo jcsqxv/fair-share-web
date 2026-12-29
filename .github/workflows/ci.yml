@@ -99,7 +99,7 @@ jobs:
       - name: The image is of the installed Playwright
         run: |
           installed=$(node -p "require('@playwright/test/package.json').version")
-          image=$(node -p "require('/ms-playwright/.docker-info').driverVersion")
+          image=$(node -p "JSON.parse(fs.readFileSync('/ms-playwright/.docker-info')).driverVersion")
           if [ "$installed" != "$image" ]; then
             echo "::error::@playwright/test is $installed, but the image has the browsers of $image"
             exit 1
