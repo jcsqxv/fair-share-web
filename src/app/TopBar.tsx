@@ -82,7 +82,7 @@ function MainBar({ place, group }: BarProps) {
         })
   return (
     <header className="sticky top-0 z-10 bg-background [view-transition-name:bar]">
-      <div className="flex h-16 items-center gap-1.5 border-b px-5 md:gap-3 md:px-10">
+      <div className="flex h-16 items-center gap-1.5 page-bar border-b md:gap-3">
         <Link
           to="/"
           className={`mr-auto inline-flex min-h-11 shrink-0 items-center ${back ? 'max-md:hidden' : ''}`}
@@ -190,7 +190,7 @@ function Account() {
 function TourBar({ isLast }: { isLast: boolean }) {
   const leave = useLeave()
   return (
-    <header className="sticky top-0 z-10 [view-transition-name:bar] flex h-16 items-center justify-between gap-4 border-b bg-background px-5 md:px-10">
+    <header className="sticky top-0 z-10 [view-transition-name:bar] flex h-16 items-center justify-between gap-4 page-bar border-b bg-background">
       <Link to="/" className="inline-flex min-h-11 shrink-0 items-center">
         <Logo />
         <span className="sr-only">, home</span>
@@ -215,7 +215,7 @@ function Trail({ above, here, children }: TrailProps) {
   return (
     <nav
       aria-label="You are here"
-      className={`flex h-15 items-center gap-3 border-b px-10 text-md whitespace-nowrap max-md:hidden ${hasScrolled ? '' : 'border-transparent'}`}
+      className={`flex h-15 items-center gap-3 page-bar border-b text-md whitespace-nowrap max-md:hidden ${hasScrolled ? '' : 'border-transparent'}`}
     >
       {children}
       {above.map(({ label, to }) => (
@@ -252,7 +252,7 @@ type FormBarProps = { place: Place; group?: string; expense?: string }
 function FormBar({ place, group = '', expense = 'expense' }: FormBarProps) {
   const leave = useLeave()
   return (
-    <header className="sticky top-0 z-10 [view-transition-name:bar] flex h-16 items-center justify-between gap-4 border-b bg-background px-5 text-[min(var(--text-md),6vw)] md:px-10">
+    <header className="sticky top-0 z-10 [view-transition-name:bar] flex h-16 items-center justify-between gap-4 page-bar border-b bg-background text-[min(var(--text-md),6vw)]">
       <span data-tip-cut className="truncate font-bold">
         {place.isPayment ? (
           <PayTitle />

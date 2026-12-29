@@ -103,6 +103,44 @@
   }
 }
 
+/* On a large screen the content keeps to the middle. The room beside it counts
+   from the whole window, scrollbar included, so that nothing moves sideways
+   from a page without one to a page with one. */
+:root {
+  --page-width: 90rem;
+  --page-side: max(0px, (100vw - var(--page-width)) / 2);
+  /* What is left at the other side, for what is as wide as the window. */
+  --page-rest: max(0px, 100% - var(--page-side) - var(--page-width));
+}
+/* Around the content. As wide as the window itself, so that all of it moves
+   from page to page, with the bands that run across. */
+@utility page-content {
+  @media (width > 90rem) {
+    padding-right: var(--page-rest);
+    padding-left: var(--page-side);
+    /* Bands go below the scrollbar. */
+    overflow-x: clip;
+  }
+}
+/* A bar across the window, with what is in it in line with the content. */
+@utility page-bar {
+  --room: --spacing(5);
+  padding-right: calc(var(--page-rest) + var(--room));
+  padding-left: calc(var(--page-side) + var(--room));
+  @variant md {
+    --room: --spacing(10);
+  }
+}
+/* The same for a band or line inside the content. */
+@utility page-band {
+  --room: --spacing(5);
+  margin-inline: calc(-1 * var(--page-side));
+  padding-inline: calc(var(--page-side) + var(--room));
+  @variant md {
+    --room: --spacing(10);
+  }
+}
+
 @theme inline {
   --font-sans: 'Schibsted Grotesk Variable', Arial, sans-serif;
   /* No rounded corners, not even by accident. */
@@ -315,6 +353,13 @@
     @variant md {
       scroll-padding-top: --spacing(35);
     }
+    /* A percentage, so that the text size chosen in the browser counts. */
+    @media (width >= 2200px) {
+      font-size: 112.5%;
+    }
+  }
+  main {
+    @apply page-content;
   }
   body {
     @apply bg-background font-sans text-foreground;

@@ -13,7 +13,7 @@ export function GroupTabs({ id, name }: { id: string; name: string }) {
   return (
     <nav
       aria-label={name}
-      className="flex flex-wrap justify-between gap-x-2 border-b px-5 md:justify-start md:gap-8.5 md:px-10"
+      className="flex flex-wrap justify-between gap-x-2 page-band border-b md:justify-start md:gap-8.5"
     >
       {tabs.map(({ path, label }) => (
         <Link
