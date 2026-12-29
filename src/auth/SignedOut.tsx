@@ -5,7 +5,7 @@ import { usePageTitle } from '@/app/usePageTitle'
 import { LogoBar } from '@/components/Logo'
 import { PlainPage } from '@/components/PlainPage'
 import { Button } from '@/components/ui/button'
-import { useSeeingSignedOut, useSignedOut } from './signOut'
+import { forgetSignedOut, useSeeingSignedOut, useSignedOut } from './signOut'
 
 const words: Record<
   NonNullable<ReturnType<typeof useSignedOut>>,
@@ -29,6 +29,11 @@ const words: Record<
     title: 'Your account is deleted',
     message:
       'You’re signed out, and nothing about you is left in this browser.',
+  },
+  'all-deleted': {
+    title: 'Your account is deleted',
+    message:
+      'Your email and password are gone as well. Thank you for trying FairShare.',
   },
   'sign-in-kept': {
     title: 'Your account is deleted',
@@ -59,8 +64,19 @@ export function SignedOut({ isOpening, onSignIn }: SignedOutProps) {
     <div className="flex min-h-svh flex-col">
       <LogoBar isLink />
       <main className="flex flex-1 flex-col">
-        <PlainPage title={title} message={message}>
-          {ending !== 'leaving' && (
+        <PlainPage
+          title={title}
+          message={message}
+          // Nobody pressed anything just before it.
+          isAlert={ending === 'all-deleted'}
+        >
+          {ending === 'all-deleted' ? (
+            <Button asChild size="lg" className="max-md:w-full">
+              <Link to="/" replace onClick={forgetSignedOut}>
+                Back to the start
+              </Link>
+            </Button>
+          ) : ending !== 'leaving' ? (
             <Button
               size="lg"
               className="max-md:w-full"
@@ -69,7 +85,7 @@ export function SignedOut({ isOpening, onSignIn }: SignedOutProps) {
             >
               {isOpening ? 'Opening…' : 'Sign in'}
             </Button>
-          )}
+          ) : null}
         </PlainPage>
       </main>
     </div>

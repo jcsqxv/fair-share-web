@@ -16,7 +16,7 @@ test('opens for everyone while nothing else can be reached', async ({
   })
   await page.goto('/privacy')
   await expect(title(page)).toHaveText('Privacy policy')
-  await expect(page.getByText('Version from 1 January 2027')).toBeVisible()
+  await expect(page.getByText('Version from 2 January 2027')).toBeVisible()
   await expect(page.getByRole('link', { name: /@/ }).first()).toHaveAttribute(
     'href',
     /^mailto:/,

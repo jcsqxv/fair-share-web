@@ -5,6 +5,8 @@ import { Outlet, useLocation } from 'react-router'
 import { MissingPage } from '@/app/lazyPages'
 import { clearSides } from '@/components/alone'
 import { forgetAccountDeleted } from './accountDeleted'
+import { Deleting } from './Deleting'
+import { useDeletion } from './deletion'
 import { getDestination, rememberDestination } from './destination'
 import { isOpenToAll } from './openToAll'
 import { Opening } from './Opening'
@@ -40,11 +42,13 @@ export function RequireAuth() {
   const returnTo = getDestination(pathname, search + hash)
   const [opening, setOpening] = useState<Form>()
   const ending = useSignedOut()
+  const deletion = useDeletion()
   // Said until the person tries to sign in, or opens another page. Why signing
   // in failed comes first.
   const isExpired = ending === 'expired' && !error?.source.startsWith('signin')
   const isOpen = isOpenToAll(pathname)
   const isDue =
+    !deletion &&
     !isOpen &&
     !isExpired &&
     !isAuthenticated &&
@@ -77,6 +81,8 @@ export function RequireAuth() {
     if (isSignedOut) clearSides()
   }, [isSignedOut])
 
+  // Before anything that would ask the API for more with the same sign-in.
+  if (deletion) return <Deleting step={deletion} />
   if (isAuthenticated) return <Outlet />
   if (isOpening) return <Opening />
 

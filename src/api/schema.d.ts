@@ -14,6 +14,7 @@ export interface paths {
         get: operations["getAccountDetails"];
         put?: never;
         post?: never;
+        /** @description Deletes the account at once, and then what the person signs in with. Needs an access token of someone who has just signed in, by default at most 5 minutes ago by its `auth_time`, which a refreshed token keeps. Otherwise `403 FRESH_SIGN_IN_REQUIRED`, and `400 ACCOUNT_DELETION_BLOCKED` while a group isn't settled, with the groups in `details`. After either, nothing is deleted. */
         delete: operations["deleteAccount"];
         options?: never;
         head?: never;
@@ -180,6 +181,7 @@ export interface paths {
         /** @description The caller's groups. Paged with `page` and `size` (default 20, at most 100). `sort` by `lastActivityAt` or `name`; without it, most recent activity comes first. */
         get: operations["getGroups"];
         put?: never;
+        /** @description `409 GROUP_LIMIT_REACHED` when the caller is already in as many groups as a person can be. */
         post: operations["createGroup"];
         delete?: never;
         options?: never;
@@ -196,6 +198,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description `409 GROUP_FULL` when the group has no room, and `409 GROUP_LIMIT_REACHED` when the caller is already in as many groups as a person can be. Both also for asking to join; a request that already waits is answered as before. */
         post: operations["joinGroup"];
         delete?: never;
         options?: never;
@@ -576,6 +579,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description `409 APPROVAL_GROUP_FULL` when the group has no room, and `409 MEMBER_GROUP_LIMIT_REACHED` when the person is already in as many groups as a person can be. The request then stays as it is. */
         post: operations["approve"];
         delete?: never;
         options?: never;
@@ -1011,6 +1015,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccountDeletionDTO: {
+            /** @description Whether the email, password and sessions the person signs in with are deleted too. False when Keycloak couldn't be reached or refused: the account is deleted, and the person can delete their sign-in on Keycloak's page. */
+            signInDeleted: boolean;
+        };
         AuditLogDTO: {
             /** @enum {string} */
             action: "EXPENSE_CREATED" | "EXPENSE_UPDATED" | "EXPENSE_DELETED" | "EXPENSE_RESTORED" | "EXPENSE_OBJECTED" | "EXPENSE_OBJECTION_ANSWERED" | "EXPENSE_OBJECTION_INSISTED" | "EXPENSE_OBJECTION_ACCEPTED" | "EXPENSE_OBJECTION_ENDED" | "RECURRING_EXPENSE_CREATED" | "RECURRING_EXPENSE_UPDATED" | "RECURRING_EXPENSE_PAUSED" | "RECURRING_EXPENSE_RESUMED" | "RECURRING_EXPENSE_ENDED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_PROOF_SENT" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "MEMBER_ROLE_CHANGED" | "GROUP_CREATED" | "GROUP_UPDATED" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "INVITE_CREATED" | "INVITE_DEACTIVATED" | "INVITE_DELETED" | "JOIN_REQUESTED" | "JOIN_REQUEST_APPROVED" | "JOIN_REQUEST_REJECTED" | "JOIN_REQUEST_CANCELLED" | "ACCOUNT_DELETED";
@@ -1480,6 +1488,7 @@ export interface components {
         };
         InvitePreviewDTO: {
             approvalRequired: boolean;
+            groupFull: boolean;
             /** Format: uuid */
             groupId?: string | null;
             groupName: string;
@@ -2029,12 +2038,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No Content */
-            204: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionDTO"];
+                };
             };
             /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
             400: {

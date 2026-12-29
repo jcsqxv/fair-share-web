@@ -109,7 +109,7 @@ function SectionBody({
     case 'delete':
       return (
         <RequireCurrencies>
-          <DeleteSection />
+          <DeleteSection account={account} />
         </RequireCurrencies>
       )
   }

@@ -220,6 +220,7 @@ describe('in a group that someone else made', () => {
       groupName: group.name,
       memberCount: 3,
       approvalRequired: false,
+      groupFull: false,
       groupId: null,
     })
     mockPost('/api/v1/groups/join', group)

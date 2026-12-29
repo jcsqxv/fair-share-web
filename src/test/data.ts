@@ -618,6 +618,7 @@ export const invite: Schemas['InvitePreviewDTO'] = {
   groupName: 'Sunday football',
   memberCount: 14,
   approvalRequired: true,
+  groupFull: false,
   groupId: null,
 }
 

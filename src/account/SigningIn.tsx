@@ -12,6 +12,7 @@ import { Section } from '@/components/Section'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
+import { isGoogleOnly } from './isGoogleOnly'
 
 const failures: Record<KeycloakAction, string> = {
   UPDATE_EMAIL: 'Your email couldn’t be changed. You can try again.',
@@ -61,10 +62,7 @@ export function SigningIn({ account, isChanged, leavingRef }: SigningInProps) {
     }
   }
 
-  const { email, linkedProviders } = account
-  const isGoogleOnly =
-    linkedProviders.length > 0 &&
-    linkedProviders.every((name) => name.toLowerCase() === 'google')
+  const { email } = account
   const rows = [
     { action: 'UPDATE_EMAIL', title: 'Email', detail: email },
     {
@@ -80,7 +78,7 @@ export function SigningIn({ account, isChanged, leavingRef }: SigningInProps) {
           {problem}
         </Notice>
       )}
-      {isGoogleOnly ? (
+      {isGoogleOnly(account) ? (
         <p>
           You sign in with Google, as{' '}
           <span className="font-medium wrap-anywhere">{email}</span>. Change
