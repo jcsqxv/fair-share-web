@@ -11,6 +11,7 @@ import { ShapeArt } from '@/components/ShapeArt'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
+import { LegalLinks } from '@/legal/LegalLinks'
 
 /** What FairShare is, for anyone who isn't signed in. */
 export function LandingPage({ opening, onOpen }: SignInProps) {
@@ -128,6 +129,9 @@ export function LandingPage({ opening, onOpen }: SignInProps) {
           </div>
         </section>
       </main>
+      <footer className="page-bar border-t py-4">
+        <LegalLinks />
+      </footer>
     </div>
   )
 }

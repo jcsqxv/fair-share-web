@@ -375,6 +375,23 @@
   }
 }
 
+/* The legal texts on paper: only the text, dark on white. */
+@media print {
+  :root:has(.legal),
+  :root[data-appearance]:has(.legal) {
+    color-scheme: only light;
+    & header {
+      display: none;
+    }
+    & :is(h1, h2) {
+      break-after: avoid;
+    }
+    & :is(tr, li) {
+      break-inside: avoid;
+    }
+  }
+}
+
 /* From one page to the next. React gives what moves a name and one of these
    classes, and only while it moves. */
 @keyframes page-out {

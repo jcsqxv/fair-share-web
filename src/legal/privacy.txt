@@ -1,0 +1,74 @@
+## Privacy policy
+
+FairShare keeps what it needs to work out who owes whom, shows it only to your groups, and doesn’t sell it or use it for advertising. This page says what that means in detail.
+
+### Who is responsible
+
+FairShare is run by Jacobs Agyei, in Ghana. Write to fairshare@palmcircuit.com about anything on this page.
+
+### What FairShare keeps
+
+| What | Why |
+| --- | --- |
+| Your name, email address and password | To sign you in and show the others who you are. The password is stored in a form that nobody can read, not even us |
+| Your currency and settings | To show amounts and emails the way you chose |
+| Your phone number, if you add one | So that people in the groups you choose can reach you |
+| Where you get paid, if you add it: service or bank, number, name on the account | So that someone who owes you knows where to send the money |
+| Groups, expenses, shares, payments, comments, notes and objections | To work out and explain who owes whom |
+| Photos of receipts and proof of payments, and payment references | So that everyone can check them |
+| When you signed in and what you changed, with your IP address | To notice misuse and to find out what happened when something goes wrong |
+
+FairShare never asks for card numbers, PINs or the password of your bank or mobile money account. It can’t move money.
+
+### Who sees what
+
+- **Everyone in a group** sees its members’ names, its expenses, payments, photos, comments, balances and activity. New members also see what happened before they joined.
+- **Your phone number** shows only in the groups where you turn it on.
+- **Where you get paid** shows only to someone who owes money in a group where you are owed money, for as long as that is so. If you use the same number for both, they see your phone number that way.
+- **People with an invite link** see the group’s name and how many people are in it before they join.
+- **We** can see what is stored when we have to fix a fault or stop misuse, and not otherwise.
+
+Photos can show more than you intend. Cover anything on a receipt or a payment that the others shouldn’t see.
+
+### Companies that work for us
+
+FairShare runs on services of other companies. They process your data only to provide that service.
+
+| Company | What for | Where |
+| --- | --- | --- |
+| Fly.io | Runs FairShare | Frankfurt, Germany |
+| Aiven | The database | Frankfurt, Germany |
+| Cloudflare | Delivers the website, stores photos and backups | Worldwide network |
+| Resend | Sends emails | United States |
+
+So your data is processed outside Ghana. We give it to anyone else only if the law requires it.
+
+### Cookies and storage in your browser
+
+The sign-in page uses cookies to keep you signed in. The app stores your sign-in and a few settings in your browser, such as light or dark. There is no tracking, no advertising and no statistics by other companies.
+
+### Emails
+
+You get emails about your groups and reminders of what is open. You can turn both off in your account. Emails about the security of your account, such as a changed email address, always come.
+
+### How long it is kept
+
+- **Your account and your groups:** until you delete them or your account.
+- **IP addresses and sign-in records:** up to 90 days, also after you delete your account. They can include your email address.
+- **Backups:** encrypted, up to 14 days. What you delete is still in them until then.
+
+### Deleting your account
+
+You can delete it in the app once everything is settled in your groups. Your name, email address, phone number, payment details, settings, notifications and the text of your comments go straight away. A second step removes your sign-in, with its email address and password. If you skip that step, write to us and we delete it for you.
+
+Expenses and payments that you were part of stay, without your name, because the others’ balances depend on them. That includes their photos and notes, so remove what you don’t want to stay before you delete your account.
+
+### Your rights
+
+You can see and correct your data in the app, and delete it there. Write to us if you want a copy of it, want us to correct or delete something that you can’t change yourself, or object to how it is used. We answer within 30 days.
+
+If you aren’t satisfied, you can complain to the Data Protection Commission of Ghana, or to the authority where you live.
+
+### Changes
+
+We tell you by email or in the app before something important changes here. This version is from 1 January 2027.

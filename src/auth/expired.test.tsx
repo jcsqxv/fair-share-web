@@ -109,7 +109,7 @@ it('keeps the words of signing out on purpose', async () => {
   })
   await openApp('/account')
   await screen.findByRole('heading', { name: 'Your account' })
-  await act(() => signOut('signed-out'))
+  await act(() => signOut())
   expect(
     await screen.findByRole('heading', { name: 'You’re signed out' }),
   ).toBeInTheDocument()

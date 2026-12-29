@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 import {
   ama,
@@ -10,89 +10,11 @@ import {
 } from '../../src/test/data'
 import { mockEnv } from '../addresses'
 import { expect, test, today } from './fixtures'
+import { keycloak, mockKeycloak, signInOnce } from './keycloak'
 
 const g = `/groups/${group.id}`
-const keycloak = mockEnv.VITE_OIDC_AUTHORITY
-const expiresAt = today.getTime() / 1000 + 86_400
-const encode = (part: object) =>
-  Buffer.from(JSON.stringify(part)).toString('base64url')
-const idToken = `${encode({ alg: 'none' })}.${encode({
-  sub: 'user',
-  iss: keycloak,
-  aud: mockEnv.VITE_OIDC_CLIENT_ID,
-  exp: expiresAt,
-  iat: expiresAt - 86_400,
-})}.x`
-
 const dark = 'rgb(24, 24, 28)'
 const white = 'rgb(255, 255, 255)'
-
-/** Signs in once, so that the session can also end. */
-const signInOnce = (page: Page) =>
-  page.addInitScript(
-    ([key, user]) => {
-      // Before the app, as this runs on Keycloak's pages too.
-      if (location.port !== '3100' || sessionStorage.getItem('test')) return
-      sessionStorage.setItem('test', 'yes')
-      sessionStorage.setItem(key!, user!)
-    },
-    [
-      `oidc.user:${keycloak}:${mockEnv.VITE_OIDC_CLIENT_ID}`,
-      JSON.stringify({
-        access_token: 'token',
-        id_token: idToken,
-        token_type: 'Bearer',
-        scope: 'openid',
-        profile: { sub: 'user', iss: 'issuer', aud: 'client', exp: 0, iat: 0 },
-        expires_at: expiresAt,
-      }),
-    ],
-  )
-
-/** Keycloak, as far as signing in and out needs it. Counts the sign-ins. */
-async function mockKeycloak(context: BrowserContext) {
-  const asked: URL[] = []
-  const headers = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': '*',
-  }
-  await context.route(`${keycloak}/**`, async (route) => {
-    const url = new URL(route.request().url())
-    const goTo = (address: string) =>
-      route.fulfill({
-        contentType: 'text/html',
-        body: `<script>location.replace(${JSON.stringify(address)})</script>`,
-      })
-    if (url.pathname.endsWith('/openid-configuration'))
-      return route.fulfill({
-        headers,
-        json: {
-          issuer: keycloak,
-          authorization_endpoint: `${keycloak}/auth`,
-          token_endpoint: `${keycloak}/token`,
-          end_session_endpoint: `${keycloak}/logout`,
-        },
-      })
-    if (url.pathname.endsWith('/logout'))
-      return goTo(url.searchParams.get('post_logout_redirect_uri')!)
-    if (url.pathname.endsWith('/auth')) {
-      asked.push(url)
-      const { redirect_uri: back, state } = Object.fromEntries(url.searchParams)
-      return goTo(`${back}?code=c&state=${state}`)
-    }
-    return route.fulfill({
-      headers,
-      json: {
-        access_token: 'token',
-        id_token: idToken,
-        token_type: 'Bearer',
-        scope: 'openid',
-        expires_in: 86_400,
-      },
-    })
-  })
-  return asked
-}
 
 async function signOut(page: Page) {
   await page.getByRole('button', { name: 'Sign out' }).click()

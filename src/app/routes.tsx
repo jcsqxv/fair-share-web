@@ -84,6 +84,19 @@ const inLayout: RouteObject[] = [
       partOf: accountPlace,
     } satisfies Place,
   })),
+  // Linked from Keycloak's page for a new account, and open to everyone:
+  // RequireAuth has a frame of its own for them.
+  ...(['privacy', 'terms'] as const).map((name) => ({
+    path: `/${name}`,
+    lazy: lazyPage(
+      () => import('@/legal/LegalPage'),
+      ({ LegalPage }) => <LegalPage name={name} />,
+    ),
+    handle: {
+      title: name === 'privacy' ? 'Privacy policy' : 'Terms',
+      up: '/',
+    } satisfies Place,
+  })),
   {
     path: '/tour/:step?',
     lazy: lazyPage(

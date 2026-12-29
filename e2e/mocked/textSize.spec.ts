@@ -19,6 +19,8 @@ const pages = {
   Home: '/',
   Notifications: '/notifications',
   Account: '/account',
+  'Privacy policy': '/privacy',
+  Terms: '/terms',
   'New group': '/groups/new',
   'The tour': '/tour',
   'A group': g,

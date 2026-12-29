@@ -186,20 +186,24 @@ it('waits for the currencies before it shows amounts', async () => {
   )
 })
 
-it('deletes after asking, then ends the session', async () => {
+it('deletes after asking, then leaves for Keycloak without the tokens', async () => {
   mockGet('/api/v1/groups', pageOf(square))
   const sent = mockDelete(url, 'deleted')
+  // Can't be reached. What happens there is tested in a browser.
   const leave = vi
-    .spyOn(userManager, 'signoutRedirect')
-    .mockImplementation(() => userManager.removeUser())
+    .spyOn(userManager.metadataService, 'getAuthorizationEndpoint')
+    .mockRejectedValue(new TypeError('Failed to fetch'))
   chooseAppearance('dark')
   await openApp('/account/delete')
   expect(
     await screen.findByText(
-      /at once.*phone number and where you get paid are deleted too.*“Deleted user”.*sign-in itself stays/,
+      /at once.*phone number and where you get paid are deleted too.*second step your email and password.*“Deleted user”/,
     ),
   ).toBeInTheDocument()
   await press('Delete my account')
+  expect(screen.getByRole('alertdialog')).toHaveTextContent(
+    /email and password go too, in a second step/,
+  )
   expect(sent).toEqual([])
   await confirm('Delete account')
   expect(
@@ -208,6 +212,8 @@ it('deletes after asking, then ends the session', async () => {
   expect(sent).toHaveLength(1)
   expect(leave).toHaveBeenCalledOnce()
   expect(localStorage.getItem('appearance')).toBeNull()
+  expect(screen.getByText(/^Your sign-in still exists/)).toBeInTheDocument()
+  expect(await userManager.getUser()).toBeNull()
 })
 
 it('lists what the API says is in the way, and stays signed in', async () => {
@@ -220,7 +226,10 @@ it('lists what the API says is in the way, and stays signed in', async () => {
       { field: group.id, message: 'You’re the only admin of Flat 4B.' },
     ],
   })
-  const leave = vi.spyOn(userManager, 'signoutRedirect')
+  const leave = vi.spyOn(
+    userManager.metadataService,
+    'getAuthorizationEndpoint',
+  )
   await openApp('/account/delete')
   await press('Delete my account')
   await confirm('Delete account')
