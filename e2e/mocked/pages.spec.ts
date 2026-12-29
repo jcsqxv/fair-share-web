@@ -66,6 +66,43 @@ async function open(page: Page, path: string) {
   await page.waitForLoadState('networkidle')
 }
 
+/** A window wider than the content, with the width that the content may have. */
+const large = [
+  [2560, 90 * 18],
+  [1920, 90 * 16],
+] as const
+
+/** Nothing scrolls sideways, and the content keeps to the middle. */
+async function expectFits(page: Page, widths: readonly number[]) {
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 800 })
+    const over = await page.evaluate(
+      () => document.documentElement.scrollWidth - innerWidth,
+    )
+    expect(over, `wider than ${width}`).toBeLessThanOrEqual(0)
+  }
+}
+
+async function expectCentred(page: Page) {
+  for (const [width, most] of large) {
+    await expectFits(page, [width])
+    // Without what is only for screen readers, which is 1 px wide.
+    const edges = await page.evaluate(() => {
+      const across = '.page-bar, .page-band, :has(> .page-bar)'
+      const inside = [...document.querySelectorAll('header *, main *')].filter(
+        (element) => !element.matches(across) && element.clientWidth > 1,
+      )
+      const boxes = inside.map((element) => element.getBoundingClientRect())
+      return {
+        left: Math.round(Math.min(...boxes.map(({ left }) => left))),
+        right: Math.round(Math.max(...boxes.map(({ right }) => right))),
+      }
+    })
+    const side = (width - most) / 2
+    expect(edges, `at ${width}`).toEqual({ left: side, right: width - side })
+  }
+}
+
 async function expectAccessible(page: Page) {
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -115,13 +152,8 @@ for (const [name, path] of Object.entries(pages)) {
     fillUp(api)
     await signIn(page)
     await open(page, path)
-    for (const width of [1280, 640, 390, 320]) {
-      await page.setViewportSize({ width, height: 800 })
-      const over = await page.evaluate(
-        () => document.documentElement.scrollWidth - innerWidth,
-      )
-      expect(over, `wider than ${width}`).toBeLessThanOrEqual(0)
-    }
+    await expectCentred(page)
+    await expectFits(page, [1280, 640, 390, 320])
   })
 }
 
@@ -163,12 +195,9 @@ for (const [name, path] of [
       await page.emulateMedia({ colorScheme })
       await open(page, path)
       await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+      await expectCentred(page)
       for (const width of [1280, 640, 390, 320]) {
-        await page.setViewportSize({ width, height: 800 })
+        await expectFits(page, [width])
         await expectAccessible(page)
-        const over = await page.evaluate(
-          () => document.documentElement.scrollWidth - innerWidth,
-        )
-        expect(over, `wider than ${width}`).toBeLessThanOrEqual(0)
       }
     })
