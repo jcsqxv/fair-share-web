@@ -5,7 +5,6 @@ import { Link } from 'react-router'
 import { api, unwrap } from '@/api/client'
 import { describeFailure } from '@/api/describeFailure'
 import { ApiError } from '@/api/errors'
-import type { components } from '@/api/schema'
 import { deleteSignIn } from '@/auth/deleteSignIn'
 import { ErrorReference } from '@/components/ErrorReference'
 import { EntryRow } from '@/components/EntryRow'
@@ -13,16 +12,15 @@ import { Loading } from '@/components/Loading'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
+import { useGroupShapes } from '@/groups/groupAvatar'
 import { useGroups } from '@/groups/useGroups'
 import { formatMoney } from '@/money/money'
-import { shapeOf } from './shapes'
 import { useUnsettledGroups } from './useUnsettledGroups'
 
-type DeleteSectionProps = { account: components['schemas']['UserDetailDTO'] }
-
-export function DeleteSection({ account }: DeleteSectionProps) {
+export function DeleteSection() {
   const queryClient = useQueryClient()
   const groups = useGroups()
+  const shapes = useGroupShapes()
   const unsettled = useUnsettledGroups()
   const remove = useMutation({
     mutationFn: () => unwrap(api.DELETE('/api/v1/account')),
@@ -62,7 +60,7 @@ export function DeleteSection({ account }: DeleteSectionProps) {
               key={id}
               to={`/groups/${id}/balances`}
               avatar={{
-                shape: shapeOf(account.id),
+                shape: shapes.get(id),
                 tone: yourBalance > 0 ? 'you' : 'other',
               }}
               title={name}

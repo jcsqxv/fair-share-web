@@ -12,7 +12,7 @@ import type { components } from '@/api/schema'
 import { ErrorReference } from '@/components/ErrorReference'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import { groupAvatar } from '@/groups/groupAvatar'
+import { groupAvatar, useGroupShapes } from '@/groups/groupAvatar'
 import { useGroups } from '@/groups/useGroups'
 import { useToDo } from '@/groups/useToDo'
 import { SearchBox } from '@/lists/SearchBox'
@@ -193,6 +193,7 @@ function GroupLink({
   onChoose,
 }: GroupLinkProps) {
   const { pathname } = useLocation()
+  const shapes = useGroupShapes()
   const { name, yourBalance, currency } = group
   const to = `/groups/${group.id}${tab}`
   const isKnown = yourBalance === 0 || decimalsOf(currency) !== undefined
@@ -223,7 +224,7 @@ function GroupLink({
     >
       <span className="relative shrink-0">
         <Avatar
-          {...groupAvatar(group)}
+          {...groupAvatar(group, shapes)}
           className={isCollapsed ? 'size-9' : isPhone ? 'size-10' : 'size-7'}
         />
         {isCollapsed && <Count count={needs} isOnShape />}
