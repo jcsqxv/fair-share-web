@@ -4,6 +4,9 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Text as large as chosen on an Android phone. iPhones and iPads don't
+         know this, so a script below does it for them. -->
+    <meta name="text-scale" content="scale" />
     <title>FairShare</title>
     <meta
       name="description"
@@ -49,6 +52,41 @@
       } catch {
         // Not allowed to look, so it follows the device.
       }
+    </script>
+    <script>
+      // Text as large as chosen on an iPhone or iPad, where the size of this
+      // font tells. Before anything shows, or the text would jump.
+      ;(() => {
+        const FONT = '-apple-system-body'
+        const USUAL = 17
+        const MOST = 2
+        if (
+          // Only there. Safari on a Mac has the font, but no such choice.
+          !CSS.supports('-webkit-touch-callout', 'none') ||
+          !CSS.supports('font', FONT)
+        )
+          return
+        const root = document.documentElement
+        const { style } = root
+        const sizeNow = () => parseFloat(getComputedStyle(root).fontSize)
+        const follow = () => {
+          const before = style.fontSize
+          style.fontSize = ''
+          // Something else than the usual size: the browser does it by itself.
+          if (sizeNow() !== 16) return
+          style.setProperty('font', FONT)
+          const chosen = sizeNow()
+          style.removeProperty('font')
+          style.fontSize =
+            chosen > 0 ? `${100 * Math.min(chosen / USUAL, MOST)}%` : before
+        }
+        follow()
+        // It may have been changed in the meantime.
+        addEventListener('pageshow', follow)
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') follow()
+        })
+      })()
     </script>
     <script>
       // A tab that the browser brings back after a release asks for files that
@@ -121,6 +159,8 @@
         margin: 0;
       }
       #opening {
+        /* As in src/index.css. */
+        --spacing: clamp(4px, 0.25rem, 5px);
         color: light-dark(#17171c, #f4f4f6);
         font:
           1rem/1.5 Arial,
@@ -129,34 +169,34 @@
       #opening header {
         display: flex;
         box-sizing: border-box;
-        height: 4rem;
+        height: calc(var(--spacing) * 16);
         align-items: center;
         border-bottom: 1px solid light-dark(#dadae0, #3b3b44);
-        padding: 0 1.25rem;
+        padding: 0 calc(var(--spacing) * 5);
       }
       #opening svg {
-        width: 1.75rem;
+        width: calc(var(--spacing) * 7);
       }
       #opening main {
-        padding: 1.5rem 1.25rem;
+        padding: calc(var(--spacing) * 6) calc(var(--spacing) * 5);
       }
       #opening i {
         display: block;
-        height: 4rem;
-        margin-bottom: 0.25rem;
+        height: calc(var(--spacing) * 16);
+        margin-bottom: var(--spacing);
         background: light-dark(#eaeaee, #303038);
       }
       #opening i:first-child {
         width: min(18.75rem, 70%);
-        height: 3rem;
-        margin-bottom: 1.625rem;
+        height: calc(var(--spacing) * 12);
+        margin-bottom: calc(var(--spacing) * 6.5);
       }
       #opening i:nth-child(2) {
-        height: 12.5rem;
-        margin-bottom: 1.625rem;
+        height: calc(var(--spacing) * 50);
+        margin-bottom: calc(var(--spacing) * 6.5);
       }
       #opening .late {
-        margin: 1.625rem 0 0;
+        margin: calc(var(--spacing) * 6.5) 0 0;
         color: light-dark(#5c5c66, #ababb6);
         animation: opening-late 200ms 5s backwards;
       }
@@ -169,7 +209,7 @@
       #opening h1 {
         margin: 0;
         padding-top: clamp(0.75rem, 6vw, 3.5rem);
-        font-size: clamp(2rem, 5vw, 3rem);
+        font-size: clamp(min(2rem, 12vw), 5vw, 3rem);
         line-height: 1.1;
       }
       #opening h1 + p {
@@ -180,7 +220,7 @@
       #opening a {
         display: inline-flex;
         box-sizing: border-box;
-        min-height: 3.5rem;
+        min-height: calc(var(--spacing) * 14);
         align-items: center;
         border: 2px solid;
         padding: 0 1.625rem;
@@ -201,7 +241,7 @@
       @media (min-width: 48rem) {
         #opening header,
         #opening main {
-          padding-inline: 2.5rem;
+          padding-inline: calc(var(--spacing) * 10);
         }
       }
     </style>

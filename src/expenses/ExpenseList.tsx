@@ -51,7 +51,7 @@ export function ExpenseList({ groupId }: { groupId: string }) {
   }
   return (
     <section className="px-5 pt-6.5 pb-7.5 md:px-10 md:pt-10 md:pb-15">
-      <h2 className="mb-3.5 text-[1.625rem] leading-tight md:text-[2.125rem]">
+      <h2 className="mb-3.5 text-[min(1.625rem,9vw)] leading-tight md:text-[2.125rem]">
         Expenses
       </h2>
       <ExpenseFilters
@@ -133,8 +133,8 @@ function NoExpenses({ groupId }: { groupId: string }) {
   const hasDeleted = useHasDeleted(groupId).data
   const deletedOnes: Filters = { deleted: true, sort: 'newest' }
   return (
-    <section className="px-5 pt-7.5 pb-12 text-[1.0625rem] md:px-10">
-      <h2 className="text-[1.625rem] leading-tight md:text-[1.75rem]">
+    <section className="px-5 pt-7.5 pb-12 text-md md:px-10">
+      <h2 className="text-[min(1.625rem,9vw)] leading-tight md:text-[1.75rem]">
         Nothing here yet
       </h2>
       <p className="mt-2.5">

@@ -81,6 +81,28 @@
   color-scheme: dark;
 }
 
+/* Sizes. The root's font size follows the text size chosen on a phone or
+   tablet, so whatever holds text is in rem, or grows with what is in it. */
+@theme {
+  /* Room and controls grow less than text, which needs the width, and never
+     get smaller with it, or they would be hard to hit. */
+  --spacing: clamp(4px, 0.25rem, 5px);
+  /* Normal text: a little smaller on a phone, below. */
+  --text-md: 1.0625rem;
+}
+@layer theme {
+  @media (width < 48rem) {
+    :root {
+      --text-md: 1rem;
+      --text-lg: 1rem;
+      /* Titles have less room to grow. */
+      --text-xl: min(1.25rem, max(20px, 6vw));
+      --text-2xl: min(1.5rem, 9vw);
+      --text-4xl: min(2.25rem, 12vw);
+    }
+  }
+}
+
 @theme inline {
   --font-sans: 'Schibsted Grotesk Variable', Arial, sans-serif;
   /* No rounded corners, not even by accident. */
@@ -289,9 +311,9 @@
   }
   html {
     /* Keeps what has focus clear of the bars at the top and bottom. */
-    scroll-padding: 5rem 0 6rem;
+    scroll-padding: --spacing(20) 0 --spacing(24);
     @variant md {
-      scroll-padding-top: 8.75rem;
+      scroll-padding-top: --spacing(35);
     }
   }
   body {

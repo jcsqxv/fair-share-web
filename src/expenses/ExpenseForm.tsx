@@ -234,11 +234,15 @@ export function ExpenseForm({
         label="How much?"
         tone="you"
         value={draft.amount}
-        onValueChange={(amount, event) => {
-          const isRefused = refuseTooLarge(event, draft.amount, currency)
-          setWasRefused(isRefused)
+        onValueChange={(amount) => {
+          setWasRefused(false)
           setHasLeftAmount(false)
-          if (!isRefused) change({ amount })
+          change({ amount })
+        }}
+        isRefused={(amount) => refuseTooLarge(amount, draft.amount, currency)}
+        onRefused={() => {
+          setWasRefused(true)
+          setHasLeftAmount(false)
         }}
         onBlur={() => setHasLeftAmount(true)}
         placeholder={formatAmount(sums.total, currency)}

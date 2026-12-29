@@ -53,7 +53,7 @@ export function DeleteSection({ account }: DeleteSectionProps) {
   if (unsettled.length > 0) {
     return (
       <>
-        <p className="mb-3.5 text-[1.0625rem]">
+        <p className="mb-3.5 text-md">
           Settle these first. After that, you can delete your account here.
         </p>
         <ul className="border-b">
@@ -92,7 +92,7 @@ export function DeleteSection({ account }: DeleteSectionProps) {
             </Notice>
           ) : (
             <>
-              <p className="mb-3.5 text-[1.0625rem]">
+              <p className="mb-3.5 text-md">
                 Nothing was deleted. Sort these out first.
               </p>
               <ul className="border-b">

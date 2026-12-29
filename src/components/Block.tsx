@@ -48,7 +48,7 @@ export function Block({
       )}
       <div className="relative px-5 py-3.5 md:px-7 md:py-6.5 md:text-lg">
         {intro && <p className="mt-1 mb-5 md:mt-0 md:mb-8">{intro}</p>}
-        <p className="text-[1.1875rem] leading-tight font-bold tracking-[-0.02em] max-[22rem]:text-[1.0625rem] md:text-2xl md:leading-tight">
+        <p className="text-[min(1.1875rem,28px)] leading-tight font-bold tracking-[-0.02em] max-[22rem]:text-[1.0625rem] md:text-2xl md:leading-tight">
           {title}
         </p>
         {children}
@@ -58,8 +58,8 @@ export function Block({
 }
 
 const sizes = {
-  usual: 'text-[2.625rem] md:text-[clamp(2.625rem,5.9vw,4.75rem)]',
-  large: 'text-[4.75rem] md:text-[clamp(4.75rem,10.3vw,8.25rem)]',
+  usual: 'text-[min(2.625rem,48px)] md:text-[clamp(2.625rem,5.9vw,4.75rem)]',
+  large: 'text-[min(4.75rem,100px)] md:text-[clamp(4.75rem,10.3vw,8.25rem)]',
 }
 
 type AmountProps = {
@@ -82,7 +82,7 @@ export const Amount = ({
       'leading-none',
     )}
   >
-    <span className="text-base font-medium tracking-normal md:text-xl">
+    <span className="text-[min(1rem,20px)] leading-[1.5] font-medium tracking-normal md:text-xl">
       GHS
     </span>
     {children}
@@ -107,7 +107,7 @@ export function Balances({
   isBig = false,
 }: BalancesProps) {
   const shapeClassName = isBig ? 'h-[70%]' : undefined
-  const amountClassName = isBig ? 'max-md:text-[3.5rem]' : undefined
+  const amountClassName = isBig ? 'max-md:text-[min(3.5rem,60px)]' : undefined
   return (
     <div className="grid grid-cols-2 grid-rows-[3fr_2fr] gap-1">
       <Block
@@ -120,7 +120,7 @@ export function Balances({
       >
         <Amount
           size="large"
-          className={isBig ? 'max-md:text-[6.25rem]' : undefined}
+          className={isBig ? 'max-md:text-[min(6.25rem,120px)]' : undefined}
         >
           {owed}
         </Amount>

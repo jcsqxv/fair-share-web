@@ -51,7 +51,7 @@ export function WorkedOutPage() {
       <PageTitle>How it was worked out</PageTitle>
       <div
         key={id}
-        className="grid items-start gap-x-14 gap-y-10 px-5 pt-4 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+        className="grid items-start grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 px-5 pt-4 pb-12 md:px-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
       >
         <Totals groupId={id} />
         <Beside>
@@ -208,7 +208,7 @@ function MemberRow({ member, currency, isYou, children }: MemberRowProps) {
           {member.status !== 'ACTIVE' && ' (left)'}
         </span>
       </div>
-      <dl className="mb-4 grid grid-cols-2 gap-x-4.5 gap-y-2.5 pl-15 sm:grid-cols-4">
+      <dl className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(6.25rem,35%)),1fr))] gap-x-4.5 gap-y-2.5 pl-15 sm:grid-cols-4">
         {figures.map(([term, amount], index) => (
           <div key={term} className="min-w-0">
             <dt className="text-muted-foreground">{term}</dt>
@@ -248,21 +248,21 @@ function FewestPayments({ groupId, plan, currency }: FewestPaymentsProps) {
             {shown.map((one) => (
               <li
                 key={`${one.payerUserId} ${one.recipientUserId}`}
-                className="flex min-h-19 items-center gap-4 border-t py-2.5"
+                className="flex min-h-19 items-center gap-x-4 gap-y-1.5 border-t py-2.5 flex-wrap"
               >
                 <Avatar
                   shape={shapes.get(one.payerUserId)}
                   tone={one.payerUserId === you ? 'you' : 'other'}
                   className="size-11"
                 />
-                <span className="min-w-0 flex-1 text-lg leading-[1.3] font-medium wrap-anywhere">
+                <span className="min-w-0 flex-1 text-lg leading-[1.3] font-medium wrap-anywhere basis-[3.5rem]">
                   {sentence(
                     { id: one.payerUserId, name: one.payerDisplayName },
                     ['pay', 'pays'],
                     { id: one.recipientUserId, name: one.recipientDisplayName },
                   )}
                 </span>{' '}
-                <span className="text-xl font-medium">
+                <span className="ml-auto text-xl font-medium">
                   {formatAmount(one.amount, currency)}
                 </span>
               </li>

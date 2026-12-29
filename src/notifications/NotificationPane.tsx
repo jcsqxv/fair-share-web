@@ -177,9 +177,7 @@ function Message({ notification, hasBody = true, children }: MessageProps) {
   return (
     <Section title={<span className="wrap-anywhere">{title}</span>}>
       {hasBody && body && (
-        <p className="mb-2 text-[1.0625rem] wrap-anywhere whitespace-pre-line">
-          {body}
-        </p>
+        <p className="mb-2 text-md wrap-anywhere whitespace-pre-line">{body}</p>
       )}
       <p className="mb-6 text-muted-foreground">
         Sent {momentInText(createdAt)}
@@ -206,7 +204,7 @@ function Failure({ error, gone, onRetry }: FailureProps) {
     error instanceof ApiError &&
     (error.status === 403 || error.status === 404)
   ) {
-    return <p className="text-[1.0625rem]">{gone}</p>
+    return <p className="text-md">{gone}</p>
   }
   return (
     <Notice

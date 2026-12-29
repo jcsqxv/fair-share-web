@@ -34,9 +34,7 @@ export function SignedOut({ isOpening, onSignIn }: SignedOutProps) {
         <h1 className="text-4xl leading-[1.05] tracking-[-0.04em] md:text-[3.25rem]">
           {title}
         </h1>
-        <p className="mt-3 mb-6 max-w-[48ch] text-[1.0625rem] text-pretty">
-          {message}
-        </p>
+        <p className="mt-3 mb-6 max-w-[48ch] text-md text-pretty">{message}</p>
         <Button size="lg" disabled={isOpening} onClick={onSignIn}>
           {isOpening ? 'Opening…' : 'Sign in'}
         </Button>

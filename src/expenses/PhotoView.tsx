@@ -76,7 +76,7 @@ export function PhotoView({
           >
             <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-10">
               <div className="min-w-0 wrap-anywhere">
-                <Dialog.Title className="font-sans text-lg leading-[1.3] font-bold tracking-normal">
+                <Dialog.Title className="font-sans text-[1.125rem] leading-[1.3] font-bold tracking-normal">
                   Added by {whoAdded(photo)}
                 </Dialog.Title>
                 {nameMoment(photo.addedAt)}

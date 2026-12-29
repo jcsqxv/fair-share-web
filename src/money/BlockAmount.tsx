@@ -89,7 +89,7 @@ export function BlockAmount({
           className={
             hideCurrency
               ? 'sr-only'
-              : `mr-[0.1em] inline-block text-[max(0.3em,0.875rem)] leading-none tracking-normal ${isCurrencyBold ? 'font-bold' : 'font-medium'}`
+              : `mr-[0.1em] inline-block text-[max(0.3em,min(0.875rem,18px))] leading-none tracking-normal ${isCurrencyBold ? 'font-bold' : 'font-medium'}`
           }
         >
           {currency}&nbsp;

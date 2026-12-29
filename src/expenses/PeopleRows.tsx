@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 import { SearchIcon } from 'lucide-react'
 
 import type { Shape } from '@/account/shapes'
@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { formatAmount } from '@/money/money'
 import { refuseTooLarge } from '@/money/refuseTooLarge'
+import { useAmountField } from '@/money/useAmountField'
 import type { Person, Sums } from './draft'
 
 /** How many people fit on the page without a search. */
@@ -96,9 +97,9 @@ export function EqualRows({
           const { userId } = person
           const isOn = included.includes(userId)
           return (
-            <div className="flex min-h-15 items-center justify-between gap-4">
+            <div className="flex min-h-15 items-center justify-between gap-x-4 flex-wrap">
               <Checkbox
-                className="min-w-0 flex-1"
+                className="min-w-0 flex-1 basis-[9.5rem]"
                 label={
                   <PersonLabel
                     person={person}
@@ -115,7 +116,7 @@ export function EqualRows({
                   )
                 }
               />
-              <span className="text-lg">
+              <span className="ml-auto text-lg">
                 {isOn && formatAmount(shares.get(userId) ?? 0, currency)}
               </span>
             </div>
@@ -182,23 +183,16 @@ export function ExactRows({
               >
                 <PersonLabel person={person} shapes={shapes} isFull={isMany} />
               </label>
-              <Input
+              <PartInput
                 id={`${id}-${userId}`}
                 value={text}
-                onChange={(event) => {
-                  if (refuseTooLarge(event, text, currency)) return
-                  onChange({ ...texts, [userId]: event.target.value })
-                }}
+                onValueChange={(typed) =>
+                  onChange({ ...texts, [userId]: typed })
+                }
+                currency={currency}
                 aria-invalid={problem?.userId === userId || undefined}
                 aria-describedby={`${id}-check`}
-                inputMode="decimal"
-                autoComplete="off"
                 placeholder={filledIn}
-                // Room for all of a long one, on a line of its own if need be.
-                style={{
-                  width: `max(9.375rem, ${0.66 * (text || filledIn).length + 2.25}rem)`,
-                }}
-                className="max-w-full text-right"
               />
             </div>
           )
@@ -214,6 +208,42 @@ export function ExactRows({
           : undefined}
       </Check>
     </>
+  )
+}
+
+type PartInputProps = Omit<ComponentProps<typeof Input>, 'value'> & {
+  value: string
+  onValueChange: (value: string) => void
+  currency: string
+  placeholder: string
+}
+
+/** What one person paid, or their share. */
+function PartInput({
+  value,
+  onValueChange,
+  currency,
+  placeholder,
+  ...props
+}: PartInputProps) {
+  const field = useAmountField({
+    value,
+    onValueChange,
+    isRefused: (typed) => refuseTooLarge(typed, value, currency),
+  })
+  return (
+    <Input
+      {...props}
+      {...field}
+      inputMode="decimal"
+      autoComplete="off"
+      placeholder={placeholder}
+      // Room for all of a long one, on a line of its own if need be.
+      style={{
+        width: `max(9.375rem, ${0.66 * (field.value || placeholder).length + 2.25}rem)`,
+      }}
+      className="max-w-full text-right"
+    />
   )
 }
 
@@ -237,8 +267,8 @@ function Rows({ legend, people, isSearchable, actions, children }: ListProps) {
     <fieldset className="mt-2.5 min-w-0">
       <legend className="sr-only">{legend}</legend>
       {isSearchable && (
-        <div className="mb-2.5 flex gap-2">
-          <div className="relative min-w-0 flex-1">
+        <div className="mb-2.5 flex flex-wrap gap-2 md:flex-nowrap">
+          <div className="relative min-w-0 flex-[1_1_8rem]">
             <SearchIcon
               aria-hidden="true"
               className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
@@ -254,7 +284,7 @@ function Rows({ legend, people, isSearchable, actions, children }: ListProps) {
               onKeyDown={(event) => {
                 if (event.key === 'Enter') event.preventDefault()
               }}
-              className="h-12 pl-12"
+              className="h-[max(--spacing(12),2.25em)] pl-12"
             />
           </div>
           {actions}

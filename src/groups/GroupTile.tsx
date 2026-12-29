@@ -35,12 +35,12 @@ export function GroupTiles({ groups }: { groups: readonly Group[] }) {
   )
   return (
     <ul
-      className={`flex flex-wrap gap-1 md:grid ${tiles.length > 4 ? 'md:grid-cols-4' : 'md:grid-cols-[repeat(auto-fit,minmax(min(100%,14.375rem),1fr))]'}`}
+      className={`flex flex-wrap gap-1 md:grid ${tiles.length > 4 ? 'md:grid-cols-[repeat(auto-fit,minmax(max(23%,11rem),1fr))]' : 'md:grid-cols-[repeat(auto-fit,minmax(min(100%,14.375rem),1fr))]'}`}
     >
       {tiles.map(({ group, beside, amount, text, isWide }) => (
         <li
           key={group.id}
-          className={`min-w-0 grow ${isWide ? 'basis-full' : 'basis-[calc(50%-0.125rem)]'}`}
+          className={`min-w-0 grow ${isWide ? 'basis-full' : 'basis-[max(50%-0.125rem,8.5rem)]'}`}
         >
           <ViewTransition {...groupBlock(group.id)}>
             <Link
@@ -51,7 +51,7 @@ export function GroupTiles({ groups }: { groups: readonly Group[] }) {
                 shape={shapeOf(group.createdBy.id)}
                 className={`${art} ${group.yourBalance > 0 ? 'fill-you-shape' : 'fill-other-shape'}`}
               />
-              <span className="relative text-[1.1875rem] leading-[1.15] font-bold tracking-[-0.02em] wrap-anywhere md:text-[1.375rem]">
+              <span className="relative text-[min(1.1875rem,8.5vw)] leading-[1.15] font-bold tracking-[-0.02em] wrap-anywhere md:text-[1.375rem]">
                 {group.name}
               </span>{' '}
               <span className="relative">

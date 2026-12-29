@@ -47,10 +47,15 @@ export function FormRow({
         }}
         className={`flex min-h-16 w-full cursor-pointer items-center gap-3.5 py-1.5 text-left text-ink ${isRed ? '' : 'hover:bg-muted'}`}
       >
-        <span className="w-24 shrink-0 text-muted-foreground">{label}</span>{' '}
-        <span className="flex h-7 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 overflow-hidden text-lg font-medium">
-          <span className="max-w-full truncate">{value}</span>
-          {art}
+        {/* Under each other once the text is too large for one line. */}
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5">
+          <span className="min-w-24 text-muted-foreground">{label}</span>{' '}
+          <span className="flex h-[max(--spacing(7),1.5556em)] min-w-0 flex-[1_1_7rem] flex-wrap items-center gap-x-2.5 overflow-hidden text-[min(var(--text-lg),7vw)] leading-[1.5556] font-medium">
+            <span className="min-h-full max-w-full content-center truncate">
+              {value}
+            </span>
+            {art}
+          </span>
         </span>
         <ChevronDownIcon
           aria-hidden="true"

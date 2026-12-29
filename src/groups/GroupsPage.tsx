@@ -225,7 +225,7 @@ const describeCount = (count: number) =>
 
 function FirstGroup() {
   return (
-    <div className="grid gap-x-14 gap-y-9 px-5 pt-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start md:px-10 md:pt-7.5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-9 px-5 pt-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start md:px-10 md:pt-7.5">
       <section className="relative overflow-hidden block-you p-7 pb-9">
         <svg
           aria-hidden="true"
@@ -238,7 +238,7 @@ function FirstGroup() {
           <h2 className="text-2xl leading-tight md:text-[1.75rem]">
             Make your first group
           </h2>
-          <p className="mt-2.5 mb-6 text-[1.0625rem]">
+          <p className="mt-2.5 mb-6 text-md">
             A flat, a trip, a Friday lunch. Anything you pay for together.
           </p>
           <Button asChild size="lg">
@@ -250,7 +250,7 @@ function FirstGroup() {
         <h2 className="text-2xl leading-tight md:text-[1.75rem]">
           Got an invite link?
         </h2>
-        <p className="mt-2.5 mb-5 text-[1.0625rem]">
+        <p className="mt-2.5 mb-5 text-md">
           Paste it here. You’re in straight away, or once an admin says yes.
         </p>
         <Button asChild size="lg" variant="outline">

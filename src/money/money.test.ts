@@ -6,6 +6,7 @@ import {
   formatAmount,
   formatBalance,
   formatMoney,
+  groupDigits,
   parseAmount,
   toAmountText,
 } from './money'
@@ -65,6 +66,31 @@ describe('formatting', () => {
   it('counts IQD in thousandths, like the API', () => {
     expect(formatAmount(12345, 'IQD')).toBe('12.345')
   })
+})
+
+describe('grouping', () => {
+  it.each([
+    ['', ''],
+    ['1', '1'],
+    ['123', '123'],
+    ['1234', '1,234'],
+    ['123456', '123,456'],
+    ['1234567', '1,234,567'],
+    ['1234.', '1,234.'],
+    ['1234567.891', '1,234,567.891'],
+    ['0.12345', '0.12345'],
+    [' 1234 ', ' 1,234 '],
+    ['-1234', '-1,234'],
+  ])('shows %j as %j', (text, shown) => {
+    expect(groupDigits(text)).toBe(shown)
+  })
+
+  it.each(['1234,5', '12,50', '1,234.50', '1,2345', '1.234.567', '1234a', '.'])(
+    'leaves %j as it is',
+    (text) => {
+      expect(groupDigits(text)).toBe(text)
+    },
+  )
 })
 
 describe('balances in colour blocks', () => {

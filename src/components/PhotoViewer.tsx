@@ -31,12 +31,12 @@ export function PhotoViewer({
           className="fixed inset-0 z-50 flex flex-col bg-behind-photo text-foreground outline-none"
         >
           <div className="flex items-center gap-2.5 block-ink py-2 pr-2.5 pl-5 md:px-10">
-            <Dialog.Title className="min-w-0 flex-1 truncate text-[1.1875rem] font-bold tracking-tight">
+            <Dialog.Title className="min-w-0 flex-1 truncate text-[min(1.1875rem,6vw)] font-bold tracking-tight">
               {title}
             </Dialog.Title>
             <Button
               variant="link"
-              className="min-h-11 px-2.5 text-current"
+              className="min-h-11 px-2.5 text-[min(1rem,5.5vw)] text-current"
               onClick={() => setIsFull(!isFull)}
             >
               {isFull ? 'Fit to screen' : 'Full size'}

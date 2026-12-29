@@ -29,10 +29,10 @@ export function SignIn({ opening, onOpen }: SignInProps) {
       <main className="grid flex-1 max-md:grid-rows-[1fr_auto] md:grid-cols-[minmax(0,6fr)_5fr]">
         <Tiles />
         <div className="max-w-160 self-center px-5 pt-7.5 pb-9 md:py-10 md:px-[clamp(1.25rem,6vw,5.625rem)]">
-          <h1 className="text-[clamp(2.75rem,6.4vw,5rem)] leading-[1.1]">
+          <h1 className="text-[clamp(min(2.75rem,14vw),6.4vw,5rem)] leading-[1.1]">
             You’ve been invited to a group
           </h1>
-          <p className="mt-4.5 mb-7 text-[1.1875rem] text-pretty">
+          <p className="mt-4.5 mb-7 text-[1.0625rem] text-pretty md:text-[1.1875rem]">
             Create an account or sign in to join it. FairShare keeps track of
             what you spend together and who owes whom.
           </p>

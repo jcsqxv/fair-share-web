@@ -24,7 +24,7 @@ const You = () => (
 )
 
 const Expense = () => (
-  <div className="grid grid-rows-[1fr_auto]">
+  <div className="grid grid-cols-[minmax(0,1fr)] grid-rows-[1fr_auto]">
     <Block tone="you" shape="quarter" title="Light bill">
       <Amount className="max-md:absolute max-md:top-3.5 max-md:right-5 max-md:mt-0">
         330
@@ -56,7 +56,9 @@ const Expense = () => (
           className="flex min-h-11.75 items-center justify-between gap-4 border-b md:min-h-17 md:last:border-b-0"
         >
           <dt className="text-muted-foreground">{term}</dt>
-          <dd className="flex items-center gap-1 font-medium">{value}</dd>
+          <dd className="flex flex-wrap items-center justify-end gap-1 font-medium">
+            {value}
+          </dd>
         </div>
       ))}
     </dl>
