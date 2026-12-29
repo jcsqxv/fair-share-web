@@ -25,6 +25,7 @@ import { useChoices } from '@/lists/useChoices'
 import { useKept } from '@/lists/useKept'
 import { describeFound } from '@/lists/words'
 import { describeActivity } from './describeActivity'
+import { linkTo } from './linkTo'
 import { useActivity, type Activity } from './useActivity'
 
 const PAGE = 20
@@ -199,17 +200,6 @@ function Feed({ groupId, currency, isAdmin }: FeedProps) {
       )}
     </>
   )
-}
-
-/** The page of what it was about, when that has one. */
-function linkTo({ resourceType, resourceId }: Activity, groupId: string) {
-  const parts: Partial<Record<Activity['resourceType'], string>> = {
-    EXPENSE: 'expenses',
-    SETTLEMENT: 'settlements',
-    RECURRING_EXPENSE: 'recurring-expenses',
-  }
-  const part = parts[resourceType]
-  return part && `/groups/${groupId}/${part}/${resourceId}`
 }
 
 type ActivityRowProps = ReturnType<typeof describeActivity> & {

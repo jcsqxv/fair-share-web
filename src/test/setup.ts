@@ -46,6 +46,8 @@ beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 beforeEach(() => {
   forgetDecimals()
   rememberDecimals(currencies)
+  // Its links are on every page, and have tests of their own.
+  localStorage.setItem('sidebars', '{"isLeftHidden":true}')
 })
 afterEach(() => {
   cleanup()

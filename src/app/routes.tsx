@@ -133,7 +133,12 @@ const inLayout: RouteObject[] = [
       () => import('@/invites/InvitePage'),
       ({ InvitePage }) => <InvitePage />,
     ),
-    handle: { title: 'Join a group', up: '/', task: true },
+    handle: {
+      title: 'Join a group',
+      up: '/',
+      task: true,
+      isAlone: true,
+    } satisfies Place,
   },
   {
     path: group,

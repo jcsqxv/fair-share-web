@@ -183,7 +183,7 @@ export function NotificationsPage() {
           </p>
         </Section>
       ) : (
-        <div className="grid items-start gap-x-[clamp(1.75rem,5vw,4rem)] px-5 pb-12 md:grid-cols-[minmax(280px,5fr)_minmax(0,7fr)] md:px-10 md:pt-3">
+        <div className="grid items-start gap-x-[clamp(1.75rem,5*var(--page-part),4rem)] px-5 pb-12 md:grid-cols-[minmax(280px,5fr)_minmax(0,7fr)] md:px-10 md:pt-3">
           <nav
             aria-label="Notifications"
             className={`[scrollbar-width:thin] md:sticky md:top-34 md:max-h-[calc(100svh-9.25rem)] md:overflow-y-auto ${id ? 'max-md:hidden' : ''}`}

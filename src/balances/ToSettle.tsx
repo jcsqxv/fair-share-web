@@ -183,7 +183,7 @@ function PlannedBlock({
         {label}
       </span>{' '}
       <span
-        className={`text-[min(2rem,10vw)] leading-none font-black tracking-[-0.03em] wrap-anywhere md:text-right md:whitespace-nowrap ${isLong ? 'max-md:col-start-2 max-md:text-[min(1.5rem,7.5vw)]' : ''}`}
+        className={`text-[min(2rem,10vw)] leading-none font-black tracking-[-0.03em] wrap-anywhere md:text-right md:text-[min(2rem,6*var(--page-part))] md:whitespace-nowrap ${isLong ? 'max-md:col-start-2 max-md:text-[min(1.5rem,7.5vw)]' : ''}`}
       >
         <span className="sr-only">{currency} </span>
         {text(amount)}

@@ -70,8 +70,8 @@ async function open(page: Page, path: string) {
 
 /** A window wider than the content, with the width that the content may have. */
 const large = [
-  [2560, 90 * 18],
-  [1920, 90 * 16],
+  [2560, 110 * 18],
+  [1920, 110 * 16],
 ] as const
 
 /** Nothing scrolls sideways, and the content keeps to the middle. */
@@ -85,23 +85,29 @@ async function expectFits(page: Page, widths: readonly number[]) {
   }
 }
 
+/** In the middle of what the sidebars leave. */
 async function expectCentred(page: Page) {
   for (const [width, most] of large) {
     await expectFits(page, [width])
     // Without what is only for screen readers, which is 1 px wide.
     const edges = await page.evaluate(() => {
       const across = '.page-bar, .page-band, :has(> .page-bar)'
-      const inside = [...document.querySelectorAll('header *, main *')].filter(
-        (element) => !element.matches(across) && element.clientWidth > 1,
-      )
+      const inside = [
+        ...document.querySelectorAll('header nav *, main *'),
+      ].filter((element) => !element.matches(across) && element.clientWidth > 1)
       const boxes = inside.map((element) => element.getBoundingClientRect())
       return {
         left: Math.round(Math.min(...boxes.map(({ left }) => left))),
         right: Math.round(Math.max(...boxes.map(({ right }) => right))),
+        // What is on the left of it.
+        beside: document.querySelector('nav[data-sidebar]')?.clientWidth ?? 0,
       }
     })
-    const side = (width - most) / 2
-    expect(edges, `at ${width}`).toEqual({ left: side, right: width - side })
+    const side = Math.max(0, (width - edges.beside - most) / 2)
+    expect(edges, `at ${width}`).toMatchObject({
+      left: edges.beside + side,
+      right: width - side,
+    })
   }
 }
 
@@ -140,7 +146,7 @@ test.beforeEach(({ api }) =>
 for (const [name, path] of Object.entries(pages)) {
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`${name} is accessible, ${colorScheme}`, async ({ page }) => {
-      await signIn(page)
+      await signIn(page, {})
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
       await open(page, path)
       await expectAccessible(page)
@@ -152,10 +158,11 @@ for (const [name, path] of Object.entries(pages)) {
   // 640 is a computer at 200% zoom, and 320 at 400%.
   test(`${name} fits any width when full`, async ({ page, api }) => {
     fillUp(api)
-    await signIn(page)
+    await signIn(page, {})
     await open(page, path)
     await expectCentred(page)
-    await expectFits(page, [1280, 640, 390, 320])
+    // 1101 and 768 leave the page the least beside the groups.
+    await expectFits(page, [1280, 1101, 768, 640, 390, 320])
   })
 }
 

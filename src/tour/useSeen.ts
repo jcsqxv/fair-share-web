@@ -14,6 +14,7 @@ export type SeenName =
   | 'hint-photos'
   | 'hint-worked-out'
   | 'hint-approve-people'
+  | 'hint-sidebar'
 
 // This tab's own list, for when the API couldn't save one.
 const keyOf = (accountId: string) => `seen:${accountId}`

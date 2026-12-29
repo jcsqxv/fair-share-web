@@ -23,6 +23,7 @@ export const account: Schemas['UserDetailDTO'] = {
     'hint-approve-people',
     'hint-photos',
     'hint-recurring',
+    'hint-sidebar',
     'hint-worked-out',
     'tour',
   ],

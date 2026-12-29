@@ -35,12 +35,15 @@ const sizes = {
   medium:
     'text-[min(4.25rem,calc(100cqi/var(--width)))] md:text-[min(6.5rem,calc(100cqi/var(--width)))]',
   /** The person's own, above or beside those of others. */
-  own: 'text-[min(clamp(4.75rem,10vw,7.75rem),calc(100cqi/var(--width)))]',
-  person: 'text-[min(clamp(2.5rem,5.4vw,4.25rem),calc(100cqi/var(--width)))]',
+  own: 'text-[min(clamp(4.75rem,10*var(--page-part),7.75rem),calc(100cqi/var(--width)))]',
+  person:
+    'text-[min(clamp(2.5rem,5.4*var(--page-part),4.25rem),calc(100cqi/var(--width)))]',
   /** One of a grid of groups. */
-  tile: 'text-[min(2.5rem,calc(100cqi/var(--phone-width)))] md:text-[min(clamp(2.375rem,5vw,3.375rem),calc(100cqi/var(--width)))]',
-  total: 'text-[min(clamp(3.5rem,10vw,6.5rem),calc(100cqi/var(--width)))]',
-  payment: 'text-[min(clamp(4rem,9vw,6.75rem),calc(100cqi/var(--width)))]',
+  tile: 'text-[min(2.5rem,calc(100cqi/var(--phone-width)))] md:text-[min(clamp(2.375rem,5*var(--page-part),3.375rem),calc(100cqi/var(--width)))]',
+  total:
+    'text-[min(clamp(3.5rem,10*var(--page-part),6.5rem),calc(100cqi/var(--width)))]',
+  payment:
+    'text-[min(clamp(4rem,9*var(--page-part),6.75rem),calc(100cqi/var(--width)))]',
 }
 
 /** A balance as large as its block of colour allows, on one line. */

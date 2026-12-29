@@ -103,19 +103,35 @@
   }
 }
 
-/* On a large screen the content keeps to the middle. The room beside it counts
-   from the whole window, scrollbar included, so that nothing moves sideways
-   from a page without one to a page with one. */
+/* The content fills what the sidebars leave, and keeps to the middle once that
+   is wider. The room beside it counts from the whole window, scrollbar included,
+   so that nothing moves sideways from a page without one to a page with one. */
 :root {
-  --page-width: 90rem;
-  --page-side: max(0px, (100vw - var(--page-width)) / 2);
+  /* What the sidebars take. The app sets both, and index.html before it. */
+  --left: 0px;
+  --right: 0px;
+  --page-width: 110rem;
+  --page-room: calc(100vw - var(--left) - var(--right));
+  --page-side: max(0px, (var(--page-room) - var(--page-width)) / 2);
   /* What is left at the other side, for what is as wide as the window. */
-  --page-rest: max(0px, 100% - var(--page-side) - var(--page-width));
+  --page-rest: max(
+    0px,
+    100% - var(--left) - var(--right) - var(--page-side) - var(--page-width)
+  );
+  /* A hundredth of the content's width, for sizes that grow with it: `vw`
+     doesn't know about the sidebars. */
+  --page-part: calc(min(var(--page-room), var(--page-width)) / 100);
 }
-/* Around the content. As wide as the window itself, so that all of it moves
-   from page to page, with the bands that run across. */
+/* Between the sidebars. */
+@utility page-between {
+  margin-right: var(--right);
+  margin-left: var(--left);
+}
+/* Around the content. As wide as the room itself, so that all of it moves from
+   page to page, with the bands that run across. */
 @utility page-content {
-  @media (width > 90rem) {
+  @apply page-between;
+  @media (width > 110rem) {
     padding-right: var(--page-rest);
     padding-left: var(--page-side);
     /* Bands go below the scrollbar. */
@@ -129,6 +145,14 @@
   padding-left: calc(var(--page-side) + var(--room));
   @variant md {
     --room: --spacing(10);
+  }
+}
+/* The app's own bar: from one end of the window to the other where there are
+   sidebars, as their buttons are at its ends. */
+@utility app-bar {
+  @apply page-bar;
+  :root[data-sidebars] & {
+    padding-inline: --spacing(3.5);
   }
 }
 /* The same for a band or line inside the content. */
@@ -232,6 +256,40 @@
 @keyframes message {
   from {
     transform: translateY(160%);
+  }
+}
+
+/* What lies over the page comes from the edge that it sticks to. */
+@utility animate-over-* {
+  --from: --value([*]);
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-state='open'] {
+      animation: over 200ms var(--ease-move);
+    }
+    &[data-state='closed'] {
+      animation: over-out 200ms ease-in forwards;
+    }
+  }
+}
+@keyframes over {
+  from {
+    translate: var(--from);
+  }
+}
+/* A name of its own, or Radix wouldn't wait for it. */
+@keyframes over-out {
+  to {
+    translate: var(--from);
+  }
+}
+@utility animate-dark {
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-state='open'] {
+      animation: appear-late 200ms;
+    }
+    &[data-state='closed'] {
+      animation: page-out 200ms forwards;
+    }
   }
 }
 
@@ -375,11 +433,23 @@
   }
 }
 
+/* Only while a sidebar opens or closes, not while its edge is dragged. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-sidebars-move] :is(main, header, [data-sidebar], .page-between) {
+    transition-duration: 200ms;
+    transition-property: width, margin, padding;
+    transition-timing-function: var(--ease-move);
+  }
+}
+
 /* The legal texts on paper: only the text, dark on white. */
 @media print {
   :root:has(.legal),
   :root[data-appearance]:has(.legal) {
+    --left: 0px !important;
+    --right: 0px !important;
     color-scheme: only light;
+    & [data-sidebar],
     & header {
       display: none;
     }
@@ -467,8 +537,13 @@
 ::view-transition-group(bar) {
   z-index: 2;
 }
-::view-transition-group(message) {
+/* So do they below the sidebars, which stay where they are. */
+::view-transition-group(left-side),
+::view-transition-group(right-side) {
   z-index: 3;
+}
+::view-transition-group(message) {
+  z-index: 4;
 }
 
 /* The new page is in its place from the start, whatever was scrolled. */

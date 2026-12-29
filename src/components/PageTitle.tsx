@@ -10,7 +10,7 @@ type PageTitleProps = {
 
 export function PageTitle({ children, detail, actions }: PageTitleProps) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-3 px-5 py-4 md:flex-nowrap [&:has(+nav)]:pb-1.5 md:[&:has(+nav)]:pb-2 md:px-10 md:py-6.5 md:[header:has(nav)+main_&]:pt-2.5">
+    <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-3 px-5 py-4 md:flex-nowrap [&:has(+nav)]:pb-1.5 md:[&:has(+nav)]:pb-2 md:px-10 md:py-6.5 md:[header:has(nav)~main_&]:pt-2.5">
       <div className="min-w-0">
         <h1 className="text-4xl leading-[1.05] tracking-[-0.04em] wrap-anywhere md:text-[3.25rem]">
           {children}

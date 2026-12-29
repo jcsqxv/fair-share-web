@@ -7,6 +7,9 @@ import { ErrorReference } from '@/components/ErrorReference'
 import { Tips } from '@/components/Tips'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
+import { LeftSidebar } from '@/sidebars/LeftSidebar'
+import { RightSidebar } from '@/sidebars/RightSidebar'
+import { SidebarsProvider } from '@/sidebars/SidebarsProvider'
 import { MessageProvider } from './MessageProvider'
 import { moves } from './movement'
 import { usePlace } from './place'
@@ -60,43 +63,51 @@ export function Layout() {
 
   return (
     <VisitedProvider>
-      <div className="flex min-h-svh flex-col">
-        <ScrollRestoration />
-        <Tips />
-        <TopBar />
-        <MessageProvider page={main}>
-          {(message) => (
-            <ViewTransition default="none" update={pageMoves}>
-              <main
-                ref={main}
-                tabIndex={-1}
-                className="flex min-w-0 flex-1 flex-col outline-none"
-              >
-                {/* First, so that its Undo is the next stop after a page opens. */}
-                {message}
-                {account.isLoadingError && (
-                  <Notice
-                    role="alert"
-                    tone="problem"
-                    action={
-                      <Button
-                        variant="outline"
-                        onClick={() => void account.refetch()}
-                      >
-                        Try again
-                      </Button>
-                    }
-                  >
-                    {describeError(account.error, 'your account').title}
-                    <ErrorReference error={account.error} />
-                  </Notice>
-                )}
-                <Outlet />
-              </main>
-            </ViewTransition>
-          )}
-        </MessageProvider>
-      </div>
+      <SidebarsProvider>
+        <div className="flex min-h-svh flex-col">
+          <ScrollRestoration />
+          <Tips />
+          <TopBar />
+          <LeftSidebar />
+          <MessageProvider page={main}>
+            {(message) => (
+              <ViewTransition default="none" update={pageMoves}>
+                <main
+                  ref={main}
+                  tabIndex={-1}
+                  className="flex min-w-0 flex-1 flex-col outline-none"
+                >
+                  {/* First, so that its Undo is the next stop after a page opens. */}
+                  {message}
+                  {account.isLoadingError && (
+                    <Notice
+                      role="alert"
+                      tone="problem"
+                      action={
+                        <Button
+                          variant="outline"
+                          onClick={() => void account.refetch()}
+                        >
+                          Try again
+                        </Button>
+                      }
+                    >
+                      {describeError(account.error, 'your account').title}
+                      <ErrorReference error={account.error} />
+                    </Notice>
+                  )}
+                  {/* Pages lay themselves out by its width. Not on a phone, where
+                    it could hold what is fixed to the window. */}
+                  <div className="flex min-w-0 flex-1 flex-col md:@container/page">
+                    <Outlet />
+                  </div>
+                </main>
+              </ViewTransition>
+            )}
+          </MessageProvider>
+          <RightSidebar />
+        </div>
+      </SidebarsProvider>
     </VisitedProvider>
   )
 }
