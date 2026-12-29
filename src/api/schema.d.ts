@@ -68,6 +68,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/payment-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Where the caller gets paid, in the order they were added. */
+        get: operations["getOwnPaymentDetails"];
+        put?: never;
+        /** @description Adds a place where the caller gets paid. An account has at most 5 (`PAYMENT_DETAILS_LIMIT_REACHED`). The caller gets an email about it, as for changing and removing one; changes within 5 minutes share an email. */
+        post: operations["addPaymentDetail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/payment-details/{paymentDetailId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Replaces one of the caller's. Saving it as it is changes nothing, `changedAt` included. `PAYMENT_DETAIL_NOT_FOUND` when it isn't the caller's. */
+        put: operations["updatePaymentDetail"];
+        post?: never;
+        /** @description Removes one of the caller's. `PAYMENT_DETAIL_NOT_FOUND` when it isn't the caller's. */
+        delete: operations["removePaymentDetail"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/seen/{name}": {
         parameters: {
             query?: never;
@@ -309,6 +345,41 @@ export interface paths {
         put: operations["updateExpense"];
         post?: never;
         delete: operations["deleteExpense"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}/expenses/{expenseId}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Newest first, for every active member of the group. A deleted comment stays as a trace: `text` is null and `deletion` says whether its author deleted it or an admin removed it. `sort` is not supported. Those of a deleted expense can still be read. */
+        get: operations["getExpenseComments"];
+        put?: never;
+        /** @description For every active member of the group. An optional `Idempotency-Key` (a UUID) makes a retry add the comment only once. It changes nothing about the money, nor the version of an expense. `400 ARCHIVED_GROUP` when the group is archived. `404 EXPENSE_NOT_FOUND` when the expense is deleted. */
+        post: operations["addExpenseComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}/expenses/{expenseId}/comments/{commentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Its author or an admin of the group, also when the group is archived. What it said is gone for good; a trace stays in the list. Deleting it again is not an error. `404 COMMENT_NOT_FOUND` when there is no such comment here. */
+        delete: operations["deleteExpenseComment"];
         options?: never;
         head?: never;
         patch?: never;
@@ -561,6 +632,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/groups/{groupId}/members/me/phone-number": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Whether the group's members see the caller's phone number, for the caller's own membership only. It is hidden at first, and again for someone who comes back to a group. `PHONE_NUMBER_REQUIRED` when showing it without a number on the account. Also possible in an archived group. */
+        put: operations["showPhoneNumber"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/groups/{groupId}/members/{targetUserId}": {
         parameters: {
             query?: never;
@@ -591,6 +679,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["updateMemberRole"];
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}/members/{userId}/payment-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Where someone else gets paid, for a caller who can pay them: both are active members, the caller's balance in the group is below zero and the other person's is above zero. A payment that waits for confirmation changes no balance, so it doesn't take this away. In every other case the answer is the same `403 ACCESS_DENIED`, whether the person has payment details or not. An empty list means they haven't added any. */
+        get: operations["getMemberPaymentDetails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/groups/{groupId}/reactivate": {
@@ -733,6 +838,41 @@ export interface paths {
         put?: never;
         post: operations["cancel"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}/settlements/{settlementId}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Newest first, for every active member of the group. A deleted comment stays as a trace: `text` is null and `deletion` says whether its author deleted it or an admin removed it. `sort` is not supported. */
+        get: operations["getSettlementComments"];
+        put?: never;
+        /** @description For every active member of the group. An optional `Idempotency-Key` (a UUID) makes a retry add the comment only once. It changes nothing about the money, nor the version of an expense. `400 ARCHIVED_GROUP` when the group is archived. Whatever the status of the payment. */
+        post: operations["addSettlementComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{groupId}/settlements/{settlementId}/comments/{commentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Its author or an admin of the group, also when the group is archived. What it said is gone for good; a trace stays in the list. Deleting it again is not an error. `404 COMMENT_NOT_FOUND` when there is no such comment here. */
+        delete: operations["deleteSettlementComment"];
         options?: never;
         head?: never;
         patch?: never;
@@ -928,6 +1068,26 @@ export interface components {
             /** Format: uuid */
             toUserId: string;
         };
+        CommentDTO: {
+            author: components["schemas"]["UserSummaryDTO"];
+            /** @description Whether the caller may delete it: their own, or anyone's as an admin of the group. */
+            canDelete: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * @description Null when it wasn't deleted.
+             * @enum {string|null}
+             */
+            deletion?: "BY_AUTHOR" | "BY_ADMIN" | null;
+            /** Format: uuid */
+            id: string;
+            /** @description Null when it was deleted. */
+            text?: string | null;
+        };
+        CommentRequest: {
+            /** @description Plain text; line breaks are allowed. Spaces around it are removed first. */
+            text: string | null;
+        };
         CreateGroupRequest: {
             currency: string;
             description?: string | null;
@@ -967,9 +1127,16 @@ export interface components {
             error: components["schemas"]["ErrorBody"];
         };
         ExpenseDetailDTO: {
+            /** @description Whether the caller may comment on it now: not when it is deleted or the group is archived. */
+            canComment: boolean;
             /** @description Whether the caller may object to the expense now. */
             canObject: boolean;
             category?: string | null;
+            /**
+             * Format: int64
+             * @description How many comments it has, without deleted ones.
+             */
+            commentCount: number;
             /** Format: date-time */
             createdAt: string;
             createdBy: components["schemas"]["UserSummaryDTO"];
@@ -1176,6 +1343,11 @@ export interface components {
         };
         ExpenseSummaryDTO: {
             category?: string | null;
+            /**
+             * Format: int64
+             * @description How many comments it has, without deleted ones.
+             */
+            commentCount: number;
             /** Format: date-time */
             createdAt: string;
             createdBy: components["schemas"]["UserSummaryDTO"];
@@ -1267,6 +1439,10 @@ export interface components {
             displayName: string;
             /** Format: date-time */
             joinedAt: string;
+            /** @description Only in `GET /groups/{groupId}/members`, and only of an active member who shows it to the group. Otherwise null, to admins as well, whether the person has a number or not. */
+            phoneNumber?: string | null;
+            /** @description Only in `GET /groups/{groupId}/members`, and only for the caller's own entry: whether they show their phone number to the group. Null for everyone else. */
+            phoneNumberShown?: boolean | null;
             /** @enum {string} */
             role: "ADMIN" | "MEMBER";
             /**
@@ -1404,7 +1580,7 @@ export interface components {
             resourceType?: "EXPENSE" | "SETTLEMENT" | "GROUP" | "MEMBER" | "RECURRING_EXPENSE" | "JOIN_REQUEST" | null;
             title: string;
             /** @enum {string} */
-            type: "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "EXPENSE_ADDED" | "EXPENSE_EDITED" | "EXPENSE_DELETED" | "EXPENSE_RESTORED" | "EXPENSE_OBJECTED" | "EXPENSE_OBJECTION_ANSWERED" | "EXPENSE_OBJECTION_INSISTED" | "EXPENSE_OBJECTION_ENDED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_PROOF_SENT" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "BALANCE_REMINDER" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "RECURRING_EXPENSE_PAUSED" | "JOIN_REQUESTED" | "JOIN_APPROVED" | "JOIN_REJECTED";
+            type: "MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "EXPENSE_ADDED" | "EXPENSE_EDITED" | "EXPENSE_DELETED" | "EXPENSE_RESTORED" | "EXPENSE_OBJECTED" | "EXPENSE_OBJECTION_ANSWERED" | "EXPENSE_OBJECTION_INSISTED" | "EXPENSE_OBJECTION_ENDED" | "COMMENT_ADDED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_PROOF_SENT" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "BALANCE_REMINDER" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "RECURRING_EXPENSE_PAUSED" | "JOIN_REQUESTED" | "JOIN_APPROVED" | "JOIN_REJECTED" | "PAYMENT_DETAILS_CHANGED" | "EMAIL_CHANGED";
         };
         ObjectionAnswerRequest: {
             answer: string | null;
@@ -1436,6 +1612,10 @@ export interface components {
             content: components["schemas"]["AuditLogDTO"][];
             page: components["schemas"]["PageMetadata"];
         };
+        PagedModelCommentDTO: {
+            content: components["schemas"]["CommentDTO"][];
+            page: components["schemas"]["PageMetadata"];
+        };
         PagedModelExpenseSummaryDTO: {
             content: components["schemas"]["ExpenseSummaryDTO"][];
             page: components["schemas"]["PageMetadata"];
@@ -1455,6 +1635,40 @@ export interface components {
         PagedModelSettlementDTO: {
             content: components["schemas"]["SettlementDTO"][];
             page: components["schemas"]["PageMetadata"];
+        };
+        PaymentDetailDTO: {
+            accountName: string;
+            /**
+             * Format: date-time
+             * @description When it was added or last changed. Saving it without a change doesn't count.
+             */
+            changedAt: string;
+            /** @description True for 7 days after it was added or changed. Whoever has to pay should then check with the person first, as someone who takes over an account would put in their own number. */
+            changedRecently: boolean;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "MOBILE_MONEY" | "BANK_ACCOUNT";
+            number: string;
+            service: string;
+        };
+        PaymentDetailRequest: {
+            /** @description The name the account is in. */
+            accountName: string;
+            /** @enum {string} */
+            kind: "MOBILE_MONEY" | "BANK_ACCOUNT";
+            /** @description The phone or account number to pay to. Never a card number. */
+            number: string;
+            /**
+             * @description The mobile money service or the bank.
+             * @example MTN MoMo
+             */
+            service: string;
+        };
+        PhoneNumberGroupDTO: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         RawBalanceDTO: {
             /**
@@ -1557,11 +1771,18 @@ export interface components {
              */
             amount: number;
             canCancel: boolean;
+            /** @description Whether the caller may comment on it now, whatever its status: not when the group is archived. */
+            canComment: boolean;
             /** @description Whether the caller may confirm it, also after disputing it. */
             canConfirm: boolean;
             canDispute: boolean;
             /** @description Whether the caller may send new proof for it. That is still refused with `SETTLEMENT_EXCEEDS_BALANCE` when they owe less than the amount by now. */
             canSendProof: boolean;
+            /**
+             * Format: int64
+             * @description How many comments it has, without deleted ones.
+             */
+            commentCount: number;
             /** Format: date-time */
             createdAt: string;
             currency: string;
@@ -1618,6 +1839,9 @@ export interface components {
             /** Format: date */
             settledAt?: string | null;
         };
+        ShowPhoneNumberRequest: {
+            shown: boolean | null;
+        };
         SimplifiedPaymentDTO: {
             /**
              * Format: int64
@@ -1671,6 +1895,11 @@ export interface components {
             activityEmails?: boolean | null;
             defaultCurrency?: string | null;
             displayName?: string | null;
+            /**
+             * @description In international form: `+`, then 7 to 15 digits, the first not 0. Spaces and hyphens are allowed and not kept. An empty text removes the number, which hides it in every group. Null, or leaving it out, changes nothing.
+             * @example +233 24 123 4567
+             */
+            phoneNumber?: string | null;
             reminderEmails?: boolean | null;
         };
         UpdateGroupRequest: {
@@ -1695,6 +1924,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             linkedProviders: string[];
+            /** @description `+` and 7 to 15 digits. Null when there is none. */
+            phoneNumber?: string | null;
+            /** @description The groups whose active members see the phone number, by name. */
+            phoneNumberShownIn: components["schemas"]["PhoneNumberGroupDTO"][];
             reminderEmails: boolean;
             seen: string[];
         };
@@ -2183,6 +2416,312 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["JoinRequestDTO"];
                 };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getOwnPaymentDetails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentDetailDTO"][];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addPaymentDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentDetailRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentDetailDTO"];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updatePaymentDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentDetailId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentDetailRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentDetailDTO"];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    removePaymentDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentDetailId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
             400: {
@@ -3799,6 +4338,249 @@ export interface operations {
             };
         };
     };
+    getExpenseComments: {
+        parameters: {
+            query?: {
+                /** @description Zero-based page index (0..N) */
+                page?: number;
+                /** @description The size of the page to be returned */
+                size?: number;
+                /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
+                sort?: string[];
+            };
+            header?: never;
+            path: {
+                groupId: string;
+                expenseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedModelCommentDTO"];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addExpenseComment: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                groupId: string;
+                expenseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentDTO"];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteExpenseComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                expenseId: string;
+                commentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     objectTo: {
         parameters: {
             query?: never;
@@ -4973,6 +5755,84 @@ export interface operations {
             };
         };
     };
+    showPhoneNumber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShowPhoneNumberRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     removeMember: {
         parameters: {
             query?: never;
@@ -5071,6 +5931,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GroupMemberDTO"];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getMemberPaymentDetails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentDetailDTO"][];
                 };
             };
             /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
@@ -6028,6 +6965,249 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SettlementDTO"];
                 };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getSettlementComments: {
+        parameters: {
+            query?: {
+                /** @description Zero-based page index (0..N) */
+                page?: number;
+                /** @description The size of the page to be returned */
+                size?: number;
+                /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
+                sort?: string[];
+            };
+            header?: never;
+            path: {
+                groupId: string;
+                settlementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedModelCommentDTO"];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addSettlementComment: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                groupId: string;
+                settlementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentDTO"];
+                };
+            };
+            /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No valid access token: `UNAUTHORIZED`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed for this person, such as a non-member or non-admin: `ACCESS_DENIED`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found, or not visible to this person: a `*_NOT_FOUND` code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests: `RATE_LIMITED`. The `Retry-After` header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error: `INTERNAL_SERVER_ERROR`. `reference` finds it in the API's logs. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteSettlementComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                settlementId: string;
+                commentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description The request breaks a rule: `VALIDATION_ERROR` lists the fields in `details`; other codes name the rule, such as `ARCHIVED_GROUP`, `UNSETTLED_BALANCE` or `INVALID_STATE_TRANSITION`. */
             400: {
