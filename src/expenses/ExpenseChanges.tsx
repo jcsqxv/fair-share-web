@@ -9,6 +9,7 @@ import { formatAmount } from '@/money/money'
 import { changesOf, describeChange } from './changes'
 import type { Tense } from './describePaid'
 import type { Person } from './draft'
+import { openOnes } from './describeObjection'
 
 const STEP = 8
 
@@ -17,7 +18,7 @@ type Expense = components['schemas']['ExpenseDetailDTO']
 type ExpenseChangesProps = {
   title?: string
   expense: Pick<Expense, 'groupCurrency'> &
-    Partial<Pick<Expense, 'deleted'>> &
+    Partial<Pick<Expense, 'deleted' | 'objections'>> &
     Parameters<typeof changesOf>[0]
   tense?: Tense
   people: readonly Person[]
@@ -36,6 +37,11 @@ export function ExpenseChanges({
   const { deleted, groupCurrency } = expense
   const changes = changesOf(expense, people)
   const shown = changes.slice(0, most)
+  const objectors = new Set(
+    openOnes({ objections: expense.objections ?? [] }).map(
+      ({ person }) => person.id,
+    ),
+  )
   return (
     <Section title={title}>
       <ul className="border-b">
@@ -46,9 +52,16 @@ export function ExpenseChanges({
                 label: left ? `${short} (left)` : short,
                 reason: 'It doesn’t count',
               }
-            : describeChange(change, groupCurrency, tense)
+            : describeChange(
+                change,
+                groupCurrency,
+                tense,
+                objectors.has(userId),
+              )
           const amount = formatAmount(
-            deleted ? 0 : Math.abs(change.net),
+            deleted
+              ? 0
+              : Math.abs(change.isOnHold ? change.netOnHold : change.net),
             groupCurrency,
           )
           // Beside one this long, a phone has no room left for the words.
@@ -60,7 +73,13 @@ export function ExpenseChanges({
             >
               <Avatar
                 shape={shapes.get(userId)}
-                tone={isYou ? 'you' : 'other'}
+                tone={
+                  change.isOnHold && !deleted
+                    ? 'waiting'
+                    : isYou
+                      ? 'you'
+                      : 'other'
+                }
                 className="size-11"
               />
               <span className="min-w-0 flex-1 wrap-anywhere basis-[3.5rem]">

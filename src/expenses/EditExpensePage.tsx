@@ -16,6 +16,7 @@ import { useGroup } from '@/groups/useGroup'
 import { useMembers } from '@/groups/useMembers'
 import { draftOf, peopleFor, toRequest, workOut, type Draft } from './draft'
 import { ExpenseForm } from './ExpenseForm'
+import { describeEditing } from './describeObjection'
 import {
   useCanChange,
   useEditExpense,
@@ -153,6 +154,7 @@ export function EditExpensePage() {
         savedPhotos={expense.data.photos.length}
         isSaving={edit.isPending || edit.isSuccess}
         error={edit.error}
+        onHold={describeEditing(start.expense, peopleOn(start.expense))}
         theirs={{
           isLoading: newest.isPending,
           error: newest.error,

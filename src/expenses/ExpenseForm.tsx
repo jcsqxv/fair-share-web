@@ -60,6 +60,8 @@ type ExpenseFormProps = {
   savedPhotos?: number
   isSaving: boolean
   error: Error | null
+  /** What saving does to what is on hold, when something is. */
+  onHold?: string | undefined
   /** Takes the place of the message for `error`. */
   notice?: ReactNode
   /** For when someone else changed it first. */
@@ -111,6 +113,7 @@ export function ExpenseForm({
   savedPhotos = 0,
   isSaving,
   error,
+  onHold,
   notice,
   theirs,
   gone,
@@ -309,6 +312,11 @@ export function ExpenseForm({
                 </span>
               )}
             </Notice>
+          )}
+          {onHold && (
+            <p className="block-waiting px-5 py-3.5 text-md leading-snug wrap-anywhere">
+              {onHold}
+            </p>
           )}
           {isRecurring && (
             <p className="text-muted-foreground">

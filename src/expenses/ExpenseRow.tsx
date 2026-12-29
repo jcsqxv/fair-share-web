@@ -27,8 +27,13 @@ export function ExpenseRow({
   nameOf,
   showDate,
 }: ExpenseRowProps) {
-  const { groupAmount, groupCurrency, originalAmount, originalCurrency } =
-    expense
+  const {
+    groupAmount,
+    groupAmountOnHold,
+    groupCurrency,
+    originalAmount,
+    originalCurrency,
+  } = expense
   const isNew = useIsNew(expense.id)
   const payer = payersInOrder(expense.payers, you)[0]?.userId
   const amount = formatAmount(groupAmount, groupCurrency)
@@ -39,6 +44,10 @@ export function ExpenseRow({
         originalCurrency !== groupCurrency &&
           `was ${formatMoney(originalAmount, originalCurrency)}`,
         expense.recurringExpenseId && 'recurring',
+        groupAmountOnHold > 0 &&
+          (groupAmountOnHold === groupAmount
+            ? 'on hold'
+            : `${formatAmount(groupAmountOnHold, groupCurrency)} on hold`),
       ].filter(Boolean)
   return (
     <EntryRow
@@ -46,7 +55,13 @@ export function ExpenseRow({
       to={`/groups/${expense.groupId}/expenses/${expense.id}`}
       avatar={{
         shape: payer === undefined ? undefined : shapes.get(payer),
-        tone: expense.deleted ? 'quiet' : payer === you ? 'you' : 'other',
+        tone: expense.deleted
+          ? 'quiet'
+          : groupAmountOnHold > 0
+            ? 'waiting'
+            : payer === you
+              ? 'you'
+              : 'other',
       }}
       title={expense.deleted ? <s>{expense.title}</s> : expense.title}
       detail={
