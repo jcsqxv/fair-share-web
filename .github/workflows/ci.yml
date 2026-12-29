@@ -70,7 +70,16 @@ jobs:
         # Only those that this part's tests run in
         run: |
           browsers=$(npx playwright test --list --shard="$SHARD" | sed -n 's/^ *\[\([a-z]*\)\].*/\1/p' | sort -u)
-          npx playwright install --with-deps $browsers
+          # The package mirror sometimes stalls for good, so a slow try is stopped and repeated.
+          # As root, or the time limit can't stop apt.
+          for try in 1 2 3; do
+            sudo env "PATH=$PATH" timeout 2m npx playwright install-deps $browsers && break
+            [ "$try" != 3 ]
+            # What was being unpacked goes on by itself
+            while pgrep -x dpkg > /dev/null; do sleep 5; done
+            sudo dpkg --configure -a
+          done
+          npx playwright install $browsers
 
       # With a fake API, so nothing of the backend is needed.
       - name: Test in browsers
