@@ -1,5 +1,6 @@
 import { usePageTitle } from '@/app/usePageTitle'
 import { LogoBar } from '@/components/Logo'
+import { PlainPage } from '@/components/PlainPage'
 import { Button } from '@/components/ui/button'
 import { useSeeingSignedOut, useSignedOut } from './signOut'
 
@@ -30,14 +31,17 @@ export function SignedOut({ isOpening, onSignIn }: SignedOutProps) {
   return (
     <div className="flex min-h-svh flex-col">
       <LogoBar isLink />
-      <main className="flex flex-1 flex-col items-center justify-center px-5 py-10 text-center">
-        <h1 className="text-4xl leading-[1.05] tracking-[-0.04em] md:text-[3.25rem]">
-          {title}
-        </h1>
-        <p className="mt-3 mb-6 max-w-[48ch] text-md text-pretty">{message}</p>
-        <Button size="lg" disabled={isOpening} onClick={onSignIn}>
-          {isOpening ? 'Opening…' : 'Sign in'}
-        </Button>
+      <main className="flex flex-1 flex-col">
+        <PlainPage title={title} message={message}>
+          <Button
+            size="lg"
+            className="max-md:w-full"
+            disabled={isOpening}
+            onClick={onSignIn}
+          >
+            {isOpening ? 'Opening…' : 'Sign in'}
+          </Button>
+        </PlainPage>
       </main>
     </div>
   )

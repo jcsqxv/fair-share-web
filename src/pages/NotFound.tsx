@@ -8,9 +8,9 @@ import { Button } from '@/components/ui/button'
 export function NotFound() {
   usePageTitle('Page not found')
   return (
-    <>
+    <div className="flex min-h-svh flex-col">
       <LogoBar />
-      <main>
+      <main className="flex flex-1 flex-col">
         <PlainPage
           title="Page not found"
           message="The link may be wrong, or the page may have moved."
@@ -20,6 +20,6 @@ export function NotFound() {
           </Button>
         </PlainPage>
       </main>
-    </>
+    </div>
   )
 }

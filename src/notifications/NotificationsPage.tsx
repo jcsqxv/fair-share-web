@@ -168,6 +168,7 @@ export function NotificationsPage() {
       )}
       {list.error && !data ? (
         <ErrorState
+          isInside
           error={list.error}
           what="your notifications"
           onRetry={() => void list.refetch()}
