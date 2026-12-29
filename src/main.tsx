@@ -9,10 +9,14 @@ import { watchPages } from '@/app/lazyPages'
 import { withMovement } from '@/app/movement'
 import { passPresses } from '@/app/passPresses'
 import { routes } from '@/app/routes'
+import { finishDeletingSignIn } from '@/auth/deleteSignIn'
 import { keepOutcome } from '@/auth/keycloakPage'
 import { isOpenToAll } from '@/auth/openToAll'
 import { getSession, returnPath, userManager } from '@/auth/session'
 import './index.css'
+
+// On its way to Keycloak again, so nothing of the app may show.
+if (await finishDeletingSignIn()) await new Promise(() => undefined)
 
 // Renew a token that ran out while the tab was closed or asleep before the
 // first render, so the sign-in screen doesn't show to someone signed in.

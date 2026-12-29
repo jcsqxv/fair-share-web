@@ -3,6 +3,7 @@ import { useAuth } from 'react-oidc-context'
 import { Outlet, useLocation } from 'react-router'
 
 import { MissingPage } from '@/app/lazyPages'
+import { forgetAccountDeleted } from './accountDeleted'
 import { getDestination, rememberDestination } from './destination'
 import { isOpenToAll } from './openToAll'
 import { Opening } from './Opening'
@@ -81,6 +82,8 @@ export function RequireAuth() {
 
   const open = (form: Form, to = returnTo) => {
     setOpening(form)
+    // From here on it's the person's own choice.
+    forgetAccountDeleted()
     // A new attempt, which may be overtaken by another tab in turn.
     forgetFailedCheck()
     rememberDestination(to)

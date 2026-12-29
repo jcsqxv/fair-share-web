@@ -221,7 +221,7 @@ function SignOut() {
       description="You’ll need to sign in again to see your groups."
       confirmLabel="Sign out"
       dismissLabel="Stay signed in"
-      onConfirm={() => void signOut('signed-out')}
+      onConfirm={() => void signOut()}
     />
   )
 }
