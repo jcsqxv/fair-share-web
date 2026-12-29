@@ -1,4 +1,4 @@
-import { ViewTransition, type ReactNode } from 'react'
+import { ViewTransition } from 'react'
 import { Link } from 'react-router'
 
 import type { Shape } from '@/account/shapes'
@@ -10,23 +10,18 @@ import { Notice } from '@/components/ui/notice'
 import { useGroup } from '@/groups/useGroup'
 import { usePeople } from './usePeople'
 import { BlockAmount } from '@/money/BlockAmount'
-import { heard } from '@/money/heard'
 import { useHidden } from '@/money/hidden'
-import { shownBalance } from '@/money/money'
 import { ActionWord } from './ActionWord'
 import { art, block, groupBlock, ownSize, pressed, row } from './blocks'
 import { OwnBlock } from './OwnBlock'
-import { paymentState, type PaymentState } from './paymentState'
-import { openPayment, plannedWith, type PersonalBalance } from './standing'
+import { ownStanding, plannedWith, type PaymentNotice } from './standing'
 import { useBalances, useOwnPayments } from './useBalances'
 
-/** With more people, the last block is for everyone who has none. */
-const MOST_BLOCKS = 3
-
+const secondSize = 'min-h-32.5 min-w-0 grow basis-full md:basis-0'
 const personSize =
   'min-h-32.5 min-w-0 grow basis-[max(50%-0.25rem,8.5rem)] md:basis-0'
 
-/** Where the person stands in a group, and with each of the others. */
+/** Where the person stands in a group, and a payment that is under way. */
 export function GroupStanding({ groupId }: { groupId: string }) {
   const account = useAccount()
   useHidden()
@@ -52,7 +47,8 @@ export function GroupStanding({ groupId }: { groupId: string }) {
       </Notice>
     )
   }
-  if (!balances.data || !you) {
+  // Both, so that nothing jumps.
+  if (!balances.data || !you || (!payments.data && !payments.isLoadingError)) {
     return (
       <div role="status">
         <span className="sr-only">Loading the balances…</span>
@@ -69,61 +65,18 @@ export function GroupStanding({ groupId }: { groupId: string }) {
 
   const { currency, totalOwed, totalOwing, simplified } = balances.data
   const total = totalOwed - totalOwing
-  const paymentWith = ({ userId, amount }: PersonalBalance) =>
-    amount < 0
-      ? openPayment(payments.data ?? [], you, userId)
-      : openPayment(payments.data ?? [], userId, you)
-
-  // Whoever has a payment to look at comes first, or they could be left out.
-  const everyone = plannedWith(simplified, you).toSorted(
-    (a, b) => Number(!!paymentWith(b)) - Number(!!paymentWith(a)),
-  )
-  const shown = everyone.slice(
-    0,
-    everyone.length > MOST_BLOCKS ? MOST_BLOCKS - 1 : MOST_BLOCKS,
-  )
-  const rest = everyone.slice(shown.length)
-  const restAmount = rest.reduce((sum, { amount }) => sum + amount, 0)
-
-  const beside = [total, ...everyone.map(({ amount }) => amount)]
-  const alike = [...shown.map(({ amount }) => amount), restAmount].map(
-    (amount) => shownBalance(Math.abs(amount), currency, beside),
-  )
-  const amountOf = (amount: number) => (
-    <BlockAmount
-      minorUnits={Math.abs(amount)}
-      currency={currency}
-      beside={beside}
-      alike={alike}
-      size="person"
-      hideCurrency
-    />
-  )
-
-  const toBalances = `/groups/${groupId}/balances`
-  /** What a block says and leads to, for each way things can stand. */
-  const describe = (person: PersonalBalance): Standing => {
-    const youPay = person.amount < 0
-    const name = nameOf(person.userId, person.name)
-    const title = youPay ? `You owe ${name}` : `${name} owes you`
-    const payment = paymentWith(person)
-    const state = paymentState({
-      amount: Math.abs(person.amount),
-      currency,
-      payment,
-      payer: name,
-      recipient: name,
-      youPay,
-      youReceive: !youPay,
-      // Until it's known what was paid, the person could be told to pay twice.
-      canChange: canChange && payments.data !== undefined,
-    })
-    const to = payment
-      ? `/groups/${groupId}/settlements/${payment.id}`
-      : state.action === 'Pay'
-        ? `/groups/${groupId}/settle?to=${person.userId}`
-        : toBalances
-    return { ...state, title, to }
+  const { notice, canPay } = ownStanding(payments.data, you, {
+    total,
+    canChange,
+  })
+  const others = plannedWith(simplified, you)
+    .filter(({ amount }) => (total > 0 ? amount > 0 : amount < 0))
+    .map(({ userId, name }) => nameOf(userId, name))
+  const beside = notice ? [total, notice.payment.amount] : [total]
+  const otherIn = ({ kind, payment }: PaymentNotice) => {
+    const { id, displayName } =
+      kind === 'check' ? payment.payer : payment.recipient
+    return { name: nameOf(id, displayName), shape: shapes.get(id) }
   }
 
   return (
@@ -135,29 +88,21 @@ export function GroupStanding({ groupId }: { groupId: string }) {
           currency={currency}
           beside={beside}
           shape={shapes.get(you)}
-          to={toBalances}
+          to={`/groups/${groupId}/balances`}
+          people={
+            total !== 0 && others.length > 0
+              ? `${total > 0 ? 'by' : 'to'} ${listed(others)}`
+              : undefined
+          }
+          canPay={canPay}
         />
-        {shown.map((person) => (
-          <PersonBlock
-            key={person.userId}
-            shape={shapes.get(person.userId)}
-            {...describe(person)}
-          >
-            {amountOf(person.amount)}
-          </PersonBlock>
-        ))}
-        {rest.length > 0 && (
-          <PersonBlock
-            title={
-              restAmount < 0
-                ? `You owe ${rest.length} more people`
-                : `${rest.length} more people owe you`
-            }
-            tone="other"
-            to={toBalances}
-          >
-            {amountOf(restAmount)}
-          </PersonBlock>
+        {notice && (
+          <NoticeBlock
+            {...notice}
+            to={`/groups/${groupId}/settlements/${notice.payment.id}`}
+            beside={beside}
+            {...otherIn(notice)}
+          />
         )}
       </div>
       {payments.isLoadingError && (
@@ -179,52 +124,70 @@ export function GroupStanding({ groupId }: { groupId: string }) {
   )
 }
 
-const tones = {
-  other: { block: 'block-other', art: 'fill-other-shape' },
-  waiting: { block: 'block-waiting', art: 'fill-waiting-shape' },
-  problem: { block: 'block-problem', art: 'fill-problem-shape' },
+/** "Kofi", "Kofi and Esi", or "Kofi and 3 others". */
+const listed = ([first, ...rest]: string[]) =>
+  rest.length === 0
+    ? first
+    : `${first} and ${rest.length === 1 ? rest[0] : `${rest.length} others`}`
+
+const notices = {
+  fix: {
+    title: (name: string) => `${name} didn’t get your payment`,
+    action: 'Fix',
+    block: 'block-problem',
+    art: 'fill-problem-shape',
+  },
+  check: {
+    title: (name: string) => `${name} says they paid you`,
+    action: 'Check',
+    block: 'block-waiting',
+    art: 'fill-waiting-shape',
+  },
+  waiting: {
+    title: (name: string) => `Waiting for ${name} to check your payment`,
+    action: undefined,
+    block: 'block-waiting',
+    art: 'fill-waiting-shape',
+  },
 }
 
-type Standing = PaymentState & {
-  /** Who owes whom. */
-  title: string
+type NoticeBlockProps = PaymentNotice & {
+  /** The other person in the payment. */
+  name: string
+  shape: Shape | undefined
+  beside: readonly number[]
   to: string
 }
 
-type PersonBlockProps = Standing & {
-  /** Missing for several people. */
-  shape?: Shape | undefined
-  /** The amount. */
-  children: ReactNode
-}
-
-function PersonBlock({
-  title,
+function NoticeBlock({
+  kind,
+  payment,
+  name,
   shape,
-  label,
-  tone,
-  action,
+  beside,
   to,
-  children,
-}: PersonBlockProps) {
+}: NoticeBlockProps) {
+  const { title, action, block: tone, art: fill } = notices[kind]
   return (
-    <Link
-      to={to}
-      className={`${block} ${personSize} ${pressed} ${tones[tone].block}`}
-    >
-      {shape && (
-        <ShapeArt shape={shape} className={`${art} ${tones[tone].art}`} />
-      )}
-      <span className="relative wrap-anywhere">
-        <span className="flex items-start justify-between gap-1 md:gap-2.5">
-          <span className="min-w-0 text-[min(1.1875rem,8.5vw)] leading-snug font-medium">
-            {title}
-          </span>{' '}
-          {action && <ActionWord>{action}</ActionWord>}
+    <Link to={to} className={`${block} ${secondSize} ${pressed} ${tone}`}>
+      {shape && <ShapeArt shape={shape} className={`${art} ${fill}`} />}
+      <span className="relative flex items-start justify-between gap-2.5">
+        <span className="min-w-0 text-[min(1.1875rem,8.5vw)] leading-snug font-medium wrap-anywhere">
+          {title(name)}
         </span>{' '}
-        {heard(label)}
+        {action && <ActionWord>{action}</ActionWord>}
       </span>{' '}
-      <span className="relative">{children}</span>
+      {kind !== 'waiting' && (
+        <span className="relative">
+          <BlockAmount
+            minorUnits={payment.amount}
+            currency={payment.currency}
+            beside={beside}
+            size="person"
+            hideCurrency
+          />
+        </span>
+      )}
     </Link>
   )
 }

@@ -70,6 +70,46 @@ export const openPayment = (
 export const needsAnswer = ({ status, canConfirm, canSendProof }: Settlement) =>
   canSendProof || (canConfirm && status === 'PENDING')
 
+/** What a group's first page shows about a payment, the most pressing first. */
+export type PaymentNotice = {
+  kind: 'fix' | 'check' | 'waiting'
+  payment: Settlement
+}
+
+/**
+ * The person's one payment to show beside what they owe in all, the oldest of
+ * the most pressing kind, and whether to offer to pay. Not while a payment
+ * shows, so that nobody pays twice.
+ */
+export function ownStanding(
+  payments: readonly Settlement[] | undefined,
+  userId: string,
+  { total, canChange }: { total: number; canChange: boolean },
+): { notice: PaymentNotice | undefined; canPay: boolean } {
+  const oldestFirst = (payments ?? [])
+    .filter(({ open }) => open)
+    .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt))
+  const first = (
+    kind: PaymentNotice['kind'],
+    is: (one: Settlement) => boolean,
+  ): PaymentNotice | undefined => {
+    const payment = oldestFirst.find(is)
+    return payment && { kind, payment }
+  }
+  const notice =
+    first('fix', ({ canSendProof }) => canSendProof) ??
+    first('check', (one) => one.canConfirm && one.status === 'PENDING') ??
+    first(
+      'waiting',
+      ({ status, payer }) => status === 'PENDING' && payer.id === userId,
+    )
+  return {
+    notice,
+    // Until it's known what was paid, the person could be told to pay twice.
+    canPay: total < 0 && canChange && payments !== undefined && !notice,
+  }
+}
+
 /**
  * The most the API lets one person pay another now: no more than the one owes
  * in all, or the other is owed in all, less what is waiting for an answer.

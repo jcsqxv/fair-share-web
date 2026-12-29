@@ -1,10 +1,4 @@
-import {
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDownIcon } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 
@@ -17,11 +11,6 @@ import { useGroups } from '@/groups/useGroups'
 import { useToDo } from '@/groups/useToDo'
 import { SearchBox } from '@/lists/SearchBox'
 import { hasWords } from '@/lists/words'
-import { decimalsOf, decimalsVersion, onDecimalsChange } from '@/money/decimals'
-import { heard } from '@/money/heard'
-import { spoken, useHidden } from '@/money/hidden'
-import { formatAmount, formatMoney } from '@/money/money'
-import { useCurrencies } from '@/money/useCurrencies'
 import { Count } from './Count'
 import { describeNeeds } from './describeNeeds'
 import { marked } from './looks'
@@ -48,7 +37,6 @@ const byName = (a: Group, b: Group) => a.name.localeCompare(b.name)
 export function GroupLinks({ groupId, look, ...links }: GroupLinksProps) {
   const groups = useGroups()
   const toDo = useToDo()
-  const version = useSyncExternalStore(onDecimalsChange, decimalsVersion)
   const [query, setQuery] = useState('')
   const [isUnfolded, setUnfolded] = useState<boolean>()
   const list = useRef<HTMLDivElement>(null)
@@ -94,7 +82,6 @@ export function GroupLinks({ groupId, look, ...links }: GroupLinksProps) {
   )
   return (
     <>
-      {version === 0 && <LoadCurrencies />}
       {look === 'open' && (
         <p
           aria-hidden="true"
@@ -174,12 +161,6 @@ export function GroupLinks({ groupId, look, ...links }: GroupLinksProps) {
   )
 }
 
-/** Only while it isn't known how to write an amount. */
-function LoadCurrencies() {
-  useCurrencies()
-  return null
-}
-
 type GroupLinkProps = Pick<GroupLinksProps, 'look' | 'tab' | 'onChoose'> & {
   group: Group
   needs: number
@@ -196,18 +177,18 @@ function GroupLink({
 }: GroupLinkProps) {
   const { pathname } = useLocation()
   const shapes = useGroupShapes()
-  const isHidden = useHidden()
-  const { name, yourBalance, currency } = group
+  const { name, yourBalance } = group
   const to = `/groups/${group.id}${tab}`
-  const isKnown = yourBalance === 0 || decimalsOf(currency) !== undefined
   const isPhone = look === 'phone'
   const isCollapsed = look === 'collapsed'
   const said = [
     needs > 0 && describeNeeds(needs),
-    isKnown &&
-      (yourBalance === 0
-        ? 'you’re square'
-        : `${yourBalance > 0 ? 'you are owed' : 'you owe'} ${formatMoney(Math.abs(yourBalance), currency)}`),
+    // Without the amount: the colour of the shape says this much.
+    yourBalance === 0
+      ? 'you’re square'
+      : yourBalance > 0
+        ? 'you are owed'
+        : 'you owe',
   ].filter(Boolean)
   return (
     <Link
@@ -251,20 +232,11 @@ function GroupLink({
             className="ml-auto flex max-w-full items-center gap-2.5 font-normal"
           >
             <Count count={needs} />
-            {isKnown && (
-              <span className="min-w-0 text-[0.9375rem] wrap-anywhere text-muted-foreground">
-                {yourBalance === 0
-                  ? 'Square'
-                  : heard(
-                      `${yourBalance > 0 && !isHidden ? '+' : ''}${formatAmount(yourBalance, currency)}`,
-                    )}
-              </span>
-            )}
           </span>
         </span>
       )}
       <span className="sr-only">
-        {spoken(said.map((words) => `, ${words}`).join(''))}
+        {said.map((words) => `, ${words}`).join('')}
       </span>
     </Link>
   )

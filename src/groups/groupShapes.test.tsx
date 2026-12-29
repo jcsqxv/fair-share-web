@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 
 import { groups, pageOf } from '@/test/data'
@@ -36,6 +37,10 @@ it('gives 12 groups of one maker 12 shapes, the same on home and beside it', asy
   mockGet('/api/v1/account/to-do', [])
   await openApp('/')
   const main = await screen.findByRole('main')
+  // Four blocks and six rows at first.
+  await userEvent.click(
+    await within(main).findByRole('button', { name: 'Show more' }),
+  )
   await within(main).findByRole('link', { name: /Group 10/ })
   const home = shapesIn(main)
   // The archived one is behind "Archived" in the sidebar.

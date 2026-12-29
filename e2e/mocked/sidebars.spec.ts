@@ -63,7 +63,7 @@ test('switches between open, collapsed and hidden, and remembers it', async ({
   ])
   await expect(
     left(page).getByRole('link', { name: /^Flat 4B/ }),
-  ).toHaveAccessibleName(/2 need you, you are owed GHS\s140\.00/)
+  ).toHaveAccessibleName(/2 need you, you are owed$/)
   await expect(
     left(page).getByRole('link', { name: /^Flat 4B/ }),
   ).toHaveAttribute('aria-current', 'page')

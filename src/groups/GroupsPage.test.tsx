@@ -40,7 +40,7 @@ it('says which way each balance goes, in the group’s own currency', async () =
   )
   expect(await card('Lisbon trip')).toHaveTextContent('You owe EUR 62.40')
   const settled = await card('Office lunch')
-  expect(settled).toHaveTextContent('Office lunch 1 member You’re square')
+  expect(settled).toHaveTextContent('Office lunch You’re square')
   expect(await card('Flat 4B')).toHaveAttribute('href', `/groups/${group.id}`)
 })
 
@@ -77,16 +77,30 @@ it('puts groups without a balance after the others, and archived ones last', asy
   ])
 })
 
-it('shows eight blocks and twelve rows of thirty groups, then the rest', async () => {
+const items = () => screen.getAllByRole('link', { name: /^Group \d/ })
+
+it.each([3, 4, 5])(
+  'shows at most four of %s groups as blocks',
+  async (count) => {
+    mockGet(url, pageOf(many(count)))
+    await openApp('/')
+    // A row always shows the decimals, and a block only when it needs them.
+    expect(await card('Group 1 ')).toHaveTextContent(/GHS 1$/)
+    expect(items()).toHaveLength(count)
+    expect(
+      items().filter((one) => one.textContent.includes('1.00')),
+    ).toHaveLength(Math.max(count - 4, 0))
+  },
+)
+
+it('shows four blocks and six rows of thirty groups, then six more', async () => {
   mockGet(url, pageOf(many(30), 0, 100))
   await openApp('/')
-  // A row always shows the decimals, and a block only when it needs them.
-  expect(await card('Group 8 ')).toHaveTextContent(/GHS 1$/)
-  expect(await card('Group 9 ')).toHaveTextContent('GHS 1.00 You are owed')
-  const shown = () => screen.getAllByRole('link', { name: /^Group \d/ })
-  expect(shown()).toHaveLength(20)
+  expect(await card('Group 4 ')).toHaveTextContent(/GHS 1$/)
+  expect(await card('Group 5 ')).toHaveTextContent('GHS 1.00 You are owed')
+  expect(items()).toHaveLength(10)
   await userEvent.click(screen.getByRole('button', { name: /Show more/ }))
-  expect(shown()).toHaveLength(30)
+  expect(items()).toHaveLength(16)
 })
 
 it('loads every page, without repeating a group', async () => {
@@ -113,6 +127,10 @@ it('greets the person by their first name, and leads to what needs them', async 
     }),
   ).toBeInTheDocument()
   const list = screen.getByRole('region', { name: 'Needs you' })
+  expect(within(list).getAllByRole('link')).toHaveLength(2)
+  await userEvent.click(
+    within(list).getByRole('button', { name: 'Show 1 more' }),
+  )
   expect(
     within(list)
       .getAllByRole('link')
@@ -149,21 +167,21 @@ it('says the full names of two who share a first one', async () => {
   ).toBeInTheDocument()
 })
 
-it('shows three of more than four things, and the rest on request', async () => {
+it('shows two things, and the rest on request', async () => {
   mockGet(url, pageOf(groups))
   mockGet(
     toDoUrl,
     [1, 2, 3, 4, 5].map((n) => ({ ...toDo[0]!, resourceId: `${n}` })),
   )
   await openApp('/')
-  const more = await screen.findByRole('button', { name: 'Show 2 more' })
-  const items = () =>
+  const more = await screen.findByRole('button', { name: 'Show 3 more' })
+  const claims = () =>
     screen.getAllByRole('link', { name: /says they paid you/ })
-  expect(items()).toHaveLength(3)
+  expect(claims()).toHaveLength(2)
   await userEvent.click(more)
-  expect(items()).toHaveLength(5)
+  expect(claims()).toHaveLength(5)
   await userEvent.click(screen.getByRole('button', { name: 'Show less' }))
-  expect(items()).toHaveLength(3)
+  expect(claims()).toHaveLength(2)
 })
 
 it('keeps the groups when what needs the person cannot be loaded', async () => {

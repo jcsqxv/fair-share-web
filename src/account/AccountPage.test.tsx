@@ -172,7 +172,9 @@ it('puts the choice back when it can’t be saved', async () => {
 
 it('lists what to settle before deleting', async () => {
   await openApp('/account/delete')
-  expect(text(await screen.findByRole('link', { name: /^Lisbon trip/ }))).toBe(
+  // The sidebar has a link to it too.
+  const main = within(await screen.findByRole('main'))
+  expect(text(await main.findByRole('link', { name: /^Lisbon trip/ }))).toBe(
     'Lisbon trip You owe EUR 62.40',
   )
   expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull()
@@ -183,7 +185,9 @@ it('waits for the currencies before it shows amounts', async () => {
   localStorage.clear()
   mockGet('/api/v1/currencies/supported', currencies)
   await openApp('/account/delete')
-  expect(text(await screen.findByRole('link', { name: /^Lisbon trip/ }))).toBe(
+  // The sidebar has a link to it too.
+  const main = within(await screen.findByRole('main'))
+  expect(text(await main.findByRole('link', { name: /^Lisbon trip/ }))).toBe(
     'Lisbon trip You owe EUR 62.40',
   )
 })
