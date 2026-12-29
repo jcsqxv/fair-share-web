@@ -25,6 +25,11 @@ export function mockGroup() {
   mockGet('/api/v1/groups/{groupId}/settlements/{settlementId}', settlement)
   mockGet('/api/v1/groups/{groupId}/expenses', pageOf([]))
   mockGet('/api/v1/groups/{groupId}/expenses/{expenseId}', groceries)
+  mockGet('/api/v1/groups/{groupId}/expenses/{expenseId}/comments', pageOf([]))
+  mockGet(
+    '/api/v1/groups/{groupId}/settlements/{settlementId}/comments',
+    pageOf([]),
+  )
   mockGet('/api/v1/groups/{groupId}/expenses/categories', [])
   mockGet('/api/v1/groups/{groupId}/recurring-expenses', pageOf([]))
   mockGet('/api/v1/groups/{groupId}/recurring-expenses/{id}', recurring)

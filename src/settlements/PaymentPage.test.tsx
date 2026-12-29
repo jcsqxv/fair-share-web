@@ -163,7 +163,9 @@ it('lets the recipient say that it arrived after all', async () => {
 })
 
 it('says that a disputed payment is closed, with nothing to do', async () => {
-  await open(paymentOf(ama, kofi, { ...disputed, open: false }))
+  await open(
+    paymentOf(ama, kofi, { ...disputed, open: false, canComment: false }),
+  )
   expect(screen.getByText(/^This is closed: you have recorded/)).toBeVisible()
   expect(screen.queryByRole('link', { name: 'Send new proof' })).toBeNull()
   expect(within(screen.getByRole('main')).queryAllByRole('button')).toEqual([])
@@ -253,6 +255,7 @@ it('has nothing to do for the rest of the group', async () => {
   expect(
     await open({
       ...paymentOf(kofi, esi),
+      canComment: false,
     }),
   ).toHaveTextContent('Esi hasn’t confirmed Kofi’s payment yet')
   expect(fact('From')).toHaveTextContent('Kofi')

@@ -1,6 +1,8 @@
 import { useId, type ReactNode, type Ref } from 'react'
 
 type SectionProps = {
+  /** For links that lead straight to it. */
+  id?: string
   title: ReactNode
   /** For moving the focus to the heading. */
   titleRef?: Ref<HTMLHeadingElement>
@@ -10,16 +12,17 @@ type SectionProps = {
 
 /** A part of a page, named by its heading. */
 export function Section({
+  id,
   title,
   titleRef,
   className,
   children,
 }: SectionProps) {
-  const id = useId()
+  const titleId = useId()
   return (
-    <section aria-labelledby={id} className={className}>
+    <section id={id} aria-labelledby={titleId} className={className}>
       <h2
-        id={id}
+        id={titleId}
         ref={titleRef}
         tabIndex={titleRef ? -1 : undefined}
         className="mb-4 text-2xl leading-tight wrap-anywhere outline-none md:text-[1.75rem]"
