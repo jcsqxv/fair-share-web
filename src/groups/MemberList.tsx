@@ -22,9 +22,13 @@ import { useMost } from '@/lists/useMost'
 import { describeFound, hasWords, LONG } from '@/lists/words'
 import { isLongAmount } from '@/money/isLongAmount'
 import { formatAmount, formatMoney } from '@/money/money'
+import { CallLink, WhatsAppLink } from '@/phone/PhoneLinks'
+import { formatPhone } from '@/phone/phoneNumber'
 import { describeAdminError } from './describeAdminError'
+import { OwnPhone } from './OwnPhone'
 import { useGroup } from './useGroup'
 import { useChangeRole, useRemoveMember } from './useManageGroup'
+import { useMembers } from './useMembers'
 
 type Group = components['schemas']['GroupDetailDTO']
 type Member = Group['activeMembers'][number]
@@ -54,7 +58,10 @@ const filters = [
   },
 ]
 
-/** Who is in a group now, the person first. Admins can open the others. */
+/**
+ * Who is in a group now, the person first. A row opens when there is something
+ * in it: a phone number, or what an admin can do.
+ */
 export function MemberList({ group }: { group: Group }) {
   const { you } = usePeople(group.id)
   const { isAdmin, canChange } = useGroup(group.id)
@@ -64,6 +71,10 @@ export function MemberList({ group }: { group: Group }) {
   const net = balances.data && netBalances(balances.data.raw)
   const { query, values, all, tools } = useChoices(filters)
   const [most, setMost] = useMost(STEP, all)
+  const { members: details } = useMembers(group.id)
+  const phones = new Map(
+    details.data?.map((one) => [one.userId, one.phoneNumber]),
+  )
   const everyone = group.activeMembers
   const hasTools = everyone.length >= LONG
   const youFirst = (a: Member, b: Member) =>
@@ -132,15 +143,34 @@ export function MemberList({ group }: { group: Group }) {
             // Unknown isn't the same as square.
             balance: net && (net.get(userId) ?? 0),
           }
+          const phone = userId === you ? undefined : phones.get(userId)
+          const isManaged = isAdmin && canChange && userId !== you
           return (
             <Slides key={userId}>
-              {isAdmin && canChange && userId !== you ? (
-                <ManagedRow
+              {userId === you || phone || isManaged ? (
+                <OpeningRow
                   {...row}
                   isOpen={open === userId}
                   onToggle={() => setOpen(open === userId ? undefined : userId)}
-                  onChanged={tell}
-                />
+                >
+                  {userId === you && <OwnPhone group={group} />}
+                  {phone && (
+                    <>
+                      <p className="mb-2.5 text-md wrap-anywhere">
+                        {formatPhone(phone)}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <WhatsAppLink number={phone} />
+                        <CallLink number={phone} />
+                      </div>
+                    </>
+                  )}
+                  {isManaged && (
+                    <div className={phone ? 'mt-5.5' : undefined}>
+                      <MemberActions {...row} onChanged={tell} />
+                    </div>
+                  )}
+                </OpeningRow>
               ) : (
                 <li className="flex min-h-19 items-center gap-x-4 gap-y-1.5 border-t py-2.5 flex-wrap">
                   <MemberFacts {...row} />
@@ -211,13 +241,13 @@ function MemberFacts(row: RowProps) {
   )
 }
 
-type ManagedRowProps = RowProps & {
+type OpeningRowProps = RowProps & {
   isOpen: boolean
   onToggle: () => void
-  onChanged: (text: string, options?: { takesFocus: boolean }) => void
+  children: ReactNode
 }
 
-function ManagedRow({ isOpen, onToggle, onChanged, ...row }: ManagedRowProps) {
+function OpeningRow({ isOpen, onToggle, children, ...row }: OpeningRowProps) {
   const id = useId()
   return (
     <li className="border-t">
@@ -235,7 +265,7 @@ function ManagedRow({ isOpen, onToggle, onChanged, ...row }: ManagedRowProps) {
         />
       </button>
       <div id={id} hidden={!isOpen} className="pb-5 md:pl-15">
-        {isOpen && <MemberActions {...row} onChanged={onChanged} />}
+        {isOpen && children}
       </div>
     </li>
   )
@@ -246,7 +276,9 @@ function MemberActions({
   member: { userId, displayName, role },
   balance,
   onChanged,
-}: RowProps & Pick<ManagedRowProps, 'onChanged'>) {
+}: RowProps & {
+  onChanged: (text: string, options?: { takesFocus: boolean }) => void
+}) {
   const { nameOf } = usePeople(group.id)
   const name = nameOf(userId, displayName)
   const change = useChangeRole(group.id, userId, (now) =>
