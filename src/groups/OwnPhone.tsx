@@ -5,7 +5,6 @@ import { describeFailure } from '@/api/describeFailure'
 import type { components } from '@/api/schema'
 import { usePeople } from '@/balances/usePeople'
 import { ErrorReference } from '@/components/ErrorReference'
-import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Notice } from '@/components/ui/notice'
 import { formatPhone } from '@/phone/phoneNumber'
@@ -44,23 +43,6 @@ export function OwnPhone({ group }: OwnPhoneProps) {
         </p>
         {failure}
       </>
-    )
-  }
-  if (members.isLoadingError) {
-    return (
-      <Notice
-        role="alert"
-        tone="problem"
-        className="md:px-5"
-        action={
-          <Button variant="outline" onClick={() => void members.refetch()}>
-            Try again
-          </Button>
-        }
-      >
-        Couldn’t load whether your phone number shows here.
-        <ErrorReference error={members.error} />
-      </Notice>
     )
   }
   const own = members.data?.find(({ userId }) => userId === you)

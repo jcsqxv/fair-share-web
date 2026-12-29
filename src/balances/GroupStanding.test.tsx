@@ -126,17 +126,21 @@ it('asks the person to fix their payment that didn’t arrive', async () => {
   expect(missing).toHaveAttribute('href', toPayment)
 })
 
-it('asks for the person’s own payments, only those that can be open', async () => {
-  let asked = new URL('http://none')
+it('asks once for the payments that can be open, and shows only the own', async () => {
+  const asked: URL[] = []
   mockGet(balancesUrl, balancesOf([debt(ama, kofi, 5000)]))
   mockGet(paymentsUrl, (url) => {
-    asked = url
-    return pageOf([])
+    asked.push(url)
+    return pageOf([payment(kofi, esi), sent])
   })
   await open()
-  await block(/^You owe Pay/)
-  expect(asked.searchParams.getAll('status')).toEqual(['PENDING', 'DISPUTED'])
-  expect(asked.searchParams.get('userId')).toBe(ama.userId)
+  await block(/^Waiting for Kofi to check your payment/)
+  expect(screen.queryByRole('link', { name: /^Waiting for Esi/ })).toBeNull()
+  expect(asked).toHaveLength(1)
+  expect(asked[0]!.searchParams.getAll('status')).toEqual([
+    'PENDING',
+    'DISPUTED',
+  ])
 })
 
 it('doesn’t offer to pay before it knows what was paid', async () => {

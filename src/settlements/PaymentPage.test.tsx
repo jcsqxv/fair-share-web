@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it } from 'vitest'
 
@@ -9,6 +9,7 @@ import {
   esi,
   group,
   kofi,
+  pageOf,
   payment as paymentOf,
   settlement,
   step,
@@ -80,6 +81,31 @@ it('says that confirming is final, then shows it and the new balances', async ()
   expect(sent).toHaveLength(1)
   await waitFor(() => expect(heading).toHaveFocus())
   expect(screen.queryByRole('button', { name: 'It arrived' })).toBeNull()
+})
+
+it('is gone from the group’s first page once it’s confirmed', async () => {
+  mockGet('/api/v1/groups/{groupId}/settlements', pageOf([settlement]))
+  mockGet(url, settlement)
+  const router = await openApp(home)
+  await userEvent.click(
+    await screen.findByRole('link', { name: /^Kofi says they paid you/ }),
+  )
+  mockPost(`${url}/confirm`, answered)
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'It arrived' }),
+  )
+  mockGet('/api/v1/groups/{groupId}/settlements', pageOf([]))
+  mockGet(url, answered)
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Yes, it arrived' }),
+  )
+  await screen.findByRole('heading', { name: /^Kofi paid you/ })
+  await act(() => router.navigate(home))
+  await screen.findByRole('link', { name: /^You are owed/ })
+  await waitFor(() =>
+    expect(screen.queryByRole('link', { name: /they paid you/ })).toBeNull(),
+  )
+  expect(screen.getByRole('link', { name: 'Balances' })).toBeVisible()
 })
 
 it('tells the payer what is wrong, which the group can read', async () => {

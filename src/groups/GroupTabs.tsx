@@ -3,8 +3,8 @@ import { Link, useLocation } from 'react-router'
 
 import { moves } from '@/app/movement'
 import { useNeedsAnswer } from '@/balances/useNeedsAnswer'
-import { useRequestsToJoin } from '@/invites/useRequestsToJoin'
 import { tabs } from './tabs'
+import { useToDo } from './useToDo'
 
 /** Under the group's name. Pages inside a tab have the trail instead. */
 export function GroupTabs({ id, name }: { id: string; name: string }) {
@@ -56,7 +56,9 @@ function PaymentCount({ groupId }: { groupId: string }) {
 
 /** People to let in, for admins. */
 function RequestCount({ groupId }: { groupId: string }) {
-  const count = useRequestsToJoin(groupId).data?.length ?? 0
+  const count = (useToDo().data ?? []).filter(
+    (one) => one.type === 'JOIN_REQUEST' && one.groupId === groupId,
+  ).length
   return (
     <Count
       count={count}

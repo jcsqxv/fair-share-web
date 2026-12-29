@@ -82,8 +82,11 @@ test('asks with the keyboard, and copies the whole message', async ({
   api,
 }) => {
   api.set({
-    [`GET ${g}`]: { ...group, name: 'R&D #4' },
-    [`GET ${g}/members`]: [ama, kofi, { ...esi, phoneNumber: '+233205550178' }],
+    [`GET ${g}`]: {
+      ...group,
+      name: 'R&D #4',
+      members: [ama, kofi, { ...esi, phoneNumber: '+233205550178' }],
+    },
   })
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {

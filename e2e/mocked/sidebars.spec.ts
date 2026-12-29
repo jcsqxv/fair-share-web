@@ -457,7 +457,6 @@ test.describe('on a phone', () => {
     const lisbon = '/groups/lisbon'
     api.set({
       [`GET ${lisbon}`]: { ...group, id: 'lisbon', name: 'Lisbon trip' },
-      [`GET ${lisbon}/members`]: group.activeMembers,
       [`GET ${lisbon}/join-requests`]: [],
       [`GET ${lisbon}/invites`]: { links: [] },
       [`GET ${lisbon}/settlements`]: pageOf([]),

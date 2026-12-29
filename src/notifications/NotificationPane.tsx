@@ -126,7 +126,6 @@ function AboutPayment({
       <PaymentView
         payment={payment.data}
         onReload={async () => (await payment.refetch()).data}
-        isInPane
       />
       <OpenLink notification={notification} />
     </>

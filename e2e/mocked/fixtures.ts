@@ -81,7 +81,6 @@ export class FakeApi {
       'GET /groups': ({ url }) => page(groups, url),
       'GET /invites/aB3_x-9': invite,
       [`GET ${g}`]: { ...group, joinApprovalRequired: true },
-      [`GET ${g}/members`]: [...group.activeMembers, yaw],
       [`GET ${g}/members/${kofi.userId}/payment-details`]: [kofisMomo],
       [`GET ${g}/balances`]: flatBalances,
       [`GET ${g}/balances/totals`]: flatTotals,

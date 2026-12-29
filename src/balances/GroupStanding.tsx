@@ -18,8 +18,6 @@ import { ownStanding, plannedWith, type PaymentNotice } from './standing'
 import { useBalances, useOwnPayments } from './useBalances'
 
 const secondSize = 'min-h-32.5 min-w-0 grow basis-full md:basis-0'
-const personSize =
-  'min-h-32.5 min-w-0 grow basis-[max(50%-0.25rem,8.5rem)] md:basis-0'
 
 /** Where the person stands in a group, and a payment that is under way. */
 export function GroupStanding({ groupId }: { groupId: string }) {
@@ -56,8 +54,6 @@ export function GroupStanding({ groupId }: { groupId: string }) {
           <ViewTransition {...groupBlock(groupId)}>
             <div className={`bg-settled ${ownSize}`} />
           </ViewTransition>
-          <div className={`bg-muted ${personSize}`} />
-          <div className={`bg-muted ${personSize}`} />
         </div>
       </div>
     )

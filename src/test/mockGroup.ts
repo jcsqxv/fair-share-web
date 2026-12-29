@@ -8,14 +8,13 @@ import {
   pageOf,
   recurring,
   settlement,
-  yaw,
 } from './data'
 import { mockGet } from './mockApi'
 
 /** Answers everything a group's first page asks for, with nothing in it yet. */
 export function mockGroup() {
   mockGet('/api/v1/groups/{groupId}', group)
-  mockGet('/api/v1/groups/{groupId}/members', [...group.activeMembers, yaw])
+  mockGet('/api/v1/account/to-do', [])
   mockGet('/api/v1/groups/{groupId}/members/{userId}/payment-details', [
     kofisMomo,
   ])
