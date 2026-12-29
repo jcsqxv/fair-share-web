@@ -66,6 +66,19 @@ export const errors = {
     message: 'Exchange rates are temporarily unavailable.',
     details: [],
   },
+  phoneNumberRequired: {
+    status: 400,
+    code: 'PHONE_NUMBER_REQUIRED',
+    message: 'Add a phone number to your account first.',
+    details: [],
+  },
+  paymentDetailsLimit: {
+    status: 400,
+    code: 'PAYMENT_DETAILS_LIMIT_REACHED',
+    message:
+      'You can have at most 5 payment details. Remove one to add another.',
+    details: [],
+  },
   archived: {
     status: 400,
     code: 'ARCHIVED_GROUP',

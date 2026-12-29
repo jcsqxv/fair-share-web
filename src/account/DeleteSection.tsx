@@ -118,8 +118,9 @@ export function DeleteSection({ account }: DeleteSectionProps) {
         </div>
       )}
       <p className="mb-4 max-w-[60ch] text-pretty">
-        This happens at once and can’t be undone. Past expenses stay, under the
-        name “Deleted user”. Your sign-in itself stays too, so with it you could
+        This happens at once and can’t be undone. Your phone number and where
+        you get paid are deleted too. Past expenses stay, under the name
+        “Deleted user”. Your sign-in itself stays too, so with it you could
         start a new account.
       </p>
       <ConfirmDialog

@@ -5,7 +5,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { chooseAppearance } from '@/app/appearance'
 import { userManager } from '@/auth/session'
 import { forgetDecimals } from '@/money/decimals'
-import { account, currencies, group, groups, pageOf } from '@/test/data'
+import {
+  account,
+  currencies,
+  group,
+  groups,
+  ownDetails,
+  pageOf,
+} from '@/test/data'
 import { errors } from '@/test/errors'
 import { mockGet, mockGetError, mockPatch, mockDelete } from '@/test/mockApi'
 import { openApp } from '@/test/openApp'
@@ -17,6 +24,7 @@ beforeEach(() => {
   mockGet('/api/v1/groups', pageOf(groups))
   mockGet('/api/v1/account/join-requests', [])
   mockGet('/api/v1/account/to-do', [])
+  mockGet('/api/v1/account/payment-details', ownDetails)
 })
 afterEach(() => {
   vi.restoreAllMocks()
@@ -48,9 +56,11 @@ it('lists the sections, with the first one open', async () => {
   await openApp('/account')
   const nav = await list()
   await nav.findByText('2 groups to settle first')
+  await nav.findByText('MTN MoMo, Ecobank')
   expect(nav.getAllByRole('link').map(text)).toEqual([
     'Appearance Same as my device',
     'Profile Ama Owusu, GHS',
+    'Getting paid MTN MoMo, Ecobank',
     'Colours What they mean',
     'Emails Activity and reminders',
     'How FairShare works The tour, in four steps',
@@ -185,7 +195,9 @@ it('deletes after asking, then ends the session', async () => {
   chooseAppearance('dark')
   await openApp('/account/delete')
   expect(
-    await screen.findByText(/at once.*“Deleted user”.*sign-in itself stays/),
+    await screen.findByText(
+      /at once.*phone number and where you get paid are deleted too.*“Deleted user”.*sign-in itself stays/,
+    ),
   ).toBeInTheDocument()
   await press('Delete my account')
   expect(sent).toEqual([])
