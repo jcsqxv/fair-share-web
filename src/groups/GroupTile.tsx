@@ -8,6 +8,7 @@ import { EntryRow } from '@/components/EntryRow'
 import { ShapeArt } from '@/components/ShapeArt'
 import { BlockAmount } from '@/money/BlockAmount'
 import { isLongAmount } from '@/money/isLongAmount'
+import { groupAvatar } from './groupAvatar'
 import { formatAmount, formatBalance, formatMoney } from '@/money/money'
 
 type Group = components['schemas']['GroupSummaryDTO']
@@ -84,15 +85,7 @@ export function GroupRow({ group }: { group: Group }) {
   return (
     <EntryRow
       to={`/groups/${group.id}`}
-      avatar={{
-        shape: shapeOf(group.createdBy.id),
-        tone:
-          isArchived || yourBalance === 0
-            ? 'quiet'
-            : yourBalance > 0
-              ? 'you'
-              : 'other',
-      }}
+      avatar={groupAvatar(group)}
       title={group.name}
       detail={
         isArchived

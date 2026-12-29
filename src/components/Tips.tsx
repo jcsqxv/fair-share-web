@@ -17,7 +17,8 @@ const textOf = (element: HTMLElement) =>
   (element.scrollWidth > element.clientWidth ? element.textContent.trim() : '')
 
 /**
- * Shows the words in an element's `data-tip` beside it: after a moment with a
+ * Shows the words in an element's `data-tip` above or below it, or beside it with
+ * `data-tip-side="right"`: after a moment with a
  * mouse, at once with the keyboard, never by touch. They have to be somewhere
  * else too, so screen readers don't get them twice.
  */
@@ -94,6 +95,11 @@ export function Tips() {
     own.showPopover?.()
     const at = tip.on.getBoundingClientRect()
     const { width, height } = own.getBoundingClientRect()
+    if (tip.on.dataset.tipSide === 'right') {
+      own.style.left = `${at.right + GAP}px`
+      own.style.top = `${at.top + (at.height - height) / 2}px`
+      return
+    }
     const isAbove = at.top > height + GAP * 1.5
     const middle = at.left + (at.width - width) / 2
     own.style.left = `${Math.max(GAP, Math.min(window.innerWidth - width - GAP, middle))}px`

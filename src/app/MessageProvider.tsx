@@ -107,7 +107,7 @@ export function MessageProvider({ page, children }: MessageProviderProps) {
           ref={box}
           role="status"
           tabIndex={-1}
-          className="fixed bottom-23 left-1/2 z-20 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 outline-none md:bottom-[max(1.25rem,env(safe-area-inset-bottom))]"
+          className="fixed bottom-23 left-[calc(50%+(var(--left)-var(--right))/2)] z-20 w-max max-w-[calc(var(--page-room)-2rem)] -translate-x-1/2 outline-none md:bottom-[max(1.25rem,env(safe-area-inset-bottom))]"
         >
           {message ? (
             <div

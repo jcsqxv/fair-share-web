@@ -181,7 +181,18 @@ const done = [
 ]
 
 /** Puts a session where the app looks for one, as if the person signed in. */
-export async function signIn(page: Page) {
+export async function signIn(
+  page: Page,
+  // The groups beside every page have tests of their own.
+  sidebars: object | string = { isLeftHidden: true },
+) {
+  await page.addInitScript(
+    (chosen) => {
+      if (!localStorage.getItem('sidebars'))
+        localStorage.setItem('sidebars', chosen)
+    },
+    typeof sidebars === 'string' ? sidebars : JSON.stringify(sidebars),
+  )
   const { VITE_OIDC_AUTHORITY, VITE_OIDC_CLIENT_ID } = mockEnv
   await page.addInitScript(
     ([key, user]) => sessionStorage.setItem(key!, user!),

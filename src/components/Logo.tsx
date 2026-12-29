@@ -30,9 +30,19 @@ export function LogoMark({ className }: { className?: string }) {
 }
 
 /** For pages outside the app itself, which have nothing else on top. */
-export function LogoBar({ isLink = false }: { isLink?: boolean }) {
+export function LogoBar({
+  isLink = false,
+  isOpening = false,
+}: {
+  isLink?: boolean
+  /** The app follows, so the logo is where its bar has it. */
+  isOpening?: boolean
+}) {
   return (
-    <header className="flex h-16 items-center page-bar border-b">
+    <header className="flex h-16 items-center app-bar border-b">
+      {isOpening && (
+        <span className="mr-3 hidden size-11 [:root[data-sidebars]_&]:block" />
+      )}
       {isLink ? (
         // Loads the app afresh, which leaves behind what the page said.
         <a href="/" className="inline-flex min-h-11 items-center">

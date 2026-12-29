@@ -147,6 +147,14 @@
     --room: --spacing(10);
   }
 }
+/* The app's own bar: from one end of the window to the other where there are
+   sidebars, as their buttons are at its ends. */
+@utility app-bar {
+  @apply page-bar;
+  :root[data-sidebars] & {
+    padding-inline: --spacing(3.5);
+  }
+}
 /* The same for a band or line inside the content. */
 @utility page-band {
   --room: --spacing(5);
@@ -248,6 +256,40 @@
 @keyframes message {
   from {
     transform: translateY(160%);
+  }
+}
+
+/* What lies over the page comes from the edge that it sticks to. */
+@utility animate-over-* {
+  --from: --value([*]);
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-state='open'] {
+      animation: over 200ms var(--ease-move);
+    }
+    &[data-state='closed'] {
+      animation: over-out 200ms ease-in forwards;
+    }
+  }
+}
+@keyframes over {
+  from {
+    translate: var(--from);
+  }
+}
+/* A name of its own, or Radix wouldn't wait for it. */
+@keyframes over-out {
+  to {
+    translate: var(--from);
+  }
+}
+@utility animate-dark {
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-state='open'] {
+      animation: appear-late 200ms;
+    }
+    &[data-state='closed'] {
+      animation: page-out 200ms forwards;
+    }
   }
 }
 
@@ -391,11 +433,23 @@
   }
 }
 
+/* Only while a sidebar opens or closes, not while its edge is dragged. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-sidebars-move] :is(main, header, [data-sidebar], .page-between) {
+    transition-duration: 200ms;
+    transition-property: width, margin, padding;
+    transition-timing-function: var(--ease-move);
+  }
+}
+
 /* The legal texts on paper: only the text, dark on white. */
 @media print {
   :root:has(.legal),
   :root[data-appearance]:has(.legal) {
+    --left: 0px !important;
+    --right: 0px !important;
     color-scheme: only light;
+    & [data-sidebar],
     & header {
       display: none;
     }
@@ -483,8 +537,13 @@
 ::view-transition-group(bar) {
   z-index: 2;
 }
-::view-transition-group(message) {
+/* So do they below the sidebars, which stay where they are. */
+::view-transition-group(left-side),
+::view-transition-group(right-side) {
   z-index: 3;
+}
+::view-transition-group(message) {
+  z-index: 4;
 }
 
 /* The new page is in its place from the start, whatever was scrolled. */

@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import { useAuth } from 'react-oidc-context'
 import { Outlet, useLocation } from 'react-router'
 
 import { MissingPage } from '@/app/lazyPages'
+import { clearSides } from '@/components/alone'
 import { forgetAccountDeleted } from './accountDeleted'
 import { getDestination, rememberDestination } from './destination'
 import { isOpenToAll } from './openToAll'
@@ -68,9 +69,16 @@ export function RequireAuth() {
     if (isAuthenticated) forgetFailedCheck()
   }, [isAuthenticated])
 
-  if (isAuthenticated) return <Outlet />
   // Pressing a button there counts as loading too, but must not empty the page.
-  if (isDue || (isLoading && !opening)) return <Opening />
+  const isOpening = isDue || (isLoading && !opening)
+  const isSignedOut = !isAuthenticated && !isOpening
+  // A stored session that turned out to be over still got room for them.
+  useLayoutEffect(() => {
+    if (isSignedOut) clearSides()
+  }, [isSignedOut])
+
+  if (isAuthenticated) return <Outlet />
+  if (isOpening) return <Opening />
 
   if (isOpen) {
     return (
