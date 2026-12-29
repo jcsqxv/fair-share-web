@@ -11,6 +11,8 @@ it.each([
   ['EXPENSE_OBJECTED', 'EXPENSE', `${home}/expenses/1`],
   ['EXPENSE_OBJECTION_ANSWERED', 'EXPENSE', `${home}/expenses/1`],
   ['EXPENSE_OBJECTION_ENDED', 'EXPENSE', `${home}/expenses/1`],
+  ['EXPENSE_OBJECTION_INSISTED', 'EXPENSE', `${home}/expenses/1`],
+  ['SETTLEMENT_PROOF_SENT', 'SETTLEMENT', `${home}/settlements/1`],
   ['SETTLEMENT_DISPUTED', 'SETTLEMENT', `${home}/settlements/1`],
   [
     'RECURRING_EXPENSE_PAUSED',
@@ -39,7 +41,9 @@ it('leads nowhere without a group', () => {
 it.each([
   ['EXPENSE_OBJECTED', 'waiting'],
   ['EXPENSE_OBJECTION_ANSWERED', 'waiting'],
+  ['EXPENSE_OBJECTION_INSISTED', 'waiting'],
   ['EXPENSE_OBJECTION_ENDED', 'other'],
+  ['SETTLEMENT_PROOF_SENT', 'waiting'],
 ] as const)('colours %s as %s', (type, tone) => {
   expect(toneOf(notification(type, 'Title'))).toBe(tone)
 })

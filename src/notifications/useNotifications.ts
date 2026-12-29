@@ -57,10 +57,14 @@ export function useUnreadCount(): number {
 type Filters = { query: string; isUnread: boolean; groupId: string }
 
 /** Those that match, newest first, a page at a time. */
-export function useNotifications({ query, isUnread, groupId }: Filters) {
+export function useNotifications(
+  { query, isUnread, groupId }: Filters,
+  isEnabled = true,
+) {
   const queryKey = [...listKey, { query, isUnread, groupId }]
   return usePagedList({
     queryKey,
+    isEnabled,
     load: (page, signal) =>
       unwrap(
         api.GET('/api/v1/notifications', {
@@ -137,6 +141,8 @@ export function useMarkAllRead(onDone: () => void) {
     mutationFn: () => unwrap(api.PATCH('/api/v1/notifications/read-all')),
     onSuccess: () => {
       update(queryClient, (one) => ({ ...one, read: true }))
+      // The unread ones that weren't loaded are read as well now.
+      void queryClient.invalidateQueries({ queryKey: listKey })
       onDone()
     },
   })
