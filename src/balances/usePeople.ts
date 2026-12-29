@@ -8,11 +8,13 @@ export function usePeople(groupId: string) {
   const you = useAccount().data?.id ?? ''
   const { group } = useGroup(groupId)
   const { members, shapes } = useMembers(groupId)
-  const people = new Map<string, Person>(
-    peopleFor(group.data?.activeMembers ?? [], you, members.data).map(
-      (person) => [person.userId, person],
-    ),
-  )
+  const named = (viewer: string) =>
+    new Map<string, Person>(
+      peopleFor(group.data?.activeMembers ?? [], viewer, members.data).map(
+        (person) => [person.userId, person],
+      ),
+    )
+  const people = named(you)
   /** A short name, or "you". The full one is for before the members load. */
   const nameOf = (userId: string, fullName: string) => {
     if (userId === you) return 'you'
@@ -23,6 +25,9 @@ export function usePeople(groupId: string) {
   /** The short name alone, without saying that they left. */
   const shortOf = (userId: string, fullName: string) =>
     people.get(userId)?.short ?? fullName
+  /** The short name everyone sees, also of the person: never "you". */
+  const nameForAll = (userId: string, fullName: string) =>
+    named('').get(userId)?.short ?? fullName
   /** Who does something to whom, such as "You pay Kofi". */
   const sentence = (
     from: { id: string; name: string },
@@ -32,5 +37,5 @@ export function usePeople(groupId: string) {
     from.id === you
       ? `You ${you_} ${nameOf(to.id, to.name)}`
       : `${nameOf(from.id, from.name)} ${they} ${nameOf(to.id, to.name)}`
-  return { you, shapes, nameOf, shortOf, sentence }
+  return { you, shapes, nameOf, shortOf, nameForAll, sentence }
 }
