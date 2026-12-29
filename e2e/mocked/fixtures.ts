@@ -16,7 +16,9 @@ import {
   inviteLink,
   joinRequest,
   kofi,
+  kofisMomo,
   notification,
+  ownDetails,
   pageOf,
   recurring,
   settlement,
@@ -60,6 +62,7 @@ export class FakeApi {
     const g = `/groups/${group.id}`
     this.set({
       'GET /account': account,
+      'GET /account/payment-details': ownDetails,
       'GET /account/to-do': toDo,
       'GET /account/join-requests': [joinRequest],
       'GET /currencies/supported': currencies,
@@ -76,6 +79,7 @@ export class FakeApi {
       'GET /invites/aB3_x-9': invite,
       [`GET ${g}`]: { ...group, joinApprovalRequired: true },
       [`GET ${g}/members`]: [...group.activeMembers, yaw],
+      [`GET ${g}/members/${kofi.userId}/payment-details`]: [kofisMomo],
       [`GET ${g}/balances`]: flatBalances,
       [`GET ${g}/balances/totals`]: flatTotals,
       [`GET ${g}/settlements`]: ({ url }) => page([settlement], url),
