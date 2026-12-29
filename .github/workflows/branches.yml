@@ -1,0 +1,49 @@
+# Checks from which branch a pull request comes, which GitHub's branch rules can't say.
+name: Branches
+on:
+  pull_request:
+    branches: [main, develop]
+    # GitHub sends "edited" when the target is changed. No filter on paths: a required check that
+    # never runs blocks the pull request.
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+concurrency:
+  group: branches-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  names:
+    name: Branch names
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the branch names
+        # A branch name is text from a stranger: it reaches the script only as a variable
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          case "$BASE" in
+            main)
+              if [ "$HEAD" = develop ] && [ "$HEAD_REPOSITORY" = "$GITHUB_REPOSITORY" ]; then
+                exit 0
+              fi
+              allowed='develop of this repository'
+              ;;
+            *)
+              case "$HEAD" in
+                feature/?* | bugfix/?* | chore/?* | docs/?* | build/?* | test/?* | refactor/?* | dependabot/?*)
+                  exit 0
+                  ;;
+              esac
+              allowed='a branch under feature/, bugfix/, chore/, docs/, build/, test/, refactor/ or dependabot/'
+              ;;
+          esac
+
+          message="A pull request into $BASE must come from $allowed, but this one comes from $HEAD of ${HEAD_REPOSITORY:-a deleted repository}."
+          # GitHub reads "%" in an annotation as the start of an escape
+          echo "::error::${message//%/%25}"
+          exit 1
