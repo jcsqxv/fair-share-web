@@ -138,7 +138,10 @@ it('loads more a page at a time', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Show less' }))
   expect(await screen.findByText('20 of 21')).toBeVisible()
   expect(screen.queryByRole('link', { name: /^No 20 / })).toBeNull()
-  expect(screen.getByRole('button', { name: 'Show more' })).toHaveFocus()
+  // The focus moves just after the list is shorter.
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Show more' })).toHaveFocus(),
+  )
 })
 
 it('keeps what is listed when the next page fails', async () => {
