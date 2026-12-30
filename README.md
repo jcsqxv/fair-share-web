@@ -1,13 +1,26 @@
 # FairShare web
 
-The browser client for [fair-share-api](https://github.com/jcsqxv/fair-share-api): shared expenses,
-balances and settlements for groups. Built with React 19, TypeScript, Vite, React Router, TanStack
-Query, Tailwind CSS and shadcn/ui.
+FairShare keeps track of what a group spends together, in a shared flat or on a trip, and works out
+who owes whom. This is the web app; the API and the sign-in pages are in
+[fair-share-api](https://github.com/jcsqxv/fair-share-api). It runs at
+<https://fairshare.palmcircuit.com>, where it is being tested.
 
-## Status
+Built with React 19, TypeScript, Vite, React Router, TanStack Query, Tailwind CSS and shadcn/ui.
 
-Every screen planned for the first release is built: groups, invites, expenses, recurring expenses,
-balances, payments, notifications, activity and the account. Hosting is undecided.
+## Worth a look
+
+- [`src/expenses/outcome.ts`](src/expenses/outcome.ts): what an expense means for the person adding
+  it, in words, while they type.
+- [`src/balances/standing.ts`](src/balances/standing.ts): which payment a group's first page shows,
+  so that nobody pays twice.
+- [`e2e/mocked/calls.spec.ts`](e2e/mocked/calls.spec.ts): how many API calls a group's pages
+  make, and that they don't wait for each other.
+- [`e2e/mocked/pages.spec.ts`](e2e/mocked/pages.spec.ts): every page in both themes and at several
+  widths, checked for accessibility.
+- [`build/hostingFiles.ts`](build/hostingFiles.ts): the content policy, worked out from the page that
+  was built.
+- [`hosting/deploy.sh`](hosting/deploy.sh): a deploy that checks the public address and goes back if
+  it doesn't work.
 
 ## Prerequisites
 
@@ -50,7 +63,7 @@ committed. The values end up in the browser bundle, so never put a secret in one
 build passes without them, but the app then fails when it loads. Without `VITE_PUBLIC_URL` the app
 works, and a shared link shows its preview without the picture.
 
-The host must answer unknown paths with `index.html`.
+What the app online is built with is in `hosting/production.env`.
 
 ## Scripts
 
@@ -70,12 +83,24 @@ The host must answer unknown paths with `index.html`.
 | `npm run e2e:real`     | Tests the main story against the real API and Keycloak        |
 | `npm run api:types`    | Regenerates `src/api/schema.d.ts` from `openapi/openapi.json` |
 
+## Hosting and releases
+
+The app is a Cloudflare Worker with static files. Merging into `main` puts it online, after CI has
+passed. [Hosting](docs/HOSTING.md) covers the setup, releases and going back to an older version. When
+the API changed too, it is released first.
+
+## Pull requests
+
+Work goes into `develop`, from a branch that starts with `feature/`, `bugfix/`, `chore/`, `docs/`,
+`build/`, `test/` or `refactor/`. Only `develop` goes into `main`. A check refuses anything else.
+
 ## Tests in a browser
 
 Install the browsers once with `npx playwright install chromium firefox webkit`.
 
-`npm run e2e` needs no backend, and CI runs it. It opens every page in both themes and at several
-widths, checks accessibility, and goes through the main actions. It uses port 3100.
+`npm run e2e` needs no backend. It opens every page in both themes and at several widths, checks
+accessibility, and goes through the main actions. It uses port 3100. CI runs it on six machines, each
+with a part of the tests.
 
 `npm run e2e:real` is for before a release. `dev` adds an expense, `alex` and `sam` pay their parts,
 and `dev` confirms.
@@ -99,6 +124,8 @@ CI fails if they don't match. Don't edit `schema.d.ts` by hand.
 | Path                | Holds                                                        |
 | ------------------- | ------------------------------------------------------------ |
 | `openapi`           | The API description the types are generated from             |
+| `build`             | Vite plugins: headers, preloading, the link preview          |
+| `hosting`           | The Worker, its settings and the deploy                      |
 | `e2e`               | Tests in a browser: `mocked` for CI, `real` for the real API |
 | `src/api`           | Typed client, `ApiError`, generated types                    |
 | `src/app`           | Routes, page frame, query settings                           |
@@ -107,14 +134,21 @@ CI fails if they don't match. Don't edit `schema.d.ts` by hand.
 | `src/config`        | Reads the settings above                                     |
 | `src/pages`         | Screens                                                      |
 | `src/test`          | Test setup, and the mock API data every test shares          |
+| `src/pages/landing` | The page for visitors who aren't signed in                   |
+| `src/legal`         | The privacy policy and the terms, as text files              |
+| `src/tour`          | The tour, and hints that show once                           |
+| `src/sidebars`      | The groups on the left, balances or activity on the right    |
 | `src/account`       | The signed-in person's account, and people's shapes          |
-| `src/groups`        | Groups list, new group, and a group's frame and first page   |
+| `src/phone`         | Phone numbers, and links to call or write                    |
+| `src/groups`        | Groups list, new group, members, and a group's frame         |
 | `src/balances`      | Who owes whom, and payments waiting for an answer            |
 | `src/recurring`     | What repeats: its list, its page, and the dates it is due    |
 | `src/settlements`   | Recording a payment, and the page where it's answered        |
 | `src/invites`       | Joining a group, and requests to join                        |
 | `src/money`         | Amounts in minor units, and the amount and currency fields   |
-| `src/expenses`      | Expenses                                                     |
+| `src/expenses`      | Expenses, their photos, and objections to them               |
+| `src/comments`      | Comments on expenses and payments                            |
+| `src/sharing`       | Messages to send to someone outside the app                  |
 | `src/notifications` | What happened, and the number on the bell                    |
-| `src/activity`      | What was done in a group, for its admins                     |
+| `src/activity`      | What was done in a group                                     |
 | `src/lists`         | Search, filters and order of every list                      |
