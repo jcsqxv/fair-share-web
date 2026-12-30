@@ -63,8 +63,9 @@ export function describePaid(
   }
   const money = (amount: number) => formatAmount(amount, groupCurrency)
   const others = who.filter(({ isYou }) => !isYou)
+  // The rows below say how much each paid.
   const theirs =
-    others.length > MOST_NAMES
+    others.length > 1
       ? [`${others.length} others ${you} ${money(groupAmount - own)}`]
       : others.map(
           ({ userId, short }) =>
