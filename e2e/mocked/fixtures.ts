@@ -51,7 +51,7 @@ export class Refusal {
 
 /**
  * The API, as far as a test needs it. It answers what `answers` holds, by
- * "GET /groups/{groupId}", and keeps what it was asked to do in `sent`.
+ * "GET /groups/{groupId}", and keeps what the person had it do in `sent`.
  */
 export class FakeApi {
   readonly sent: string[] = []
@@ -77,11 +77,10 @@ export class FakeApi {
           ),
           url,
         ),
-      'PATCH /notifications/read-all': undefined,
+      'PATCH /notifications/read-all': { updated: 0 },
       'GET /groups': ({ url }) => page(groups, url),
       'GET /invites/aB3_x-9': invite,
       [`GET ${g}`]: { ...group, joinApprovalRequired: true },
-      [`GET ${g}/members`]: [...group.activeMembers, yaw],
       [`GET ${g}/members/${kofi.userId}/payment-details`]: [kofisMomo],
       [`GET ${g}/balances`]: flatBalances,
       [`GET ${g}/balances/totals`]: flatTotals,
@@ -119,7 +118,11 @@ export class FakeApi {
       }
       if (request.method() === 'OPTIONS')
         return route.fulfill({ status: 204, headers })
-      if (request.method() !== 'GET') this.sent.push(name)
+      // A page marks what led to it by itself. That isn't something the person
+      // did, which is what `sent` is for.
+      const isByItself =
+        url.searchParams.has('groupId') && name.endsWith('/read-all')
+      if (request.method() !== 'GET' && !isByItself) this.sent.push(name)
       if (!this.answers.has(name)) {
         this.unknown.push(name)
         return route.fulfill({ status: 404, headers, json: {} })

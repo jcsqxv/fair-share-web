@@ -35,14 +35,13 @@ export function GroupTiles({ groups }: { groups: readonly Group[] }) {
   const alikeOnPhone = tiles.flatMap(({ text, isWide }) =>
     isWide ? [] : [text],
   )
+  // Two on each line, and one that is left over fills its own.
   return (
-    <ul
-      className={`flex flex-wrap gap-1 md:grid ${tiles.length > 4 ? 'md:grid-cols-[repeat(auto-fit,minmax(max(23%,11rem),1fr))]' : 'md:grid-cols-[repeat(auto-fit,minmax(min(100%,14.375rem),1fr))]'}`}
-    >
+    <ul className="flex flex-wrap gap-1">
       {tiles.map(({ group, beside, amount, text, isWide }) => (
         <li
           key={group.id}
-          className={`min-w-0 grow ${isWide ? 'basis-full' : 'basis-[max(50%-0.125rem,8.5rem)]'}`}
+          className={`min-w-0 grow md:basis-[max(50%-0.125rem,8.5rem)] ${isWide ? 'basis-full' : 'basis-[max(50%-0.125rem,8.5rem)]'}`}
         >
           <ViewTransition {...groupBlock(group.id)}>
             <Link
@@ -83,7 +82,7 @@ export function GroupTiles({ groups }: { groups: readonly Group[] }) {
 /** Any other group, on one line. */
 export function GroupRow({ group }: { group: Group }) {
   useHidden()
-  const { yourBalance, currency, activeMembers } = group
+  const { yourBalance, currency } = group
   const shapes = useGroupShapes()
   const isArchived = group.status === 'ARCHIVED'
   const amount = Math.abs(yourBalance)
@@ -92,11 +91,7 @@ export function GroupRow({ group }: { group: Group }) {
       to={`/groups/${group.id}`}
       avatar={groupAvatar(group, shapes)}
       title={group.name}
-      detail={
-        isArchived
-          ? 'Archived, read only'
-          : `${activeMembers} ${activeMembers === 1 ? 'member' : 'members'}`
-      }
+      detail={isArchived ? 'Archived, read only' : undefined}
       amount={
         yourBalance === 0 ? 'You’re square' : formatMoney(amount, currency)
       }

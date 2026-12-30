@@ -18,6 +18,7 @@ type Pages = InfiniteData<{ content: Notification[] }>
 
 const countKey = ['notifications', 'unread-count']
 const listKey = ['notifications', 'list']
+const newestKey = ['notifications', 'newest']
 
 /** There are no live updates, so the app asks this often. */
 const EVERY = 45_000
@@ -52,6 +53,38 @@ export function useUnreadCount(): number {
     retryOnMount: false,
   })
   return data?.count ?? 0
+}
+
+/** The number as it was last loaded, without asking for it. */
+export function useLoadedCount(): number | undefined {
+  return useQuery<Schemas['UnreadCountDTO']>({
+    queryKey: countKey,
+    enabled: false,
+  }).data?.count
+}
+
+/** Which of a group's notifications: those about one thing, or of some kinds. */
+type Some = {
+  groupId: string
+  resourceId?: string
+  type?: Notification['type'][]
+}
+
+/**
+ * Marks them as read without being asked to. A failure says nothing, as the
+ * person did nothing that could have failed.
+ */
+export function markSeen(queryClient: QueryClient, query: Some) {
+  unwrap(
+    api.PATCH('/api/v1/notifications/read-all', { params: { query } }),
+  ).then(
+    ({ updated }) => {
+      if (updated === 0) return
+      for (const queryKey of [countKey, listKey, newestKey])
+        void queryClient.invalidateQueries({ queryKey })
+    },
+    () => undefined,
+  )
 }
 
 type Filters = { query: string; isUnread: boolean; groupId: string }
@@ -155,7 +188,7 @@ export function useMarkAllRead(onDone: () => void) {
 /** The newest unread ones, asked for each time they're looked at. */
 export function useNewestUnread() {
   return useQuery({
-    queryKey: ['notifications', 'newest'],
+    queryKey: newestKey,
     gcTime: 0,
     queryFn: async ({ signal }) => {
       const page = await unwrap(

@@ -1,6 +1,5 @@
 import { Link } from 'react-router'
 
-import { useAccount } from '@/account/useAccount'
 import type { components } from '@/api/schema'
 import { nameDate } from '@/app/dates'
 import { countComments } from '@/comments/describeComments'
@@ -11,16 +10,13 @@ import { Avatar } from '@/components/ui/avatar'
 import { Slides } from '@/components/Slides'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { useMembers } from '@/groups/useMembers'
 import { ListTools } from '@/lists/ListTools'
-import { peopleOptions } from '@/lists/peopleOptions'
-import { useChoices } from '@/lists/useChoices'
 import { useKept } from '@/lists/useKept'
 import { describeFound } from '@/lists/words'
 import { formatAmount } from '@/money/money'
 import { heard } from '@/money/heard'
 import { useHidden } from '@/money/hidden'
-import { usePaymentList } from './useBalances'
+import { usePayments, states } from './usePayments'
 import { usePeople } from './usePeople'
 
 type Settlement = components['schemas']['SettlementDTO']
@@ -33,52 +29,9 @@ const verbs = {
   CANCELLED: ['said you paid', 'said they paid'],
 } as const
 
-const states = {
-  PENDING: { label: 'Waiting', tone: 'waiting' },
-  DISPUTED: { label: 'Didn’t arrive', tone: 'problem' },
-  CONFIRMED: { label: 'Confirmed', tone: undefined },
-  CANCELLED: { label: 'Cancelled', tone: 'quiet' },
-} as const
-
-const showFilter = {
-  name: 'show',
-  label: 'Show',
-  options: [
-    { value: '', label: 'All' },
-    ...Object.entries(states).map(([value, { label }]) => ({ value, label })),
-  ],
-}
-
-const orderFilter = {
-  name: 'sort',
-  label: 'Order',
-  options: [
-    { value: '', label: 'Newest' },
-    { value: 'oldest', label: 'Oldest' },
-    { value: 'largest', label: 'Largest' },
-  ],
-}
-
 /** Every payment recorded in a group, whatever came of it. */
 export function PaymentList({ groupId }: { groupId: string }) {
-  const you = useAccount().data?.id
-  const { members, shapes } = useMembers(groupId)
-  const { query, values, tools } = useChoices([
-    showFilter,
-    {
-      name: 'person',
-      label: 'Person',
-      options: peopleOptions(members.data ?? [], shapes, you),
-      isLoading: members.isPending,
-    },
-    orderFilter,
-  ])
-  const list = usePaymentList(groupId, {
-    query,
-    status: values.show ?? '',
-    userId: values.person ?? '',
-    sort: values.sort ?? '',
-  })
+  const { query, tools, list } = usePayments(groupId)
   const data = useKept(list.data)
   const payments = data?.rows ?? []
   const isOn = query !== '' || tools.count > 0

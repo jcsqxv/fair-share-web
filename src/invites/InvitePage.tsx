@@ -10,6 +10,9 @@ import { Loading } from '@/components/Loading'
 import { PlainPage } from '@/components/PlainPage'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
+import { GroupsLeft } from '@/groups/GroupRoom'
+import { mostGroups } from '@/groups/room'
+import { useGroupRoom } from '@/groups/useGroupRoom'
 import { isLimit, useInvite, useJoin } from './useInvite'
 
 /** What an invite link is for. Joining takes a press, as it uses the link. */
@@ -17,6 +20,7 @@ export function InvitePage() {
   const { code = '' } = useParams()
   const invite = useInvite(code)
   const join = useJoin(code)
+  const places = useGroupRoom()
   usePageTitle(invite.data ? `Join ${invite.data.groupName}` : 'Join a group')
 
   // A link can stop working between looking and joining.
@@ -33,20 +37,32 @@ export function InvitePage() {
   }
   if (!invite.data) return <Loading label="Loading the invite…" />
 
-  const { groupId, groupFull, groupName, memberCount, approvalRequired } =
-    invite.data
+  const {
+    groupId,
+    groupFull,
+    groupName,
+    memberCount,
+    memberLimit,
+    approvalRequired,
+  } = invite.data
   if (groupId) return <Navigate to={`/groups/${groupId}`} replace />
   if (groupFull) {
     return (
       <DeadInvite
         title="This group is full"
-        message="A group can have up to 30 people. Ask an admin to make room."
+        message={
+          memberLimit == null
+            ? 'This group has no room. Ask an admin to make some.'
+            : `A group can have up to ${memberLimit} people. Ask an admin to make room.`
+        }
       />
     )
   }
 
   const action = approvalRequired ? 'Ask to join' : 'Join'
   const isBusy = join.isPending || join.isSuccess
+  // Not while joining, as this group may be the one that takes the last place.
+  const noRoom = places?.isFull && !isBusy
   return (
     <PlainPage
       title={groupName}
@@ -62,10 +78,25 @@ export function InvitePage() {
           <ErrorReference error={join.error} />
         </Notice>
       )}
+      {places && (noRoom || places.isNear) && (
+        <p className="mb-6.5 text-pretty text-muted-foreground">
+          {noRoom ? (
+            `${mostGroups(places)}. Leave one, or archive one you run, to join another.`
+          ) : (
+            <GroupsLeft {...places} />
+          )}
+        </p>
+      )}
       <Actions>
-        <Button size="lg" disabled={isBusy} onClick={() => join.mutate()}>
-          {isBusy ? (approvalRequired ? 'Asking…' : 'Joining…') : action}
-        </Button>
+        {noRoom ? (
+          <Button asChild size="lg">
+            <Link to="/">See your groups</Link>
+          </Button>
+        ) : (
+          <Button size="lg" disabled={isBusy} onClick={() => join.mutate()}>
+            {isBusy ? (approvalRequired ? 'Asking…' : 'Joining…') : action}
+          </Button>
+        )}
         <Button asChild size="lg" variant="outline">
           <Link to="/">Not now</Link>
         </Button>

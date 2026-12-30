@@ -22,6 +22,7 @@ import { ExpenseChanges } from '@/expenses/ExpenseChanges'
 import { ExpenseTotal } from '@/expenses/ExpenseTotal'
 import { useGroup } from '@/groups/useGroup'
 import { useHidden } from '@/money/hidden'
+import { useReadByOpening } from '@/notifications/kinds'
 import { asExpense } from './asExpense'
 import { whoLeft, without } from './requests'
 import { describeRepeats, nextDates } from './schedule'
@@ -45,6 +46,11 @@ export function RecurringPage() {
   const group = useGroup(id).group.data
   const { you, shapes, nameOf, shortOf } = usePeople(id)
   const canChange = useCanChangeRecurring(id, recurring.data)
+  useReadByOpening(
+    id,
+    { resourceId: recurringId },
+    Boolean(recurring.data && group && you),
+  )
   const navigate = useNavigate()
   const { forget } = useVisited()
   const tell = useTell()

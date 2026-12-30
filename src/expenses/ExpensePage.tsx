@@ -10,6 +10,7 @@ import { usePageTitle } from '@/app/usePageTitle'
 import { useVisited } from '@/app/visited'
 import { usePeople } from '@/balances/usePeople'
 import { Comments } from '@/comments/Comments'
+import { useComments, type Subject } from '@/comments/useComments'
 import { AskBeforeLeaving } from '@/components/AskBeforeLeaving'
 import { ErrorReference } from '@/components/ErrorReference'
 import { ErrorState } from '@/components/ErrorState'
@@ -24,6 +25,7 @@ import { formatMoney } from '@/money/money'
 import { useHidden } from '@/money/hidden'
 import { expenseMessage } from '@/sharing/messages'
 import { SendMessage } from '@/sharing/SendMessage'
+import { useReadByOpening } from '@/notifications/kinds'
 import { describePaid } from './describePaid'
 import { peopleFor } from './draft'
 import { ExpenseChanges } from './ExpenseChanges'
@@ -59,10 +61,17 @@ export function ExpensePage() {
 function OneExpense() {
   const { id = '', expenseId = '' } = useParams()
   const expense = useExpense(id, expenseId)
+  const subject: Subject = { kind: 'expense', groupId: id, id: expenseId }
+  const comments = useComments(subject)
   const you = useAccount().data?.id
   const { group: groupQuery, isAdmin } = useGroup(id)
   const group = groupQuery.data
   const { shapes, nameOf, nameForAll } = usePeople(id)
+  useReadByOpening(
+    id,
+    { resourceId: expenseId },
+    Boolean(expense.data && group && you),
+  )
   const canChange = useCanChange(id, expense.data)
   const canRestore = useCanRestore(id, expense.data)
   const navigate = useNavigate()
@@ -234,7 +243,8 @@ function OneExpense() {
           />
         </div>
         <Comments
-          subject={{ kind: 'expense', groupId: id, id: expenseId }}
+          subject={subject}
+          list={comments}
           count={expense.data.commentCount}
           canComment={expense.data.canComment}
           hint={

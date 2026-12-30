@@ -20,11 +20,12 @@ import { describeFound, LONG } from '@/lists/words'
 import { useOpensTour } from '@/tour/useNeedsTour'
 import { GroupRow, GroupTiles } from './GroupTile'
 import { ToDoList } from './ToDoList'
+import { useGroupRoom } from './useGroupRoom'
 import { useGroups } from './useGroups'
 import { useToDo } from './useToDo'
 
-const MOST_BLOCKS = 8
-const STEP = 12
+const MOST_BLOCKS = 4
+const STEP = 6
 
 const filters = [
   {
@@ -53,6 +54,7 @@ export function GroupsPage() {
   usePageTitle('Home')
   const name = useAccount().data?.displayName.trim().split(/\s+/)[0]
   const groups = useGroups()
+  const places = useGroupRoom()
   const toDo = useToDo()
   const opensTour = useOpensTour()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -135,13 +137,20 @@ export function GroupsPage() {
         <FirstGroup />
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-6.5 pb-2 md:px-10">
-          <h2
-            ref={heading}
-            tabIndex={-1}
-            className="text-2xl leading-tight outline-none md:text-[1.75rem]"
-          >
-            Your groups
-          </h2>
+          <div>
+            <h2
+              ref={heading}
+              tabIndex={-1}
+              className="text-2xl leading-tight outline-none md:text-[1.75rem]"
+            >
+              Your groups
+            </h2>
+            {places && (places.isNear || places.isFull) && (
+              <p className="text-muted-foreground">
+                You’re in {places.count} of {places.limit} groups
+              </p>
+            )}
+          </div>
           <div className="flex gap-2">
             <Button asChild>
               <Link to="/groups/new" aria-label="New group">

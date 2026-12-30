@@ -177,7 +177,7 @@ it('can’t save a split that no longer adds up', async () => {
   const sent = mockPut(url, groceries)
   await openApp(`${page}/edit`)
   await title()
-  await userEvent.click(row('Split'))
+  await userEvent.click(row('Shared by'))
   const kofis = screen.getByRole('textbox', { name: 'Kofi' })
   expect(kofis).toHaveValue('50.00')
   await userEvent.clear(kofis)

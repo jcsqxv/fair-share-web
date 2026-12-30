@@ -1,16 +1,12 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { useAccount } from '@/account/useAccount'
 import { api, unwrap } from '@/api/client'
 import { ApiError } from '@/api/errors'
 
-/**
- * A group, and what the signed-in person can do in it. Both are false until
- * the answers arrive, so nothing shows that then has to be taken away.
- */
-export function useGroup(id: string) {
-  const account = useAccount()
-  const group = useQuery({
+/** A group, with everyone who is or was in it. */
+export const groupOptions = (id: string) =>
+  queryOptions({
     queryKey: ['groups', id, 'detail'],
     queryFn: () =>
       unwrap(
@@ -19,6 +15,14 @@ export function useGroup(id: string) {
         }),
       ),
   })
+
+/**
+ * A group, and what the signed-in person can do in it. Both are false until
+ * the answers arrive, so nothing shows that then has to be taken away.
+ */
+export function useGroup(id: string) {
+  const account = useAccount()
+  const group = useQuery(groupOptions(id))
 
   // A failed reload keeps the group on screen, unless the person was removed.
   const removed =

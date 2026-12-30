@@ -1,4 +1,4 @@
-import type { Plugin } from 'vite'
+import { loadEnv, type Plugin } from 'vite'
 
 // The pages people open the app at. Their code would otherwise be asked for
 // only after the app's own has run, which is one more wait.
@@ -8,11 +8,17 @@ const group = ['src/groups/GroupLayout.tsx', 'src/groups/GroupHomePage.tsx']
 
 /**
  * Has index.html fetch those alongside the app for someone who is signed in,
- * and nothing extra for anyone else.
+ * and connect to the API, whose first answer would otherwise wait for that.
+ * Nothing extra for anyone else.
  */
 export function preloadSignedIn(): Plugin {
+  let api: string
   return {
     name: 'preload-signed-in',
+    configResolved({ mode, envDir, root }) {
+      const { VITE_API_URL } = loadEnv(mode, envDir || root)
+      api = VITE_API_URL ? new URL(VITE_API_URL).origin : ''
+    },
     transformIndexHtml: {
       order: 'post',
       handler(_, { bundle }) {
@@ -50,14 +56,15 @@ export function preloadSignedIn(): Plugin {
   } catch {
     return
   }
+  const add = (link) =>
+    document.head.append(Object.assign(document.createElement('link'), link))
+  const api = ${JSON.stringify(api)}
+  if (api) add({ rel: 'preconnect', crossOrigin: 'anonymous', href: api })
   const wanted = [...shell]
   if (isBack || path === '/') wanted.push(...home)
   if (isBack || path.startsWith('/groups/')) wanted.push(...group)
-  for (const href of new Set(wanted)) {
-    const link = document.createElement('link')
-    Object.assign(link, { rel: 'modulepreload', crossOrigin: '', href })
-    document.head.append(link)
-  }
+  for (const href of new Set(wanted))
+    add({ rel: 'modulepreload', crossOrigin: '', href })
 })()`,
           },
         ]

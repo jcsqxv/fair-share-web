@@ -1,12 +1,14 @@
 import { useParams } from 'react-router'
 
 import { useAccount } from '@/account/useAccount'
+import { useBalances } from '@/balances/useBalances'
 import { usePeople } from '@/balances/usePeople'
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
 import { Section } from '@/components/Section'
 import { InvitePeople } from '@/invites/InvitePeople'
 import { RequestsToJoin } from '@/invites/RequestsToJoin'
+import { useReadByOpening } from '@/notifications/kinds'
 import { MemberList } from './MemberList'
 import { useGroup } from './useGroup'
 
@@ -18,6 +20,9 @@ export function PeoplePage() {
   const { group, isAdmin, canChange } = useGroup(id)
   const account = useAccount()
   const { nameOf } = usePeople(id)
+  // For the list below. Asked for here, it doesn't wait for the group.
+  useBalances(id)
+  useReadByOpening(id, 'people', Boolean(group.data && account.data))
 
   // Without it, nobody would be "You", and an admin would look like a member.
   if (account.isLoadingError) {

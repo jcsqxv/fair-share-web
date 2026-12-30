@@ -2,11 +2,13 @@ import { useParams } from 'react-router'
 
 import { ErrorState } from '@/components/ErrorState'
 import { Loading } from '@/components/Loading'
+import { useReadByOpening } from '@/notifications/kinds'
 import { OnHold } from './OnHold'
 import { OwnBlock } from './OwnBlock'
 import { PaymentList } from './PaymentList'
 import { ToSettle } from './ToSettle'
-import { useBalances } from './useBalances'
+import { useAllPayments, useBalances } from './useBalances'
+import { usePayments } from './usePayments'
 import { usePeople } from './usePeople'
 
 /** What is left to pay in a group, and what was paid. */
@@ -14,6 +16,10 @@ export function BalancesPage() {
   const { id = '' } = useParams()
   const { you, shapes } = usePeople(id)
   const balances = useBalances(id)
+  // For the parts below. Asked for here, they don't wait for the balances.
+  useAllPayments(id)
+  usePayments(id)
+  useReadByOpening(id, 'balances', Boolean(balances.data && you))
 
   if (balances.isLoadingError) {
     return (

@@ -976,6 +976,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /** @description Marks the caller's unread notifications read: all of them, or only one group's. Within a group, `resourceId` (such as an expense or a payment, its comments included) and `type`, which can be repeated, narrow it down together; without `groupId` they are refused with `GROUP_ID_REQUIRED`. */
         patch: operations["markAllRead"];
         trace?: never;
     };
@@ -1419,6 +1420,13 @@ export interface components {
             /** Format: uuid */
             id: string;
             joinApprovalRequired: boolean;
+            /**
+             * Format: int32
+             * @description The most people in a group. Null means no limit.
+             */
+            memberLimit?: number | null;
+            /** @description Everyone in the group, now or before: the same entries as `GET /groups/{groupId}/members`. */
+            members: components["schemas"]["GroupMemberDTO"][];
             name: string;
             /** @enum {string} */
             status: "ACTIVE" | "ARCHIVED";
@@ -1447,9 +1455,9 @@ export interface components {
             displayName: string;
             /** Format: date-time */
             joinedAt: string;
-            /** @description Only in `GET /groups/{groupId}/members`, and only of an active member who shows it to the group. Otherwise null, to admins as well, whether the person has a number or not. */
+            /** @description Only in `GET /groups/{groupId}/members` and a group's `members`, and only of an active member who shows it to the group. Otherwise null, to admins as well, whether the person has a number or not. */
             phoneNumber?: string | null;
-            /** @description Only in `GET /groups/{groupId}/members`, and only for the caller's own entry: whether they show their phone number to the group. Null for everyone else. */
+            /** @description Only in `GET /groups/{groupId}/members` and a group's `members`, and only for the caller's own entry: whether they show their phone number to the group. Null for everyone else. */
             phoneNumberShown?: boolean | null;
             /** @enum {string} */
             role: "ADMIN" | "MEMBER";
@@ -1494,6 +1502,11 @@ export interface components {
             groupName: string;
             /** Format: int32 */
             memberCount: number;
+            /**
+             * Format: int32
+             * @description The most people in a group. Null means no limit.
+             */
+            memberLimit?: number | null;
         };
         JoinGroupRequest: {
             code: string;
@@ -1930,6 +1943,11 @@ export interface components {
             defaultCurrency: string;
             displayName: string;
             email: string;
+            /**
+             * Format: int32
+             * @description The most groups a person can be in. Null means no limit. Archived groups don't count.
+             */
+            groupLimit?: number | null;
             /** Format: uuid */
             id: string;
             linkedProviders: string[];
@@ -7687,6 +7705,8 @@ export interface operations {
         parameters: {
             query?: {
                 groupId?: string;
+                resourceId?: string;
+                type?: ("MEMBER_JOINED" | "MEMBER_LEFT" | "MEMBER_REMOVED" | "EXPENSE_ADDED" | "EXPENSE_EDITED" | "EXPENSE_DELETED" | "EXPENSE_RESTORED" | "EXPENSE_OBJECTED" | "EXPENSE_OBJECTION_ANSWERED" | "EXPENSE_OBJECTION_INSISTED" | "EXPENSE_OBJECTION_ENDED" | "COMMENT_ADDED" | "SETTLEMENT_INITIATED" | "SETTLEMENT_PROOF_SENT" | "SETTLEMENT_CONFIRMED" | "SETTLEMENT_DISPUTED" | "SETTLEMENT_CANCELLED" | "BALANCE_REMINDER" | "GROUP_ARCHIVED" | "GROUP_REACTIVATED" | "RECURRING_EXPENSE_PAUSED" | "JOIN_REQUESTED" | "JOIN_APPROVED" | "JOIN_REJECTED" | "PAYMENT_DETAILS_CHANGED" | "EMAIL_CHANGED")[];
             };
             header?: never;
             path?: never;
