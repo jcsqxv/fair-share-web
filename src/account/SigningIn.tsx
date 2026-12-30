@@ -12,7 +12,7 @@ import { Section } from '@/components/Section'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Notice } from '@/components/ui/notice'
-import { isGoogleOnly } from './isGoogleOnly'
+import { isGoogleOnly, usesGoogle } from './usesGoogle'
 
 const failures: Record<KeycloakAction, string> = {
   UPDATE_EMAIL: 'Your email couldn’t be changed. You can try again.',
@@ -81,8 +81,8 @@ export function SigningIn({ account, isChanged, leavingRef }: SigningInProps) {
       {isGoogleOnly(account) ? (
         <p>
           You sign in with Google, as{' '}
-          <span className="font-medium wrap-anywhere">{email}</span>. Change
-          your email or password in your Google account.
+          <span className="font-medium wrap-anywhere">{email}</span>. You have
+          no password here: that one is with Google.
         </p>
       ) : (
         <ul className="border-b">
@@ -111,6 +111,14 @@ export function SigningIn({ account, isChanged, leavingRef }: SigningInProps) {
               </Button>
             </li>
           ))}
+          {usesGoogle(account) && (
+            <li className="flex min-h-19 flex-col justify-center border-t py-2.5">
+              <span className="text-lg leading-[1.3] font-medium">Google</span>{' '}
+              <span className="text-muted-foreground">
+                You can sign in with it too
+              </span>
+            </li>
+          )}
         </ul>
       )}
       <ConfirmDialog
