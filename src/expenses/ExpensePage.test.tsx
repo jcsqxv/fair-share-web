@@ -62,7 +62,8 @@ const changes = () =>
     .getAllByRole('listitem')
     .map((row) => row.textContent)
 const total = () => screen.getByRole('region', { name: 'Total' })
-const bar = () => total().querySelector('[data-slot=paid-bar]')
+const bar = () => total().querySelector('[data-slot=share-bar]')
+const mine = () => bar()?.firstElementChild
 
 const many = Array.from({ length: 23 }, (_, index) => ({
   ...kofi,
@@ -77,7 +78,8 @@ it('says what it cost, who paid, and what it changes for each person', async () 
   expect(total()).toHaveTextContent('You paid, split equally')
   expect(total()).toHaveTextContent('Your share 100.00')
   expect(total()).toHaveClass('block-you')
-  expect(bar()).toBeNull()
+  // The bar that the list has: their share, whoever paid.
+  expect(mine()).toHaveStyle({ width: `${(100 * 10000) / 30000}%` })
   expect(changes()).toEqual([
     'You get back You paid 300.00, and 100.00 was your own part 200.00',
     'Kofi owes Kofi paid nothing towards this 100.00',
@@ -121,11 +123,8 @@ it('says what each paid when the person paid a part', async () => {
   expect(total()).toHaveTextContent(
     'You paid 60.00, Kofi paid 30.00. Split equally',
   )
-  // One colour under the text, and the parts in a bar below it.
   expect(total()).toHaveClass('block-you')
-  expect(bar()?.firstElementChild).toHaveStyle({
-    width: `${(100 * 6000) / 9000}%`,
-  })
+  expect(mine()).toHaveStyle({ width: `${(100 * 3000) / 9000}%` })
   expect(changes()).toEqual([
     'You get back You paid 60.00, and 30.00 was your own part 30.00',
     'Kofi is even Kofi paid exactly their own part 0.00',
@@ -174,6 +173,7 @@ it('shows a converted expense in both currencies, with the rate', async () => {
   )
   expect(screen.getByText('Today. Added by Kofi.')).toBeVisible()
   expect(total()).toHaveClass('block-other')
+  expect(mine()).toHaveStyle({ width: '50%' })
   expect(total()).toHaveTextContent(
     'Kofi paid, split equally between you and Kofi',
   )
@@ -241,6 +241,7 @@ it('marks people who left, and says when the person has no share', async () => {
   )
   expect(total()).toHaveTextContent('Yaw paid, all for Kofi')
   expect(total()).toHaveTextContent('You have no share')
+  expect(bar()).toBeNull()
   expect(changes()[0]).toBe(
     'Yaw (left) gets back Yaw paid 2.00, all for others 2.00',
   )
