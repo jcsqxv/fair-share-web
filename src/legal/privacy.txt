@@ -20,6 +20,12 @@ FairShare is run by Jacobs Agyei, in Ghana. Write to fairshare@palmcircuit.com a
 
 FairShare never asks for card numbers, PINs or the password of your bank or mobile money account. It can’t move money.
 
+### Signing in with Google
+
+If you choose to sign in with Google, Google gives FairShare your name, your email address and an ID for your Google account. FairShare uses them only to sign you in and to show the others in your groups who you are. It never gets your Google password, and it gives Google nothing about your groups, expenses or payments. Google knows that you sign in to FairShare, and its own privacy policy says what it does with that.
+
+These details go when you delete your FairShare account. In your Google account, you can also take away FairShare’s access.
+
 ### Who sees what
 
 - **Everyone in a group** sees its members’ names, its expenses, payments, photos, comments, balances and activity. New members also see what happened before they joined.

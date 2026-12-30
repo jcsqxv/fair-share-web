@@ -236,6 +236,17 @@ it('names Google to someone who signs in with it', async () => {
   )
 })
 
+it('names both to someone who has a password and Google', async () => {
+  mockGet('/api/v1/groups', pageOf(square))
+  await openApp('/account/delete', () =>
+    mockGet(url, { ...account, linkedProviders: ['keycloak', 'google'] }),
+  )
+  await press('Delete account')
+  expect(screen.getByRole('alertdialog')).toHaveTextContent(
+    'Next, you confirm with your password or Google.',
+  )
+})
+
 it('offers no deletion while it can’t check', async () => {
   mockGetError('/api/v1/groups', errors.rateLimited)
   await openApp('/account/delete')
