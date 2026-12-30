@@ -239,10 +239,24 @@ it('shows a new email once it is confirmed, and the old one until then', async (
   await waitFor(() => expect(renew).toHaveBeenCalledTimes(2))
 })
 
-it('sends people who only use Google there', async () => {
+it('says that Google works besides the password', async () => {
+  await openProfile({ ...account, linkedProviders: ['keycloak', 'google'] })
+  expect(await screen.findByText('You can sign in with it too')).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Change your password' }),
+  ).toBeVisible()
+})
+
+it('says nothing of Google to people who don’t use it', async () => {
+  await openProfile()
+  await screen.findByRole('button', { name: 'Change your password' })
+  expect(screen.queryByText('Google')).not.toBeInTheDocument()
+})
+
+it('offers no password to people who only use Google', async () => {
   await openProfile({ ...account, linkedProviders: ['google'] })
   expect(await screen.findByText(/^You sign in with Google/)).toHaveTextContent(
-    'Change your email or password in your Google account.',
+    'You have no password here: that one is with Google.',
   )
   expect(screen.queryByRole('button', { name: /^Change/ })).toBeNull()
 })

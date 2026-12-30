@@ -23,7 +23,7 @@ import { formatMoney, shownAmount } from '@/money/money'
 import { heard } from '@/money/heard'
 import { hideIn, useHidden } from '@/money/hidden'
 import { isLongAmount } from '@/money/isLongAmount'
-import { isGoogleOnly } from './isGoogleOnly'
+import { isGoogleOnly, usesGoogle } from './usesGoogle'
 import { useUnsettledGroups } from './useUnsettledGroups'
 
 type DeleteSectionProps = {
@@ -72,7 +72,13 @@ export function DeleteSection({ account }: DeleteSectionProps) {
           <WhyNot reason={notDeleted} />
         ))}
       <Deletion
-        isWithGoogle={isGoogleOnly(account)}
+        confirmsWith={
+          isGoogleOnly(account)
+            ? 'Google'
+            : usesGoogle(account)
+              ? 'your password or Google'
+              : 'your password'
+        }
         hasBlockers={blockers.length > 0}
         onContinue={() => setNotDeleted(undefined)}
         onUnreachable={() => setNotDeleted({ why: 'unreachable' })}
@@ -117,7 +123,8 @@ function WhyNot({ reason }: { reason: NotDeleted }) {
 }
 
 type DeletionProps = {
-  isWithGoogle: boolean
+  /** Such as "your password". */
+  confirmsWith: string
   /** The groups in the way are listed already. */
   hasBlockers: boolean
   onContinue: () => void
@@ -126,7 +133,7 @@ type DeletionProps = {
 
 /** What has to be settled first, or the button. */
 function Deletion({
-  isWithGoogle,
+  confirmsWith,
   hasBlockers,
   onContinue,
   onUnreachable,
@@ -216,7 +223,7 @@ function Deletion({
           </Button>
         }
         title="Delete your account?"
-        description={`This can’t be undone. Next, you confirm with ${isWithGoogle ? 'Google' : 'your password'}. Until then, nothing is deleted.`}
+        description={`This can’t be undone. Next, you confirm with ${confirmsWith}. Until then, nothing is deleted.`}
         confirmLabel="Continue"
         dismissLabel="Keep my account"
         onConfirm={() => void confirm()}
