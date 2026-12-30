@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react'
-
 import type { Shape } from '@/account/shapes'
 import { useAccount } from '@/account/useAccount'
 import type { components } from '@/api/schema'
@@ -32,7 +30,10 @@ type ExpenseTotalProps = {
   hasShare?: boolean
 }
 
-/** What it cost, who paid and the person's share, coloured by who paid. */
+/**
+ * What it cost, who paid and the person's share. Coloured as theirs when they
+ * paid any of it, with a bar that shows how much.
+ */
 export function ExpenseTotal({
   expense,
   people,
@@ -44,7 +45,7 @@ export function ExpenseTotal({
   const { groupAmount, groupCurrency, payers } = expense
   const you = people.find(({ isYou }) => isYou)?.userId
   const own = payers.find(({ userId }) => userId === you)?.groupAmount ?? 0
-  // The division of the colours would show how much.
+  // The bar would show how much.
   const isHidden = useHidden()
   const isShared = !isHidden && !isQuiet && own > 0 && own < groupAmount
   const [block, art] = isQuiet
@@ -56,18 +57,12 @@ export function ExpenseTotal({
   return (
     <section
       aria-label="Total"
-      // Divided the way the payments were.
-      style={
-        isShared
-          ? ({ '--part': `${(100 * own) / groupAmount}%` } as CSSProperties)
-          : undefined
-      }
-      className={`relative overflow-hidden px-5 py-6 md:px-10 ${isShared ? 'bg-[linear-gradient(90deg,var(--you)_0_var(--part),transparent_var(--part)_calc(var(--part)+4px),var(--other)_calc(var(--part)+4px))]' : block}`}
+      className={`relative overflow-hidden px-5 pt-6 md:px-10 ${isShared ? 'pb-9' : 'pb-6'} ${block}`}
     >
-      {!isShared && shape && (
+      {shape && (
         <ShapeArt
           shape={shape}
-          className={`absolute right-0 bottom-0 h-[72%] max-w-full ${art}`}
+          className={`absolute right-0 h-[72%] max-w-full ${isShared ? 'bottom-3' : 'bottom-0'} ${art}`}
         />
       )}
       <div className="relative flex flex-wrap items-end justify-between gap-x-10 gap-y-4 text-md">
@@ -84,6 +79,20 @@ export function ExpenseTotal({
         </div>
         {hasShare && <YourShare expense={expense} you={you} />}
       </div>
+      {/* The sentence above says the same in numbers. */}
+      {isShared && (
+        <div
+          aria-hidden="true"
+          data-slot="paid-bar"
+          className="absolute inset-x-0 bottom-0 flex h-3 gap-1 bg-background"
+        >
+          <span
+            className="bg-you-icon"
+            style={{ width: `${(100 * own) / groupAmount}%` }}
+          />
+          <span className="flex-1 bg-other-icon" />
+        </div>
+      )}
     </section>
   )
 }

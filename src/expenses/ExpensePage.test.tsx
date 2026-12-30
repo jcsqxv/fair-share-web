@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { userManager } from '@/auth/session'
+import { hideAmounts } from '@/money/hidden'
 import {
   ama,
   esi,
@@ -61,6 +62,7 @@ const changes = () =>
     .getAllByRole('listitem')
     .map((row) => row.textContent)
 const total = () => screen.getByRole('region', { name: 'Total' })
+const bar = () => total().querySelector('[data-slot=paid-bar]')
 
 const many = Array.from({ length: 23 }, (_, index) => ({
   ...kofi,
@@ -75,6 +77,7 @@ it('says what it cost, who paid, and what it changes for each person', async () 
   expect(total()).toHaveTextContent('You paid, split equally')
   expect(total()).toHaveTextContent('Your share 100.00')
   expect(total()).toHaveClass('block-you')
+  expect(bar()).toBeNull()
   expect(changes()).toEqual([
     'You get back You paid 300.00, and 100.00 was your own part 200.00',
     'Kofi owes Kofi paid nothing towards this 100.00',
@@ -118,11 +121,40 @@ it('says what each paid when the person paid a part', async () => {
   expect(total()).toHaveTextContent(
     'You paid 60.00, Kofi paid 30.00. Split equally',
   )
+  // One colour under the text, and the parts in a bar below it.
+  expect(total()).toHaveClass('block-you')
+  expect(bar()?.firstElementChild).toHaveStyle({
+    width: `${(100 * 6000) / 9000}%`,
+  })
   expect(changes()).toEqual([
     'You get back You paid 60.00, and 30.00 was your own part 30.00',
     'Kofi is even Kofi paid exactly their own part 0.00',
     'Esi owes Esi paid nothing towards this 30.00',
   ])
+})
+
+it('adds up what several others paid', async () => {
+  const several = expenseDetail('Weekend house', {
+    amount: 9000,
+    paid: [
+      [ama, 3000],
+      [kofi, 4000],
+      [esi, 2000],
+    ],
+    shares: [
+      [ama, 3000],
+      [kofi, 3000],
+      [esi, 3000],
+    ],
+  })
+  await open(several)
+  expect(total()).toHaveTextContent(
+    'You paid 30.00, 2 others paid 60.00. Split equally',
+  )
+  expect(bar()).toBeInTheDocument()
+  act(() => hideAmounts(true))
+  expect(total()).toHaveClass('block-you')
+  expect(bar()).toBeNull()
 })
 
 it('shows a converted expense in both currencies, with the rate', async () => {
