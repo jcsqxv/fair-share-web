@@ -8,6 +8,7 @@ import { useHidden } from '@/money/hidden'
 import { formatAmount, formatMoney, shownAmount } from '@/money/money'
 import { countComments } from '@/comments/describeComments'
 import { EntryRow } from '@/components/EntryRow'
+import { ShareBar } from './ShareBar'
 import { payersInOrder, whoPaid } from './whoPaid'
 
 type Expense = components['schemas']['ExpenseSummaryDTO']
@@ -104,23 +105,11 @@ function Share({ expense, isLong }: ShareProps) {
         // It would show how much. Its room stays.
         <span aria-hidden="true" className="mt-2 block h-2" />
       ) : (
-        <span
-          aria-hidden="true"
-          data-tip={
-            yourGroupShare < groupAmount
-              ? `Your part is ${Math.round((100 * yourGroupShare) / groupAmount)}% of this`
-              : 'All of this is yours'
-          }
-          className={`mt-2 ml-auto flex h-2 w-23 gap-0.5 md:w-[clamp(5rem,20*var(--page-part),12.5rem)] ${isLong ? 'max-md:ml-0' : ''}`}
-        >
-          <span
-            className="bg-you-icon"
-            style={{ width: `${(100 * yourGroupShare) / groupAmount}%` }}
-          />
-          {yourGroupShare < groupAmount && (
-            <span className="flex-1 bg-other-icon" />
-          )}
-        </span>
+        <ShareBar
+          share={yourGroupShare}
+          total={groupAmount}
+          className={`mt-2 ml-auto h-2 w-23 gap-0.5 md:w-[clamp(5rem,20*var(--page-part),12.5rem)] ${isLong ? 'max-md:ml-0' : ''}`}
+        />
       )}
     </span>
   )
